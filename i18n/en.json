@@ -336,14 +336,15 @@
       "INVALID_NAME": "Invalid extension folder name.",
       "TARGET_EXISTS": "Target folder already exists.",
       "INVALID_REF": "Invalid version reference.",
-      "BUSY": "Another extension task is still running.",
+      "BUSY": "Another extension task is still running. Wait for it to finish and try again.",
       "PROCESS_TIMEOUT": "The operation timed out. Check your network and retry.",
       "REGISTRY_FAILED": "Cannot reach the extension registry. Check your network or proxy.",
       "NO_CUSTOM_NODES_DIR": "custom_nodes folder not found.",
       "EPERM": "Files are in use or access was denied. Stop ComfyUI and retry.",
       "EACCES": "Access denied. Run as administrator or check folder permissions.",
       "ENOENT": "Folder or file not found.",
-      "CLONE_FAILED": "Could not clone the repository: both GitHub and the accelerators failed. Check your network and retry."
+      "CLONE_FAILED": "Could not clone the repository: both GitHub and the accelerators failed. Check your network and retry.",
+      "TARGET_LOCKED": "The plugin folder is locked by another program. Close it and try again."
     },
     "listFailed": "Could not read installed extensions.",
     "latest": "Up to date",

@@ -336,14 +336,15 @@
       "INVALID_NAME": "插件目录名无效。",
       "TARGET_EXISTS": "目标目录已存在。",
       "INVALID_REF": "版本标识无效。",
-      "BUSY": "有其它插件操作正在进行，请稍后再试。",
+      "BUSY": "另一个插件任务正在进行，请等它结束后再试。",
       "PROCESS_TIMEOUT": "操作超时，请检查网络后重试。",
       "REGISTRY_FAILED": "无法连接插件源，请检查网络或代理设置。",
       "NO_CUSTOM_NODES_DIR": "未找到 custom_nodes 目录。",
       "EPERM": "文件被占用或无权限，请先停止 ComfyUI 再试。",
       "EACCES": "没有访问权限，请以管理员身份运行或检查目录权限。",
       "ENOENT": "目录或文件不存在。",
-      "CLONE_FAILED": "无法克隆仓库：直连 GitHub 和加速镜像都失败了，请检查网络或稍后重试。"
+      "CLONE_FAILED": "无法克隆仓库：直连 GitHub 和加速镜像都失败了，请检查网络或稍后重试。",
+      "TARGET_LOCKED": "插件目录被其他程序占用，请关闭它后重试。"
     },
     "listFailed": "读取已安装插件失败。",
     "latest": "最新",
