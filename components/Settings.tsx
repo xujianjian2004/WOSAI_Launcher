@@ -146,7 +146,7 @@ export const Settings: React.FC<SettingsProps> = ({ settings, onSave, onViewLogs
                 <section>
                     <div className="flex items-center gap-4 mb-5">
                         <div className="h-7 w-1.5 bg-blue-500 rounded-full shadow-[0_0_10px_rgba(59,130,246,0.5)]"></div>
-                        <h1 className="text-xl font-bold text-white tracking-wide">
+                        <h1 className="text-xl font-bold text-gray-100 tracking-wide">
                             {t('settings.modelSharing')}
                         </h1>
                         <div className="h-px bg-gray-800 flex-1 ml-4" />
@@ -158,7 +158,7 @@ export const Settings: React.FC<SettingsProps> = ({ settings, onSave, onViewLogs
                                 <Link size={20} />
                             </div>
                             <div className={labelWrapperClass}>
-                                <div className="text-white font-medium text-sm">{t('settings.shareModelDir')}</div>
+                                <div className="text-gray-100 font-medium text-sm">{t('settings.shareModelDir')}</div>
                                 <div className="text-gray-500 text-xs">{t('settings.shareModelDesc')}</div>
                             </div>
                             <div className={inputWrapperClass}>
@@ -200,7 +200,7 @@ export const Settings: React.FC<SettingsProps> = ({ settings, onSave, onViewLogs
                 <section>
                     <div className="flex items-center gap-4 mb-5">
                         <div className="h-7 w-1.5 bg-green-500 rounded-full shadow-[0_0_10px_rgba(34,197,94,0.5)]"></div>
-                        <h1 className="text-xl font-bold text-white tracking-wide">
+                        <h1 className="text-xl font-bold text-gray-100 tracking-wide">
                             {t('settings.launchArgs')}
                         </h1>
                         <div className="h-px bg-gray-800 flex-1 ml-4" />
@@ -212,7 +212,7 @@ export const Settings: React.FC<SettingsProps> = ({ settings, onSave, onViewLogs
                                 &gt;_
                             </div>
                             <div className={labelWrapperClass}>
-                                <div className="text-white font-medium text-sm">{t('settings.customArgs')}</div>
+                                <div className="text-gray-100 font-medium text-sm">{t('settings.customArgs')}</div>
                                 <div className="text-gray-500 text-xs">{t('settings.customArgsDesc')}</div>
                             </div>
                             <div className={inputWrapperClass}>
@@ -232,7 +232,7 @@ export const Settings: React.FC<SettingsProps> = ({ settings, onSave, onViewLogs
                 <section>
                     <div className="flex items-center gap-4 mb-5">
                         <div className="h-7 w-1.5 bg-purple-500 rounded-full shadow-[0_0_10px_rgba(168,85,247,0.5)]"></div>
-                        <h1 className="text-xl font-bold text-white tracking-wide">
+                        <h1 className="text-xl font-bold text-gray-100 tracking-wide">
                             {t('settings.envSettings')}
                         </h1>
                         <div className="h-px bg-gray-800 flex-1 ml-4" />
@@ -245,7 +245,7 @@ export const Settings: React.FC<SettingsProps> = ({ settings, onSave, onViewLogs
                                 UI
                             </div>
                             <div className={labelWrapperClass}>
-                                <div className="text-white font-medium text-sm">{t('settings.comfyDir')}</div>
+                                <div className="text-gray-100 font-medium text-sm">{t('settings.comfyDir')}</div>
                                 <div className="text-gray-500 text-xs">{t('settings.comfyDirDesc')}</div>
                             </div>
                             <div className={inputWrapperClass}>
@@ -272,7 +272,7 @@ export const Settings: React.FC<SettingsProps> = ({ settings, onSave, onViewLogs
                                 <RefreshCw size={20} />
                             </div>
                             <div className={labelWrapperClass}>
-                                <div className="text-white font-medium text-sm">{t('settings.envDetection')}</div>
+                                <div className="text-gray-100 font-medium text-sm">{t('settings.envDetection')}</div>
                                 <div className="text-gray-500 text-xs">{t('settings.envDetectionDesc')}</div>
                             </div>
                             <div className="flex-1 min-w-[240px] text-xs font-mono space-y-1">
@@ -326,7 +326,7 @@ export const Settings: React.FC<SettingsProps> = ({ settings, onSave, onViewLogs
                                 PY
                             </div>
                             <div className={labelWrapperClass}>
-                                <div className="text-white font-medium text-sm">{t('settings.pythonPath')}</div>
+                                <div className="text-gray-100 font-medium text-sm">{t('settings.pythonPath')}</div>
                                 <div className="text-gray-500 text-xs">{t('settings.pythonPathDesc')}</div>
                             </div>
                             <div className={inputWrapperClass}>
@@ -357,7 +357,7 @@ export const Settings: React.FC<SettingsProps> = ({ settings, onSave, onViewLogs
                                 </svg>
                             </div>
                             <div className={labelWrapperClass}>
-                                <div className="text-white font-medium text-sm">{t('settings.gitPathOverride')}</div>
+                                <div className="text-gray-100 font-medium text-sm">{t('settings.gitPathOverride')}</div>
                                 <div className="text-gray-500 text-xs">{t('settings.gitPathDesc')}</div>
                             </div>
                             <div className={inputWrapperClass}>
@@ -388,7 +388,7 @@ export const Settings: React.FC<SettingsProps> = ({ settings, onSave, onViewLogs
                 <section>
                     <div className="flex items-center gap-4 mb-5">
                         <div className="h-7 w-1.5 bg-indigo-500 rounded-full shadow-[0_0_10px_rgba(99,102,241,0.5)]"></div>
-                        <h1 className="text-xl font-bold text-white tracking-wide">
+                        <h1 className="text-xl font-bold text-gray-100 tracking-wide">
                             {t('settings.networkSettings')}
                         </h1>
                         <div className="h-px bg-gray-800 flex-1 ml-4" />
@@ -401,7 +401,7 @@ export const Settings: React.FC<SettingsProps> = ({ settings, onSave, onViewLogs
                                 <div className="font-bold text-xs">GIT</div>
                             </div>
                             <div className={labelWrapperClass}>
-                                <div className="text-white font-medium text-sm">{t('settings.gitMirror')}</div>
+                                <div className="text-gray-100 font-medium text-sm">{t('settings.gitMirror')}</div>
                                 <div className="text-gray-500 text-xs">{t('settings.gitMirrorDesc')}</div>
                             </div>
                             <div className={inputWrapperClass}>
@@ -438,7 +438,7 @@ export const Settings: React.FC<SettingsProps> = ({ settings, onSave, onViewLogs
                                 <div className="font-bold text-xs">PIP</div>
                             </div>
                             <div className={labelWrapperClass}>
-                                <div className="text-white font-medium text-sm">{t('settings.pypiMirror')}</div>
+                                <div className="text-gray-100 font-medium text-sm">{t('settings.pypiMirror')}</div>
                                 <div className="text-gray-500 text-xs">{t('settings.pypiMirrorDesc')}</div>
                             </div>
                             <div className={inputWrapperClass}>
@@ -478,7 +478,7 @@ export const Settings: React.FC<SettingsProps> = ({ settings, onSave, onViewLogs
                                 <div className="font-bold text-xs">HF</div>
                             </div>
                             <div className={labelWrapperClass}>
-                                <div className="text-white font-medium text-sm">{t('settings.hfMirror')}</div>
+                                <div className="text-gray-100 font-medium text-sm">{t('settings.hfMirror')}</div>
                                 <div className="text-gray-500 text-xs">{t('settings.hfMirrorDesc')}</div>
                             </div>
                             <div className={inputWrapperClass}>

@@ -77,13 +77,13 @@ export const PSBridgeSettings: React.FC<{ settings: AppSettings, onViewLogs?: ()
         <section aria-labelledby="ps-bridge-heading" data-testid="ps-bridge-settings">
             <div className="flex items-center gap-4 mb-5">
                 <div className="h-7 w-1.5 bg-cyan-500 rounded-full shadow-[0_0_10px_rgba(6,182,212,0.5)]" />
-                <h1 id="ps-bridge-heading" className="text-xl font-bold text-white tracking-wide">{t('settings.bridge.title')}</h1>
+                <h1 id="ps-bridge-heading" className="text-xl font-bold text-gray-100 tracking-wide">{t('settings.bridge.title')}</h1>
                 <div className="h-px bg-gray-800 flex-1 ml-4" />
             </div>
             <div className="p-5 bg-gray-800/30 rounded-xl border border-gray-700/50 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                        <h2 className="text-white font-medium">ComfyUI PS Bridge Nodes</h2>
+                        <h2 className="text-gray-100 font-medium">ComfyUI PS Bridge Nodes</h2>
                         <p className="text-gray-400 text-xs mt-1">{t('settings.bridge.description')}</p>
                     </div>
                     <button type="button" onClick={() => window.electronAPI?.openUrl('https://github.com/AIGCTV/comfyui-ps-bridge-nodes')}

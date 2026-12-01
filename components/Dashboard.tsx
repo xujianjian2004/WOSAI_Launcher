@@ -143,7 +143,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                                     title={dir.path || 'ComfyUI'}
                                 >
                                     <Icon size={16} className="text-blue-400 transition-colors duration-150 group-hover:text-blue-300" />
-                                    <span className="text-sm text-gray-300 transition-colors duration-150 group-hover:text-white">{t(dir.labelKey)}</span>
+                                    <span className="text-sm text-gray-300 transition-colors duration-150 group-hover:text-gray-100">{t(dir.labelKey)}</span>
                                 </button>
                             );
                         })}

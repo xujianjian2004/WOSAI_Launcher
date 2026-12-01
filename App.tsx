@@ -438,7 +438,7 @@ const App: React.FC = () => {
                 (window.electronAPI as any).minimizeWindow();
               }
             }}
-            className="w-8 h-6 hover:bg-gray-700 rounded flex items-center justify-center text-gray-400 hover:text-white transition-colors"
+            className="w-8 h-6 hover:bg-gray-700 rounded flex items-center justify-center text-gray-400 hover:text-gray-100 transition-colors"
             title={t('window.minimize')}
             aria-label={t('window.minimize')}
           >
@@ -450,7 +450,7 @@ const App: React.FC = () => {
                 (window.electronAPI as any).maximizeWindow();
               }
             }}
-            className="w-8 h-6 hover:bg-gray-700 rounded flex items-center justify-center text-gray-400 hover:text-white transition-colors"
+            className="w-8 h-6 hover:bg-gray-700 rounded flex items-center justify-center text-gray-400 hover:text-gray-100 transition-colors"
             title={t('window.maximize')}
             aria-label={t('window.maximize')}
           >

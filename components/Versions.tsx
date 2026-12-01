@@ -64,7 +64,7 @@ const VersionRow = React.memo(function VersionRow({
                         disabled={disabled || !isLinkable}
                         className={`px-3 py-1 border rounded text-xs mx-auto w-16 transition-[background-color,border-color,color,transform] duration-150 active:scale-95 ${(disabled || !isLinkable)
                             ? 'border-gray-700 text-gray-600 cursor-not-allowed'
-                            : 'border-gray-600 text-gray-400 hover:text-white hover:bg-gray-700'
+                            : 'border-gray-600 text-gray-400 hover:text-gray-100 hover:bg-gray-700'
                             }`}
                     >
                         {t('versions.switch')}
@@ -207,7 +207,7 @@ export const Versions: React.FC<VersionsProps> = ({ onUpdate, currentVersionId, 
                         aria-selected={activeTab === 'stable'}
                         role="tab"
                         className={`px-6 py-2 text-sm font-medium rounded-t-lg transition-[background-color,color] duration-150 relative top-[1px] ${activeTab === 'stable'
-                            ? 'bg-gray-800 text-white border-t border-l border-r border-gray-700'
+                            ? 'bg-gray-800 text-gray-100 border-t border-l border-r border-gray-700'
                             : 'bg-transparent text-gray-500 hover:text-gray-300'
                             }`}
                     >
@@ -218,7 +218,7 @@ export const Versions: React.FC<VersionsProps> = ({ onUpdate, currentVersionId, 
                         aria-selected={activeTab === 'dev'}
                         role="tab"
                         className={`px-6 py-2 text-sm font-medium rounded-t-lg transition-[background-color,color] duration-150 relative top-[1px] ${activeTab === 'dev'
-                            ? 'bg-gray-800 text-white border-t border-l border-r border-gray-700'
+                            ? 'bg-gray-800 text-gray-100 border-t border-l border-r border-gray-700'
                             : 'bg-transparent text-gray-500 hover:text-gray-300'
                             }`}
                     >

@@ -96,7 +96,7 @@ export const About: React.FC = () => {
                     </div>
 
                     <div>
-                        <h1 className="text-2xl font-bold text-white tracking-wide mb-1">AIGCTV</h1>
+                        <h1 className="text-2xl font-bold text-gray-100 tracking-wide mb-1">AIGCTV</h1>
                         <p className="text-sm text-gray-400 max-w-none mx-auto whitespace-nowrap px-4">
                             {t('about.desc')}
                         </p>
@@ -129,7 +129,7 @@ export const About: React.FC = () => {
 
                                 {/* Tooltip for 视频号 and 公众号 */}
                                 {item.tooltip && hoveredSocial === item.name && (
-                                    <div className="absolute -top-10 left-1/2 -translate-x-1/2 bg-gray-800 border border-gray-600 rounded-lg px-3 py-1.5 text-xs text-white whitespace-nowrap shadow-lg z-10">
+                                    <div className="absolute -top-10 left-1/2 -translate-x-1/2 bg-gray-800 border border-gray-600 rounded-lg px-3 py-1.5 text-xs text-gray-100 whitespace-nowrap shadow-lg z-10">
                                         {item.tooltip}
                                         <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-2 h-2 bg-gray-800 border-r border-b border-gray-600 rotate-45"></div>
                                     </div>

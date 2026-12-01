@@ -124,7 +124,7 @@ export const Console: React.FC<ConsoleProps> = ({
             onClick={() => setShowExport(true)}
             disabled={!logs.length}
             className={`flex items-center gap-1.5 h-8 px-3 rounded-md border text-xs transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.98] ${logs.length
-              ? 'bg-gray-800 border-gray-600 text-gray-300 hover:bg-gray-700 hover:text-white'
+              ? 'bg-gray-800 border-gray-600 text-gray-300 hover:bg-gray-700 hover:text-gray-100'
               : 'bg-gray-800 border-gray-700 text-gray-600 cursor-not-allowed'
               }`}
             title={t('console.exportTip')}
