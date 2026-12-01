@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { CircuitBoard } from 'lucide-react';
 import { HardwareStats } from '../types';
 import { useTranslation } from '../i18n';
 
@@ -114,8 +113,7 @@ export const HardwarePanel: React.FC = () => {
     // the announcement panel at every window size.
     return (
         <section className="mt-3 flex min-h-0 flex-1 flex-col">
-            <h2 className="ui-section-title mb-3 flex items-center gap-2">
-                <CircuitBoard size={14} className="text-brand" />
+            <h2 className="ui-section-title mb-3">
                 {t('hardware.title')}
             </h2>
 
