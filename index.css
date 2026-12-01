@@ -109,6 +109,7 @@
   --brand-hover: rgb(var(--blue-500));
   --brand-active: rgb(var(--blue-700));
   --brand-text: rgb(var(--blue-300));
+  --brand-ink: 239 171 141;
   --brand-soft: rgba(221, 111, 74, 0.16);
   --brand-border: rgba(221, 111, 74, 0.42);
 
@@ -229,6 +230,7 @@ html.light {
   --brand-hover: rgb(var(--blue-700));
   --brand-active: rgb(var(--blue-700));
   --brand-text: rgb(var(--blue-400));
+  --brand-ink: 124 51 24;
   --brand-soft: rgba(194, 86, 47, 0.1);
   --brand-border: rgba(194, 86, 47, 0.34);
 
@@ -313,11 +315,19 @@ html.light {
     -webkit-font-smoothing: antialiased;
   }
 
-  /* One focus ring for the whole app */
-  :is(button, [role="button"], [role="tab"], [role="option"], a[href], summary, input, select, textarea, [tabindex]:not([tabindex="-1"])):focus-visible {
+  /* One focus ring for the whole app.
+     Form fields carry their own focus treatment (border + soft ring), so
+     they are excluded here — otherwise a focused field renders two rings. */
+  :is(button, [role="button"], [role="tab"], [role="option"], a[href], summary, [tabindex]:not([tabindex="-1"])):focus-visible {
     outline: 2px solid var(--brand);
     outline-offset: 2px;
     border-radius: 6px;
+  }
+
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: none;
   }
 }
 
@@ -351,18 +361,97 @@ html.light {
     @apply hover:bg-wash hover:text-gray-100 disabled:opacity-45 disabled:cursor-not-allowed disabled:active:scale-100;
   }
 
-  .ui-input {
-    @apply w-full rounded-md border border-gray-600 bg-gray-800 px-3 py-2 text-sm text-gray-100;
-    @apply transition-[border-color,box-shadow] duration-150;
-  }
-
-  .ui-input:focus {
-    @apply border-blue-500 outline-none;
-    box-shadow: 0 0 0 3px var(--brand-soft);
-  }
-
   .ui-card {
     @apply rounded-lg border border-gray-700 bg-gray-800;
+  }
+
+  /* Page scaffolding: one content column, calm hierarchy */
+  .ui-page {
+    @apply mx-auto w-full max-w-[880px] px-6 py-8;
+  }
+
+  .ui-page-title {
+    @apply text-lg font-semibold text-gray-100;
+  }
+
+  .ui-section-title {
+    @apply text-sm font-semibold text-gray-200;
+  }
+
+  /* One panel per section; rows inside are separated by hairlines */
+  .ui-panel {
+    @apply mt-3 rounded-xl border border-gray-700 bg-gray-800 overflow-hidden;
+  }
+
+  .ui-row {
+    @apply flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-4;
+  }
+
+  .ui-row + .ui-row {
+    @apply border-t border-gray-700/70;
+  }
+
+  .ui-row-label {
+    @apply flex-1 min-w-[220px];
+  }
+
+  .ui-row-title {
+    @apply text-sm font-medium text-gray-100 flex items-center gap-2;
+  }
+
+  .ui-row-desc {
+    @apply text-xs text-gray-400 mt-1;
+  }
+
+  .ui-row-control {
+    @apply flex items-center gap-2 min-w-[240px] flex-1 sm:flex-none sm:w-[360px];
+  }
+
+  /* Form fields: a single focus treatment — the border itself turns brand
+     coloured. No extra ring, so a focused field never shows two outlines. */
+  .ui-field {
+    @apply w-full min-w-0 rounded-lg border border-control bg-gray-800 px-3 py-2 text-sm text-gray-100;
+    @apply placeholder:text-gray-400 transition-[border-color] duration-150;
+  }
+
+  .ui-field:focus {
+    border-color: var(--brand);
+    outline: none;
+  }
+
+  .ui-field:disabled {
+    @apply opacity-60 cursor-not-allowed;
+  }
+
+  /* Switch */
+  .ui-toggle {
+    @apply relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-150;
+    background: var(--surface-active);
+  }
+
+  .ui-toggle::after {
+    content: '';
+    position: absolute;
+    left: 2px;
+    top: 2px;
+    width: 16px;
+    height: 16px;
+    border-radius: 999px;
+    background: #ffffff;
+    transition: transform 180ms var(--ease-selection);
+  }
+
+  .ui-toggle[aria-checked='true'] {
+    background: var(--brand);
+  }
+
+  .ui-toggle[aria-checked='true']::after {
+    transform: translateX(16px);
+  }
+
+  .ui-toggle:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
   }
 
   .ui-panel-title {
@@ -522,6 +611,6 @@ html.light {
 .scrollbar-default::-webkit-scrollbar-thumb:hover {
   background: var(--scrollbar-thumb-hover);
 }  /* form control border (Wosai: readable control outline) */
-  --control-border: 130 128 125;
+  --control-border: 148 145 140;
 
 

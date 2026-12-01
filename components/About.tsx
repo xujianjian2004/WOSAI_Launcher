@@ -22,11 +22,11 @@ const RESOURCE_ICON_MAP: Record<string, React.ReactNode> = {
 
 // 资源 ID 到颜色样式的映射
 const RESOURCE_COLOR_MAP: Record<string, string> = {
-    comfyPack: 'hover:bg-purple-500/20 hover:border-purple-500',
-    modelLib: 'hover:bg-blue-500/20 hover:border-blue-500',
-    knowledgeBase: 'hover:bg-green-500/20 hover:border-green-500',
-    codeRepo: 'hover:bg-gray-400/20 hover:border-gray-400',
-    welfare: 'hover:bg-red-500/20 hover:border-red-500',
+    comfyPack: 'hover:bg-wash hover:border-brand',
+    modelLib: 'hover:bg-wash hover:border-brand',
+    knowledgeBase: 'hover:bg-wash hover:border-brand',
+    codeRepo: 'hover:bg-wash hover:border-brand',
+    welfare: 'hover:bg-wash hover:border-brand',
 };
 
 export const About: React.FC = () => {
@@ -66,13 +66,13 @@ export const About: React.FC = () => {
 
     // 社交链接（硬编码，不需要远程配置）
     const socialLinks = [
-        { name: "Youtube", icon: <Youtube size={18} />, color: "hover:bg-red-600/20 hover:border-red-600", url: "https://www.youtube.com/@AIGC_TV" },
-        { name: t('about.social.douyin'), icon: <Music size={18} />, color: "hover:bg-gray-100/20 hover:border-white", url: "https://v.douyin.com/oxJOXC5R5EI" },
-        { name: t('about.social.bilibili'), icon: <Tv size={18} />, color: "hover:bg-pink-400/20 hover:border-pink-400", url: "https://space.bilibili.com/3546670109296710" },
-        { name: t('about.social.xiaohongshu'), icon: <Heart size={18} />, color: "hover:bg-red-500/20 hover:border-red-500", url: "https://xiaohongshu.com/user/profile/6629cdd10000000003030bc5" },
-        { name: t('about.social.channels'), icon: <VideoIcon size={18} />, color: "hover:bg-green-400/20 hover:border-green-400", url: "#", tooltip: t('about.searchTip') },
-        { name: t('about.social.publicAccount'), icon: <MessageSquare size={18} />, color: "hover:bg-green-500/20 hover:border-green-500", url: "#", tooltip: t('about.searchTip') },
-        { name: t('about.social.zsxq'), icon: <Globe size={18} />, color: "hover:bg-blue-400/20 hover:border-blue-400", url: "https://wx.zsxq.com/group/88888418288522" },
+        { name: "Youtube", icon: <Youtube size={18} />, color: "hover:bg-wash hover:border-brand", url: "https://www.youtube.com/@AIGC_TV" },
+        { name: t('about.social.douyin'), icon: <Music size={18} />, color: "hover:bg-wash hover:border-brand", url: "https://v.douyin.com/oxJOXC5R5EI" },
+        { name: t('about.social.bilibili'), icon: <Tv size={18} />, color: "hover:bg-wash hover:border-brand", url: "https://space.bilibili.com/3546670109296710" },
+        { name: t('about.social.xiaohongshu'), icon: <Heart size={18} />, color: "hover:bg-wash hover:border-brand", url: "https://xiaohongshu.com/user/profile/6629cdd10000000003030bc5" },
+        { name: t('about.social.channels'), icon: <VideoIcon size={18} />, color: "hover:bg-wash hover:border-brand", url: "#", tooltip: t('about.searchTip') },
+        { name: t('about.social.publicAccount'), icon: <MessageSquare size={18} />, color: "hover:bg-wash hover:border-brand", url: "#", tooltip: t('about.searchTip') },
+        { name: t('about.social.zsxq'), icon: <Globe size={18} />, color: "hover:bg-wash hover:border-brand", url: "https://wx.zsxq.com/group/88888418288522" },
     ];
 
     // 从远程配置生成资源链接列表
@@ -80,7 +80,7 @@ export const About: React.FC = () => {
         id: r.id,
         name: t(`about.links.${r.id}`),
         icon: RESOURCE_ICON_MAP[r.id] || <Package size={18} />,
-        color: RESOURCE_COLOR_MAP[r.id] || 'hover:bg-gray-500/20 hover:border-gray-500',
+        color: RESOURCE_COLOR_MAP[r.id] || 'hover:bg-wash hover:border-brand',
         url: r.url,
     }));
 
@@ -97,19 +97,18 @@ export const About: React.FC = () => {
 
                     <div>
                         <h1 className="text-2xl font-bold text-gray-100 tracking-wide mb-1">AIGCTV</h1>
-                        <p className="text-sm text-gray-400 max-w-none mx-auto whitespace-nowrap px-4">
+                        <p className="text-sm text-gray-300 max-w-none mx-auto whitespace-nowrap px-4">
                             {t('about.desc')}
                         </p>
                     </div>
                 </div>
             </div>
 
-            <div className="max-w-5xl mx-auto p-8 space-y-8">
+            <div className="max-w-5xl mx-auto p-8 space-y-10">
 
                 {/* Social Grid - Smaller Square Icons */}
                 <section>
-                    <h2 className="text-lg font-bold text-gray-200 mb-4 flex items-center gap-2">
-                        <span className="w-1 h-5 bg-blue-500 rounded-full"></span>
+                    <h2 className="ui-section-title mb-4">
                         {t('about.syncUpdate')}
                     </h2>
                     <div className="grid grid-cols-4 md:grid-cols-7 gap-3">
@@ -119,9 +118,9 @@ export const About: React.FC = () => {
                                     onClick={() => !item.tooltip && openLink(item.url)}
                                     onMouseEnter={() => setHoveredSocial(item.name)}
                                     onMouseLeave={() => setHoveredSocial(null)}
-                                    className={`bg-gray-800 border border-gray-700 rounded-lg p-3 flex flex-col items-center justify-center gap-2 cursor-pointer hover:bg-wash transition-[background-color,border-color,transform] duration-200 hover:bg-gray-750 hover:-translate-y-1 hover:shadow-lg group ${item.color}`}
+                                    className={`bg-gray-800 border border-gray-700 rounded-lg p-3 flex flex-col items-center justify-center gap-2 cursor-pointer transition-[background-color,border-color] duration-150 group ${item.color}`}
                                 >
-                                    <div className="text-gray-400 transition-colors group-hover:text-inherit">
+                                    <div className="text-gray-400 transition-colors duration-150 group-hover:text-brand">
                                         {item.icon}
                                     </div>
                                     <span className="font-medium text-gray-300 text-xs whitespace-nowrap">{item.name}</span>
@@ -141,8 +140,7 @@ export const About: React.FC = () => {
 
                 {/* Resource Links Section - 使用远程配置 */}
                 <section>
-                    <h2 className="text-lg font-bold text-gray-200 mb-4 flex items-center gap-2">
-                        <span className="w-1 h-5 bg-green-500 rounded-full"></span>
+                    <h2 className="ui-section-title mb-4">
                         {t('about.shareResources')}
                     </h2>
                     <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
@@ -150,7 +148,7 @@ export const About: React.FC = () => {
                             <div
                                 key={item.id || idx}
                                 onClick={() => openLink(item.url)}
-                                className={`bg-gray-800 border border-gray-700 rounded-lg p-3 flex flex-col items-center justify-center gap-2 cursor-pointer hover:bg-wash transition-[background-color,border-color,transform] duration-200 hover:bg-gray-750 hover:-translate-y-1 hover:shadow-lg group ${item.color}`}
+                                className={`bg-gray-800 border border-gray-700 rounded-lg p-3 flex flex-col items-center justify-center gap-2 cursor-pointer transition-[background-color,border-color] duration-150 group ${item.color}`}
                             >
                                 <div className="text-gray-400 transition-colors group-hover:text-inherit">
                                     {item.icon}
@@ -165,7 +163,6 @@ export const About: React.FC = () => {
                 <section>
                     <div className="flex items-center justify-between mb-4">
                         <h2 className="text-lg font-bold text-gray-200 flex items-center gap-2">
-                            <span className="w-1 h-5 bg-purple-500 rounded-full"></span>
                             {t('about.tutorials')}
                         </h2>
                         <button
@@ -191,7 +188,7 @@ export const About: React.FC = () => {
                                 </div>
                                 <div className="flex items-center gap-6 text-sm text-gray-400">
                                     <span className="hidden sm:inline">{tutorial.platform}</span>
-                                    <span className="font-mono text-blue-400 font-semibold">
+                                    <span className="font-mono text-gray-400 font-semibold">
                                         {tutorial.views}
                                     </span>
                                 </div>

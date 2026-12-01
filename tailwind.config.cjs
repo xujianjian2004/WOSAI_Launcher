@@ -13,6 +13,8 @@ module.exports = {
         wash: 'var(--wash)',
         control: 'var(--control-border)',
         brand: 'rgb(var(--blue-400) / <alpha-value>)',
+        brandInk: 'rgb(var(--brand-ink) / <alpha-value>)',
+        brandSoft: 'var(--brand-soft)',
         washStrong: 'var(--wash-strong)',
         // Semantic status colours (ink + surface + border)
         statusSuccess: 'rgb(var(--status-success) / <alpha-value>)',

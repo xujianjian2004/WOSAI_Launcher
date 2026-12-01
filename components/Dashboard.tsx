@@ -80,6 +80,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
     };
 
     const isRunning = status === AppStatus.RUNNING || status === AppStatus.STARTING;
+    const comfyVersionFailed = !comfyVersion.hash || comfyVersion.hash === 'Error' || comfyVersion.hash === 'Unknown';
 
     // Determine announcement title based on language
     const announcementTitle = (language === 'en' && config.announcement.title_en)
@@ -102,24 +103,24 @@ export const Dashboard: React.FC<DashboardProps> = ({
             </div>
 
             {/* Bottom Section */}
-            <div className="shrink-0 bg-gray-850 border-t border-gray-800 shadow-[0_-5px_20px_rgba(0,0,0,0.3)]">
+            <div className="shrink-0 bg-gray-800 border-t border-gray-700">
 
                 {/* Announcement Row - dismissible, single line */}
                 {announcementVisible && (
-                <div className="px-8 py-2 border-b border-gray-800/50 bg-gray-900/50">
+                <div className="px-6 py-2 border-b border-gray-700/60 bg-gray-800/40">
                     <div className="flex items-center justify-between gap-3">
                         <div className="flex items-center gap-3 min-w-0">
-                            <span className="text-xs font-bold text-cyan-400 shrink-0">{t('dashboard.announcement')}</span>
+                            <span className="text-xs font-medium text-gray-400 shrink-0">{t('dashboard.announcement')}</span>
                             <span className="text-xs text-gray-300 truncate" title={announcementTitle}>{announcementTitle}</span>
                         </div>
                         <div className="flex items-center gap-3 shrink-0">
-                            <span className="text-xs text-gray-500">{config.announcement.time}</span>
+                            <span className="text-xs text-gray-400">{config.announcement.time}</span>
                             <button
                                 onClick={() => {
                                     setAnnouncementVisible(false);
                                     localStorage.setItem('comfyui_announcement_dismissed', '1');
                                 }}
-                                className="text-gray-500 hover:text-gray-300 transition-colors"
+                                className="text-gray-400 hover:text-gray-300 transition-colors"
                                 title={t('dashboard.dismiss')}
                                 aria-label={t('dashboard.dismiss')}
                             >
@@ -130,42 +131,44 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 </div>
                 )}
 
-                {/* Directory Shortcuts Row */}
-                <div className="px-8 py-4 border-b border-gray-800/50">
-                    <div className="flex items-center justify-center gap-2 flex-wrap">
-                        {DIRECTORY_SHORTCUTS.map((dir) => {
-                            const Icon = dir.icon;
-                            return (
-                                <button
-                                    key={dir.labelKey}
-                                    onClick={() => handleOpenDirectory(dir.path)}
-                                    className="flex items-center gap-2 px-4 py-2 bg-gray-800 hover:bg-wash border border-gray-700 hover:border-blue-500/50 rounded-lg transition-[background-color,border-color,transform] duration-150 active:scale-[0.98] group"
-                                    title={dir.path || 'ComfyUI'}
-                                >
-                                    <Icon size={16} className="text-blue-400 transition-colors duration-150 group-hover:text-blue-300" />
-                                    <span className="text-sm text-gray-300 transition-colors duration-150 group-hover:text-gray-100">{t(dir.labelKey)}</span>
-                                </button>
-                            );
-                        })}
-                    </div>
-                </div>
+                {/* Bottom bar: shortcuts + version info on the left, run controls on the right */}
+                <div className="px-6 py-4 flex items-center gap-8 flex-wrap">
 
-                {/* Control Bar Row */}
-                <div className="px-8 py-4 flex items-center justify-between">
-
-                    {/* Left: Version Info */}
-                    <div className="flex flex-col gap-1.5 text-sm">
-                        <div className="flex items-center gap-2">
-                            <span className="text-gray-400 w-24">{t('dashboard.launcherVersion')}:</span>
-                            <span className="bg-blue-600/20 text-blue-400 px-2 py-0.5 rounded text-xs font-mono font-bold min-w-[70px] text-center">V{launcherVersion.version}</span>
-                            <span className="text-gray-500 text-xs">{launcherVersion.buildDate}</span>
+                    {/* Left: shortcuts + version info */}
+                    <div className="flex-1 min-w-[320px] flex flex-col gap-3">
+                        <div className="flex items-center gap-2 flex-wrap">
+                            {DIRECTORY_SHORTCUTS.map((dir) => {
+                                const Icon = dir.icon;
+                                return (
+                                    <button
+                                        key={dir.labelKey}
+                                        onClick={() => handleOpenDirectory(dir.path)}
+                                        className="flex items-center gap-2 px-3 py-1.5 bg-gray-800 hover:bg-wash border border-gray-700 hover:border-brand rounded-md text-sm text-gray-300 hover:text-gray-100 transition-[background-color,border-color,color] duration-150 group"
+                                        title={dir.path || 'ComfyUI'}
+                                    >
+                                        <Icon size={15} className="text-gray-400 transition-colors duration-150 group-hover:text-brand" />
+                                        {t(dir.labelKey)}
+                                    </button>
+                                );
+                            })}
                         </div>
-                        <div className="flex items-center gap-2">
-                            <span className="text-gray-400 w-24 whitespace-nowrap">{t('dashboard.comfyVersion')}:</span>
-                            <span className="bg-blue-600/20 text-blue-400 px-2 py-0.5 rounded text-xs font-mono font-bold min-w-[70px] text-center">
-                                {comfyVersion.hash || 'Checking...'}
+                        <div className="flex items-center gap-4 flex-wrap text-xs text-gray-400">
+                            <span className="flex items-center gap-1.5">
+                                {t('dashboard.launcherVersion')}
+                                <span className="text-gray-200 font-mono">V{launcherVersion.version}</span>
+                                <span className="text-gray-400">{launcherVersion.buildDate}</span>
                             </span>
-                            {comfyVersion.date && <span className="text-gray-500 text-xs">{comfyVersion.date}</span>}
+                            <span className="flex items-center gap-1.5">
+                                {t('dashboard.comfyVersion')}
+                                {comfyVersionFailed ? (
+                                    <span className="text-statusWarning">{t('dashboard.versionUnknown')}</span>
+                                ) : (
+                                    <>
+                                        <span className="text-gray-200 font-mono">{comfyVersion.hash || '…'}</span>
+                                        {comfyVersion.date && <span className="text-gray-400">{comfyVersion.date}</span>}
+                                    </>
+                                )}
+                            </span>
                         </div>
                     </div>
 
@@ -208,7 +211,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                             <div className="text-right">
                                 <div className="text-xs text-gray-400 uppercase tracking-wider font-semibold">{t('dashboard.status')}</div>
                                 <div className={`font-bold transition-colors duration-150 ${status === AppStatus.RUNNING ? 'text-green-400' :
-                                    status === AppStatus.STARTING ? 'text-yellow-400' : status === AppStatus.STOPPING ? 'text-yellow-400' : 'text-gray-500'
+                                    status === AppStatus.STARTING ? 'text-yellow-400' : status === AppStatus.STOPPING ? 'text-yellow-400' : 'text-gray-400'
                                     }`}>
                                     {status === AppStatus.RUNNING ? t('dashboard.running') :
                                         status === AppStatus.STARTING ? t('dashboard.starting') :

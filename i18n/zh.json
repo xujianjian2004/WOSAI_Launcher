@@ -37,7 +37,8 @@
     "start": "启动 ComfyUI",
     "stop": "停止 ComfyUI",
     "stopping": "停止中",
-    "dismiss": "关闭公告"
+    "dismiss": "关闭公告",
+    "versionUnknown": "未检测到"
   },
   "console": {
     "title": "控制台输出",
@@ -219,7 +220,8 @@
       "targetDirExists": "ComfyUI/models 目录已存在,请先重命名或移动到其他位置",
       "symlinkCreated": "模型映射创建成功!",
       "symlinkCreateFailed": "创建失败: "
-    }
+    },
+    "directMode": "直连模式 (由网络环境决定)"
   },
   "about": {
     "title": "使用教程",

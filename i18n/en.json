@@ -37,7 +37,8 @@
     "start": "Start ComfyUI",
     "stop": "Stop ComfyUI",
     "stopping": "Stopping",
-    "dismiss": "Dismiss announcement"
+    "dismiss": "Dismiss announcement",
+    "versionUnknown": "not detected"
   },
   "console": {
     "title": "Console Output",
@@ -219,7 +220,8 @@
       "targetDirExists": "ComfyUI/models directory already exists. Please rename or move it.",
       "symlinkCreated": "Model link created successfully!",
       "symlinkCreateFailed": "Creation failed: "
-    }
+    },
+    "directMode": "Direct connection (depends on your network)"
   },
   "about": {
     "title": "Tutorial",

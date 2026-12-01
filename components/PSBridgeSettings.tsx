@@ -74,72 +74,77 @@ export const PSBridgeSettings: React.FC<{ settings: AppSettings, onViewLogs?: ()
     const commit = result?.success ? result.commit : status?.commit;
 
     return (
-        <section aria-labelledby="ps-bridge-heading" data-testid="ps-bridge-settings">
-            <div className="flex items-center gap-4 mb-5">
-                <div className="h-7 w-1.5 bg-cyan-500 rounded-full shadow-[0_0_10px_rgba(6,182,212,0.5)]" />
-                <h1 id="ps-bridge-heading" className="text-xl font-bold text-gray-100 tracking-wide">{t('settings.bridge.title')}</h1>
-                <div className="h-px bg-gray-600/40 flex-1 ml-4" />
-            </div>
-            <div className="p-5 bg-gray-800/30 rounded-xl border border-gray-700/50 space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                        <h2 className="text-gray-100 font-medium">ComfyUI PS Bridge Nodes</h2>
-                        <p className="text-gray-400 text-xs mt-1">{t('settings.bridge.description')}</p>
+        <section aria-labelledby="ps-bridge-heading" data-testid="ps-bridge-settings" className="mt-8">
+            <h2 id="ps-bridge-heading" className="ui-section-title">{t('settings.bridge.title')}</h2>
+            <div className="ui-panel">
+                <div className="ui-row">
+                    <div className="ui-row-label">
+                        <div className="ui-row-title">ComfyUI PS Bridge Nodes</div>
+                        <div className="ui-row-desc">{t('settings.bridge.description')}</div>
                     </div>
-                    <button type="button" onClick={() => window.electronAPI?.openUrl('https://github.com/AIGCTV/comfyui-ps-bridge-nodes')}
-                        disabled={!available} className="text-cyan-400 text-sm flex items-center gap-1.5 hover:text-cyan-300 disabled:opacity-50">
-                        <ExternalLink size={14} />{t('settings.bridge.project')}
-                    </button>
+                    <div className="ui-row-control">
+                        <span className="text-xs text-gray-300">{t('settings.bridge.version')}: {version ? `${version} · ${commit?.slice(0, 7) || ''}` : t('settings.bridge.notInstalled')}</span>
+                        <button type="button" onClick={() => window.electronAPI?.openUrl('https://github.com/AIGCTV/comfyui-ps-bridge-nodes')}
+                            disabled={!available} className="ui-btn-secondary px-3 py-1.5 text-xs">
+                            <ExternalLink size={13} />{t('settings.bridge.project')}
+                        </button>
+                    </div>
                 </div>
-                <div className="flex flex-wrap items-center gap-2 text-xs">
-                    <span className="px-2 py-1 rounded bg-gray-900 text-gray-300">{t('settings.bridge.version')}: {version ? `${version} · ${commit?.slice(0, 7) || ''}` : t('settings.bridge.notInstalled')}</span>
-                    <span className="text-gray-500">{t('settings.bridge.channel')}</span>
-                </div>
-                <div>
-                    <label htmlFor="ps-bridge-path" className="block text-xs text-gray-400 mb-2">{t('settings.bridge.directory')}</label>
-                    <div className="flex gap-2">
+                <div className="ui-row">
+                    <div className="ui-row-label">
+                        <label htmlFor="ps-bridge-path" className="ui-row-title">{t('settings.bridge.directory')}</label>
+                        <div className="ui-row-desc">{t('settings.bridge.channel')}</div>
+                    </div>
+                    <div className="ui-row-control">
                         <input id="ps-bridge-path" readOnly value={status?.installPath || ''} placeholder={t('settings.bridge.detecting')}
-                            className="min-w-0 flex-1 bg-gray-800 border border-control rounded-lg px-3 py-2 text-gray-300 placeholder:text-gray-400 text-sm" />
+                            className="ui-field" />
                         <button type="button" onClick={openDirectory} disabled={!status?.installPath || busy}
                             title={t('settings.bridge.openDirectory')} aria-label={t('settings.bridge.openDirectory')}
-                            className="px-3 bg-gray-700 rounded-lg text-gray-300 hover:bg-gray-600 disabled:opacity-50"><FolderOpen size={16} /></button>
+                            className="ui-icon-btn"><FolderOpen size={16} /></button>
                     </div>
                 </div>
-                <div className="flex flex-wrap gap-2">
-                    <button type="button" onClick={install} disabled={!available || !status?.canUpdate || busy}
-                        className="px-4 py-2 bg-blue-600 rounded-lg text-white hover:bg-blue-500 disabled:opacity-50 disabled:cursor-not-allowed text-sm flex items-center gap-2">
-                        {busy ? <Loader2 size={16} className="animate-spin" /> : version ? <RefreshCw size={16} /> : <Download size={16} />}
-                        {busy ? t('settings.bridge.working') : version ? t('settings.bridge.update') : t('settings.bridge.install')}
-                    </button>
-                    <button type="button" onClick={refresh} disabled={!available || busy}
-                        className="px-3 py-2 border border-gray-600 rounded-lg bg-gray-800 text-gray-300 hover:bg-wash hover:text-gray-100 disabled:opacity-50 text-sm">{t('settings.bridge.refresh')}</button>
-                </div>
-                {!busy && !error && status?.state === 'notInstalled' && <p role="status" className="text-sm text-cyan-400">{t('settings.bridge.installHint')}</p>}
-                {!available && <p className="text-sm text-gray-400">{t('settings.messages.electronRequired')}</p>}
-                {busy && <div role="status" className="space-y-2 text-statusInfo text-sm">
-                    <p>{t(`settings.bridge.stages.${phase}`)}{phase === 'downloading' && progress?.percent !== undefined ? ` · ${progress.percent}%` : ''}</p>
-                    <progress aria-label={t('settings.bridge.working')} className="w-full h-2 accent-cyan-500" max={100}
-                        value={phase === 'downloading' ? progress?.percent : undefined} />
-                </div>}
-                {!busy && !error && result?.success && <div role="status" className="text-sm text-statusSuccess bg-statusSuccessSoft border border-statusSuccessBorder rounded-lg p-3 space-y-1">
-                    <p>{t(result.code === 'UP_TO_DATE' ? 'settings.bridge.upToDate' : 'settings.bridge.success')}</p>
-                    {result.restartRequired && <p>{t('settings.bridge.restart')}</p>}
-                </div>}
-                {error && <div role="alert" className="text-sm text-statusWarning bg-statusWarningSoft border border-statusWarningBorder rounded-lg p-3 space-y-2 animate-fade-up">
-                    <p>{t(`settings.bridge.errors.${ERROR_CODES.has(error.code) ? error.code : 'INSTALL_FAILED'}`)}</p>
-                    {error.message && <p className="text-xs whitespace-pre-wrap break-words select-text text-gray-400 max-w-full">{error.message}</p>}
-                    <div className="flex gap-2 pt-1">
-                        <button type="button" onClick={install} disabled={busy}
-                            className="px-3 py-1.5 rounded-md border border-statusWarningBorder bg-statusWarningSoft text-statusWarning hover:bg-statusWarningStrong text-xs transition-colors disabled:opacity-50">
-                            {t('settings.bridge.retry')}
+                <div className="ui-row">
+                    <div className="ui-row-label" />
+                    <div className="ui-row-control">
+                        <button type="button" onClick={install} disabled={!available || !status?.canUpdate || busy}
+                            className="ui-btn-primary px-4 py-2">
+                            {busy ? <Loader2 size={15} className="animate-spin" /> : version ? <RefreshCw size={15} /> : <Download size={15} />}
+                            {busy ? t('settings.bridge.working') : version ? t('settings.bridge.update') : t('settings.bridge.install')}
                         </button>
-                        <button type="button" onClick={onViewLogs}
-                            className="px-3 py-1.5 rounded-md border border-gray-600 text-gray-300 hover:bg-wash text-xs transition-colors">
-                            {t('settings.bridge.viewLogs')}
-                        </button>
+                        <button type="button" onClick={refresh} disabled={!available || busy}
+                            className="ui-btn-secondary px-3 py-2">{t('settings.bridge.refresh')}</button>
                     </div>
-                </div>}
-                {!busy && result?.retainedPath && <p className="text-xs text-gray-400 break-words select-text">{t('settings.bridge.retained')}: {result.retainedPath}</p>}
+                </div>
+                {(!busy && !error && status?.state === 'notInstalled') || !available || busy || result?.success || error || result?.retainedPath ? (
+                    <div className="px-5 py-4 border-t border-gray-700/70 space-y-3">
+                        {!busy && !error && status?.state === 'notInstalled' && <p role="status" className="text-sm text-statusInfo">{t('settings.bridge.installHint')}</p>}
+                        {!available && <p className="text-sm text-gray-400">{t('settings.messages.electronRequired')}</p>}
+                        {busy && <div role="status" className="space-y-2 text-statusInfo text-sm">
+                            <p>{t(`settings.bridge.stages.${phase}`)}{phase === 'downloading' && progress?.percent !== undefined ? ` · ${progress.percent}%` : ''}</p>
+                            <progress aria-label={t('settings.bridge.working')} className="w-full h-1.5 accent-cyan-500" max={100}
+                                value={phase === 'downloading' ? progress?.percent : undefined} />
+                        </div>}
+                        {!busy && !error && result?.success && <div role="status" className="text-sm text-statusSuccess">
+                            <p>{t(result.code === 'UP_TO_DATE' ? 'settings.bridge.upToDate' : 'settings.bridge.success')}</p>
+                            {result.restartRequired && <p className="text-gray-300">{t('settings.bridge.restart')}</p>}
+                        </div>}
+                        {error && <div role="alert" className="text-sm text-statusWarning space-y-2 animate-fade-up">
+                            <p>{t(`settings.bridge.errors.${ERROR_CODES.has(error.code) ? error.code : 'INSTALL_FAILED'}`)}</p>
+                            {error.message && <p className="text-xs whitespace-pre-wrap break-words select-text text-gray-400 max-w-full">{error.message}</p>}
+                            <div className="flex gap-2 pt-1">
+                                <button type="button" onClick={install} disabled={busy}
+                                    className="ui-btn-secondary px-3 py-1.5 text-xs">
+                                    {t('settings.bridge.retry')}
+                                </button>
+                                <button type="button" onClick={onViewLogs}
+                                    className="ui-btn-secondary px-3 py-1.5 text-xs">
+                                    {t('settings.bridge.viewLogs')}
+                                </button>
+                            </div>
+                        </div>}
+                        {!busy && result?.retainedPath && <p className="text-xs text-gray-400 break-words select-text">{t('settings.bridge.retained')}: {result.retainedPath}</p>}
+                    </div>
+                ) : null}
             </div>
         </section>
     );

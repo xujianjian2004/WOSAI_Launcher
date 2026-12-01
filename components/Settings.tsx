@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { AppSettings, EnvironmentInfo } from '../types';
-import { Folder, Link, RefreshCw, CheckCircle2 } from 'lucide-react';
+import { Folder, Link, RefreshCw, CheckCircle2, FolderOpen } from 'lucide-react';
 import { useTranslation } from '../i18n';
 import { PSBridgeSettings } from './PSBridgeSettings';
 
@@ -9,6 +9,13 @@ interface SettingsProps {
     onSave: (settings: AppSettings) => void;
     onViewLogs?: () => void;
 }
+
+const PYPI_MIRRORS = [
+    { value: 'https://pypi.tuna.tsinghua.edu.cn/simple', label: '清华大学' },
+    { value: 'https://mirrors.aliyun.com/pypi/simple/', label: '阿里云' },
+    { value: 'https://mirrors.cloud.tencent.com/pypi/simple', label: '腾讯云' },
+    { value: 'https://repo.huaweicloud.com/repository/pypi/simple', label: '华为云' }
+];
 
 export const Settings: React.FC<SettingsProps> = ({ settings, onSave, onViewLogs }) => {
     const { t } = useTranslation();
@@ -42,14 +49,8 @@ export const Settings: React.FC<SettingsProps> = ({ settings, onSave, onViewLogs
         return () => { cancelled = true; window.clearTimeout(timer); };
     }, [formData.comfyDir, formData.pythonPath, formData.gitPath]);
 
-    // Auto-save when formData changes. Debounced so typing does not write
-    // the config file on every keystroke.
-    const handleChange = (field: keyof AppSettings, value: string | boolean) => {
-        setFormData(prev => ({ ...prev, [field]: value }));
-    };
-
     // Persist the form (debounced) and show a short "saved" acknowledgement.
-    const firstRender = React.useRef(true);
+    const firstRender = useRef(true);
     useEffect(() => {
         if (firstRender.current) {
             firstRender.current = false;
@@ -68,6 +69,10 @@ export const Settings: React.FC<SettingsProps> = ({ settings, onSave, onViewLogs
         const timer = window.setTimeout(() => setSavedAt(null), 2000);
         return () => window.clearTimeout(timer);
     }, [savedAt]);
+
+    const handleChange = (field: keyof AppSettings, value: string | boolean) => {
+        setFormData(prev => ({ ...prev, [field]: value }));
+    };
 
     const handleSelectFile = async (field: 'pythonPath' | 'gitPath') => {
         if (window.electronAPI) {
@@ -107,11 +112,11 @@ export const Settings: React.FC<SettingsProps> = ({ settings, onSave, onViewLogs
                 const result = await window.electronAPI.createModelSymlink(formData.modelsPath);
 
                 if (result.success) {
-                    setSymlinkStatus('✓ ' + t(result.message));
-                    setTimeout(() => setSymlinkStatus(''), 3000);
+                    setSymlinkStatus(t(result.message));
+                    setTimeout(() => setSymlinkStatus(''), 4000);
                 } else {
                     const extraInfo = result.error ? (' ' + result.error) : '';
-                    setSymlinkStatus('✗ ' + t(result.message) + extraInfo);
+                    setSymlinkStatus(t(result.message) + extraInfo);
                 }
             } catch (error: any) {
                 setSymlinkStatus(t('settings.messages.createSymlinkFailed') + error.message);
@@ -121,59 +126,64 @@ export const Settings: React.FC<SettingsProps> = ({ settings, onSave, onViewLogs
         }
     };
 
-    // Common card styles
-    const cardClass = "flex flex-wrap items-center gap-4 p-4 bg-gray-800/30 rounded-xl border border-gray-700/50";
-    const iconWrapperClass = "w-10 h-10 rounded-lg flex items-center justify-center shrink-0";
-    const labelWrapperClass = "flex-1 min-w-[180px]";
-    const inputWrapperClass = "flex gap-2 w-full sm:w-auto sm:flex-1 min-w-[200px]";
+    const detectEnvironment = async () => {
+        if (!window.electronAPI?.getEnvironmentInfo) return;
+        setDetecting(true);
+        try {
+            const info = await window.electronAPI.getEnvironmentInfo(formData);
+            setEnvInfo(info);
+        } catch (error) {
+            console.error(error);
+        } finally {
+            setDetecting(false);
+        }
+    };
+
+    const layoutLabel = envInfo
+        ? t(envInfo.layout === 'desktop' ? 'settings.layoutDesktop' : (envInfo.layout === 'portable' ? 'settings.layoutPortable' : 'settings.layoutUnknown'))
+        : t('common.loading');
 
     return (
-        <div className="h-full overflow-y-auto scrollbar-default px-4 sm:px-8 py-6 sm:py-8">
-            {/* Sticky header with save acknowledgement */}
-            <div className="sticky top-0 z-10 -mx-4 sm:-mx-8 px-4 sm:px-8 py-2 mb-4 bg-gray-900/90 backdrop-blur flex items-center justify-between">
-                <h1 className="text-lg font-bold text-gray-100">{t('settings.title')}</h1>
-                <span
-                    className={`text-xs flex items-center gap-1.5 transition-opacity duration-150 ${savedAt ? 'opacity-100 text-green-400' : 'opacity-0'}`}
-                    aria-live="polite"
-                >
-                    <CheckCircle2 size={13} />
-                    {t('settings.saved')}
-                </span>
-            </div>
-            <div className="space-y-8">
+        <div className="h-full overflow-y-auto scrollbar-default">
+            <div className="ui-page">
+                {/* Page header with save acknowledgement */}
+                <div className="sticky top-0 z-10 -mx-6 px-6 py-3 bg-gray-900/90 backdrop-blur flex items-center justify-between">
+                    <h1 className="ui-page-title">{t('settings.title')}</h1>
+                    <span
+                        className={`text-xs flex items-center gap-1.5 transition-opacity duration-150 ${savedAt ? 'opacity-100 text-statusSuccess' : 'opacity-0'}`}
+                        aria-live="polite"
+                    >
+                        <CheckCircle2 size={13} />
+                        {t('settings.saved')}
+                    </span>
+                </div>
 
-                {/* SECTION 1: MODEL SHARING */}
-                <section>
-                    <div className="flex items-center gap-4 mb-5">
-                        <div className="h-7 w-1.5 bg-blue-500 rounded-full shadow-[0_0_10px_rgba(59,130,246,0.5)]"></div>
-                        <h1 className="text-xl font-bold text-gray-100 tracking-wide">
-                            {t('settings.modelSharing')}
-                        </h1>
-                        <div className="h-px bg-gray-600/40 flex-1 ml-4" />
-                    </div>
-
-                    <div className="space-y-4 pl-1">
-                        <div className={cardClass}>
-                            <div className={`${iconWrapperClass} bg-blue-600/20 text-blue-400`}>
-                                <Link size={20} />
+                {/* SECTION: MODEL SHARING */}
+                <section className="mt-8">
+                    <h2 className="ui-section-title">{t('settings.modelSharing')}</h2>
+                    <div className="ui-panel">
+                        <div className="ui-row">
+                            <div className="ui-row-label">
+                                <div className="ui-row-title">
+                                    <Link size={14} className="text-gray-400" />
+                                    {t('settings.shareModelDir')}
+                                </div>
+                                <div className="ui-row-desc">{t('settings.shareModelDesc')}</div>
                             </div>
-                            <div className={labelWrapperClass}>
-                                <div className="text-gray-100 font-medium text-sm">{t('settings.shareModelDir')}</div>
-                                <div className="text-gray-500 text-xs">{t('settings.shareModelDesc')}</div>
-                            </div>
-                            <div className={inputWrapperClass}>
+                            <div className="ui-row-control">
                                 <input
                                     type="text"
                                     value={formData.modelsPath || ''}
                                     onChange={(e) => handleChange('modelsPath', e.target.value)}
-                                    className="flex-1 min-w-0 bg-gray-800 border border-control rounded-lg px-3 py-2 text-gray-200 placeholder:text-gray-400 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/30 text-sm"
+                                    className="ui-field"
                                     placeholder=""
+                                    aria-label={t('settings.shareModelDir')}
                                 />
                                 <button
                                     type="button"
                                     onClick={handleCreateSymlink}
                                     disabled={!formData.modelsPath}
-                                    className="px-3 py-2 bg-blue-600 hover:bg-blue-500 disabled:bg-gray-800 disabled:text-gray-400 disabled:cursor-not-allowed text-white text-sm font-medium rounded-lg flex items-center gap-1.5 transition-all whitespace-nowrap"
+                                    className="ui-btn-primary px-3 py-2 whitespace-nowrap"
                                     title={t('settings.symlink')}
                                 >
                                     <Link size={14} />
@@ -182,328 +192,252 @@ export const Settings: React.FC<SettingsProps> = ({ settings, onSave, onViewLogs
                                 <button
                                     type="button"
                                     onClick={() => handleSelectDir('modelsPath')}
-                                    className="px-2.5 bg-gray-700 rounded-lg text-gray-300 border border-gray-600 hover:bg-gray-600"
+                                    className="ui-icon-btn"
+                                    title={t('settings.shareModelDir')}
+                                    aria-label={t('settings.shareModelDir')}
                                 >
                                     <Folder size={16} />
                                 </button>
                             </div>
                         </div>
                         {symlinkStatus && (
-                            <div className={`text-sm pl-2 ${symlinkStatus.startsWith('✓') ? 'text-green-400' : 'text-red-400'}`}>
-                                {symlinkStatus}
-                            </div>
+                            <div className="px-5 pb-4 -mt-1 text-sm text-gray-300">{symlinkStatus}</div>
                         )}
                     </div>
                 </section>
 
-                {/* SECTION 2: LAUNCH ARGS */}
-                <section>
-                    <div className="flex items-center gap-4 mb-5">
-                        <div className="h-7 w-1.5 bg-green-500 rounded-full shadow-[0_0_10px_rgba(34,197,94,0.5)]"></div>
-                        <h1 className="text-xl font-bold text-gray-100 tracking-wide">
-                            {t('settings.launchArgs')}
-                        </h1>
-                        <div className="h-px bg-gray-600/40 flex-1 ml-4" />
-                    </div>
-
-                    <div className="space-y-4 pl-1">
-                        <div className={cardClass}>
-                            <div className={`${iconWrapperClass} bg-green-600/20 text-green-400 font-mono text-sm font-bold`}>
-                                &gt;_
+                {/* SECTION: LAUNCH ARGS */}
+                <section className="mt-8">
+                    <h2 className="ui-section-title">{t('settings.launchArgs')}</h2>
+                    <div className="ui-panel">
+                        <div className="ui-row">
+                            <div className="ui-row-label">
+                                <div className="ui-row-title">{t('settings.customArgs')}</div>
+                                <div className="ui-row-desc">{t('settings.customArgsDesc')}</div>
                             </div>
-                            <div className={labelWrapperClass}>
-                                <div className="text-gray-100 font-medium text-sm">{t('settings.customArgs')}</div>
-                                <div className="text-gray-500 text-xs">{t('settings.customArgsDesc')}</div>
-                            </div>
-                            <div className={inputWrapperClass}>
+                            <div className="ui-row-control">
                                 <input
                                     type="text"
                                     value={formData.customArgs}
                                     onChange={(e) => handleChange('customArgs', e.target.value)}
-                                    className="flex-1 min-w-0 bg-gray-800 border border-control rounded-lg px-3 py-2 text-gray-200 placeholder:text-gray-400 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/30 font-mono text-sm"
+                                    className="ui-field font-mono"
                                     placeholder={t('settings.customArgsDesc')}
+                                    aria-label={t('settings.customArgs')}
                                 />
                             </div>
                         </div>
                     </div>
                 </section>
 
-                {/* SECTION 3: ENVIRONMENT SETTINGS */}
-                <section>
-                    <div className="flex items-center gap-4 mb-5">
-                        <div className="h-7 w-1.5 bg-purple-500 rounded-full shadow-[0_0_10px_rgba(168,85,247,0.5)]"></div>
-                        <h1 className="text-xl font-bold text-gray-100 tracking-wide">
-                            {t('settings.envSettings')}
-                        </h1>
-                        <div className="h-px bg-gray-600/40 flex-1 ml-4" />
-                    </div>
-
-                    <div className="space-y-4 pl-1">
-                        {/* ComfyUI install root override */}
-                        <div className={cardClass}>
-                            <div className={`${iconWrapperClass} bg-purple-600/20 text-purple-400 font-mono text-sm font-bold`}>
-                                UI
+                {/* SECTION: ENVIRONMENT */}
+                <section className="mt-8">
+                    <h2 className="ui-section-title">{t('settings.envSettings')}</h2>
+                    <div className="ui-panel">
+                        <div className="ui-row">
+                            <div className="ui-row-label">
+                                <div className="ui-row-title">{t('settings.comfyDir')}</div>
+                                <div className="ui-row-desc">{t('settings.comfyDirDesc')}</div>
                             </div>
-                            <div className={labelWrapperClass}>
-                                <div className="text-gray-100 font-medium text-sm">{t('settings.comfyDir')}</div>
-                                <div className="text-gray-500 text-xs">{t('settings.comfyDirDesc')}</div>
-                            </div>
-                            <div className={inputWrapperClass}>
+                            <div className="ui-row-control">
                                 <input
                                     type="text"
                                     value={formData.comfyDir || ''}
                                     onChange={(e) => handleChange('comfyDir', e.target.value)}
-                                    className="flex-1 min-w-0 bg-gray-800 border border-control rounded-lg px-3 py-2 text-gray-200 placeholder:text-gray-400 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/30 text-sm"
-                                    placeholder="D:\\Comfy-Desktop\\ComfyUI-Installs\\ComfyUI"
+                                    className="ui-field"
+                                    placeholder="D:\Comfy-Desktop\ComfyUI-Installs\ComfyUI"
+                                    aria-label={t('settings.comfyDir')}
                                 />
                                 <button
                                     type="button"
                                     onClick={() => handleSelectDir('comfyDir')}
-                                    className="px-2.5 bg-gray-700 rounded-lg text-gray-300 border border-gray-600 hover:bg-gray-600"
+                                    className="ui-icon-btn"
+                                    title={t('settings.comfyDir')}
+                                    aria-label={t('settings.comfyDir')}
                                 >
                                     <Folder size={16} />
                                 </button>
                             </div>
                         </div>
 
-                        {/* Detected environment (read-only) */}
-                        <div className={cardClass}>
-                            <div className={`${iconWrapperClass} bg-cyan-600/20 text-cyan-400`}>
-                                <RefreshCw size={20} />
+                        <div className="ui-row">
+                            <div className="ui-row-label">
+                                <div className="ui-row-title">{t('settings.envDetection')}</div>
+                                <div className="ui-row-desc">{t('settings.envDetectionDesc')}</div>
                             </div>
-                            <div className={labelWrapperClass}>
-                                <div className="text-gray-100 font-medium text-sm">{t('settings.envDetection')}</div>
-                                <div className="text-gray-500 text-xs">{t('settings.envDetectionDesc')}</div>
+                            <div className="ui-row-control !flex-col !items-stretch !min-w-[240px] sm:!w-[360px]">
+                                <div className="text-xs font-mono space-y-1">
+                                    <div className="truncate" title={envInfo?.comfyDir || ''}>
+                                        <span className="text-gray-400">{t('settings.comfyDir')}: </span>
+                                        <span className="text-gray-200">{envInfo?.comfyDir || t('common.loading')}</span>
+                                    </div>
+                                    <div className="truncate">
+                                        <span className="text-gray-400">{t('settings.layout')}: </span>
+                                        <span className="text-gray-200">{layoutLabel}</span>
+                                    </div>
+                                    <div className="truncate" title={envInfo?.python || ''}>
+                                        <span className="text-gray-400">Python ({envInfo ? t(`settings.source.${envInfo.pythonSource}`) : ''}): </span>
+                                        <span className="text-gray-200">{envInfo?.python || t('common.loading')}</span>
+                                    </div>
+                                    <div className="truncate" title={envInfo?.git || ''}>
+                                        <span className="text-gray-400">Git ({envInfo ? t(`settings.source.${envInfo.gitSource}`) : ''}): </span>
+                                        <span className="text-gray-200">{envInfo?.git || t('common.loading')}</span>
+                                    </div>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={detectEnvironment}
+                                    disabled={detecting}
+                                    className="ui-btn-secondary self-end px-3 py-1.5 text-xs"
+                                    title={t('settings.refreshDetection')}
+                                >
+                                    <RefreshCw size={13} className={detecting ? 'animate-spin' : ''} />
+                                    {t('settings.refreshDetection')}
+                                </button>
                             </div>
-                            <div className="flex-1 min-w-[240px] text-xs font-mono space-y-1">
-                                <div className="truncate" title={envInfo?.comfyDir || ''}>
-                                    <span className="text-gray-500">{t('settings.comfyDir')}: </span>
-                                    <span className="text-gray-300">{envInfo?.comfyDir || t('common.loading')}</span>
-                                </div>
-                                <div>
-                                    <span className="text-gray-500">{t('settings.layout')}: </span>
-                                    <span className="text-cyan-300">
-                                        {envInfo
-                                            ? t(envInfo.layout === 'desktop' ? 'settings.layoutDesktop' : (envInfo.layout === 'portable' ? 'settings.layoutPortable' : 'settings.layoutUnknown'))
-                                            : t('common.loading')}
-                                    </span>
-                                </div>
-                                <div className="truncate" title={envInfo?.python || ''}>
-                                    <span className="text-gray-500">Python ({envInfo ? t(`settings.source.${envInfo.pythonSource}`) : ''}): </span>
-                                    <span className="text-gray-300">{envInfo?.python || t('common.loading')}</span>
-                                </div>
-                                <div className="truncate" title={envInfo?.git || ''}>
-                                    <span className="text-gray-500">Git ({envInfo ? t(`settings.source.${envInfo.gitSource}`) : ''}): </span>
-                                    <span className="text-gray-300">{envInfo?.git || t('common.loading')}</span>
-                                </div>
-                            </div>
-                            <button
-                                type="button"
-                                onClick={async () => {
-                                    if (!window.electronAPI?.getEnvironmentInfo) return;
-                                    setDetecting(true);
-                                    try {
-                                        const info = await window.electronAPI.getEnvironmentInfo(formData);
-                                        setEnvInfo(info);
-                                    } catch (error) {
-                                        console.error(error);
-                                    } finally {
-                                        setDetecting(false);
-                                    }
-                                }}
-                                disabled={detecting}
-                                className="ui-btn-secondary px-3 py-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
-                                title={t('settings.refreshDetection')}
-                            >
-                                <RefreshCw size={14} className={detecting ? 'animate-spin' : ''} />
-                                {t('settings.refreshDetection')}
-                            </button>
                         </div>
 
-                        {/* Python Path Override */}
-                        <div className={cardClass}>
-                            <div className={`${iconWrapperClass} bg-blue-600/20 text-blue-400 font-mono text-sm font-bold`}>
-                                PY
+                        <div className="ui-row">
+                            <div className="ui-row-label">
+                                <div className="ui-row-title">{t('settings.pythonPath')}</div>
+                                <div className="ui-row-desc">{t('settings.pythonPathDesc')}</div>
                             </div>
-                            <div className={labelWrapperClass}>
-                                <div className="text-gray-100 font-medium text-sm">{t('settings.pythonPath')}</div>
-                                <div className="text-gray-500 text-xs">{t('settings.pythonPathDesc')}</div>
-                            </div>
-                            <div className={inputWrapperClass}>
+                            <div className="ui-row-control">
                                 <input
                                     type="text"
                                     value={formData.pythonPath}
                                     onChange={(e) => handleChange('pythonPath', e.target.value)}
-                                    className="flex-1 min-w-0 bg-gray-800 border border-control rounded-lg px-3 py-2 text-gray-200 placeholder:text-gray-400 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/30 text-sm"
+                                    className="ui-field"
                                     placeholder=""
+                                    aria-label={t('settings.pythonPath')}
                                 />
                                 <button
                                     type="button"
                                     onClick={() => handleSelectFile('pythonPath')}
-                                    className="px-2.5 bg-gray-700 rounded-lg text-gray-300 border border-gray-600 hover:bg-gray-600"
+                                    className="ui-icon-btn"
+                                    title={t('settings.pythonPath')}
+                                    aria-label={t('settings.pythonPath')}
                                 >
                                     <Folder size={16} />
                                 </button>
                             </div>
                         </div>
 
-                        {/* Git Path Override */}
-                        <div className={cardClass}>
-                            <div className={`${iconWrapperClass} bg-orange-600/20 text-orange-400`}>
-                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                    <circle cx="18" cy="18" r="3" />
-                                    <circle cx="6" cy="6" r="3" />
-                                    <path d="M6 21V9a9 9 0 0 0 9 9" />
-                                </svg>
+                        <div className="ui-row">
+                            <div className="ui-row-label">
+                                <div className="ui-row-title">{t('settings.gitPathOverride')}</div>
+                                <div className="ui-row-desc">{t('settings.gitPathDesc')}</div>
                             </div>
-                            <div className={labelWrapperClass}>
-                                <div className="text-gray-100 font-medium text-sm">{t('settings.gitPathOverride')}</div>
-                                <div className="text-gray-500 text-xs">{t('settings.gitPathDesc')}</div>
-                            </div>
-                            <div className={inputWrapperClass}>
+                            <div className="ui-row-control">
                                 <input
                                     type="text"
                                     value={formData.gitPath}
                                     onChange={(e) => handleChange('gitPath', e.target.value)}
-                                    className="flex-1 min-w-0 bg-gray-800 border border-control rounded-lg px-3 py-2 text-gray-200 placeholder:text-gray-400 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/30 text-sm"
+                                    className="ui-field"
                                     placeholder=""
+                                    aria-label={t('settings.gitPathOverride')}
                                 />
                                 <button
                                     type="button"
                                     onClick={() => handleSelectFile('gitPath')}
-                                    className="px-2.5 bg-gray-700 rounded-lg text-gray-300 border border-gray-600 hover:bg-gray-600"
+                                    className="ui-icon-btn"
+                                    title={t('settings.gitPathOverride')}
+                                    aria-label={t('settings.gitPathOverride')}
                                 >
                                     <Folder size={16} />
                                 </button>
                             </div>
                         </div>
-
-                        {/* Old GitHub Proxy - Moved to Network Settings */}
                     </div>
                 </section>
 
-
-
-                {/* SECTION 4: NETWORK SETTINGS */}
-                <section>
-                    <div className="flex items-center gap-4 mb-5">
-                        <div className="h-7 w-1.5 bg-indigo-500 rounded-full shadow-[0_0_10px_rgba(99,102,241,0.5)]"></div>
-                        <h1 className="text-xl font-bold text-gray-100 tracking-wide">
-                            {t('settings.networkSettings')}
-                        </h1>
-                        <div className="h-px bg-gray-600/40 flex-1 ml-4" />
-                    </div>
-
-                    <div className="space-y-4 pl-1">
-                        {/* Git Mirror */}
-                        <div className={cardClass}>
-                            <div className={`${iconWrapperClass} bg-indigo-600/20 text-indigo-400`}>
-                                <div className="font-bold text-xs">GIT</div>
+                {/* SECTION: NETWORK */}
+                <section className="mt-8">
+                    <h2 className="ui-section-title">{t('settings.networkSettings')}</h2>
+                    <div className="ui-panel">
+                        <div className="ui-row">
+                            <div className="ui-row-label">
+                                <div className="ui-row-title">{t('settings.gitMirror')}</div>
+                                <div className="ui-row-desc">{t('settings.gitMirrorDesc')}</div>
                             </div>
-                            <div className={labelWrapperClass}>
-                                <div className="text-gray-100 font-medium text-sm">{t('settings.gitMirror')}</div>
-                                <div className="text-gray-500 text-xs">{t('settings.gitMirrorDesc')}</div>
-                            </div>
-                            <div className={inputWrapperClass}>
-                                <div className={`flex-1 px-3 py-2 text-sm font-mono ${formData.useGithubMirror ? 'text-green-400' : 'text-gray-500'}`}>
-                                    {formData.useGithubMirror ? 'https://ghproxy.net/' : '直连模式 (由网络环境决定)'}
+                            <div className="ui-row-control">
+                                <div className={`flex-1 text-sm font-mono truncate ${formData.useGithubMirror ? 'text-gray-200' : 'text-gray-400'}`}>
+                                    {formData.useGithubMirror ? 'https://ghproxy.net/' : t('settings.directMode')}
                                 </div>
-                            </div>
-                            <div className="ml-auto">
-                                <label className="relative inline-flex items-center cursor-pointer">
-                                    <input
-                                        type="checkbox"
-                                        checked={formData.useGithubMirror || false}
-                                        onChange={(e) => {
-                                            const checked = e.target.checked;
-                                            const newSettings = {
-                                                ...formData,
-                                                useGithubMirror: checked,
-                                                useGitHubProxy: checked,
-                                                githubMirrorUrl: 'https://ghproxy.net/'
-                                            };
-                                            setFormData(newSettings);
-                                            onSave(newSettings);
-                                        }}
-                                        className="sr-only peer"
-                                    />
-                                    <div className="w-10 h-5 bg-gray-700 peer-focus-visible:ring-2 peer-focus-visible:ring-blue-500/60 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:!bg-blue-600 peer-checked:border-blue-600"></div>
-                                </label>
+                                <button
+                                    type="button"
+                                    role="switch"
+                                    aria-checked={!!formData.useGithubMirror}
+                                    aria-label={t('settings.gitMirror')}
+                                    onClick={() => {
+                                        const checked = !formData.useGithubMirror;
+                                        setFormData({
+                                            ...formData,
+                                            useGithubMirror: checked,
+                                            useGitHubProxy: checked,
+                                            githubMirrorUrl: 'https://ghproxy.net/'
+                                        });
+                                    }}
+                                    className="ui-toggle"
+                                />
                             </div>
                         </div>
 
-                        {/* PyPI Mirror */}
-                        <div className={cardClass}>
-                            <div className={`${iconWrapperClass} bg-blue-600/20 text-blue-400`}>
-                                <div className="font-bold text-xs">PIP</div>
+                        <div className="ui-row">
+                            <div className="ui-row-label">
+                                <div className="ui-row-title">{t('settings.pypiMirror')}</div>
+                                <div className="ui-row-desc">{t('settings.pypiMirrorDesc')}</div>
                             </div>
-                            <div className={labelWrapperClass}>
-                                <div className="text-gray-100 font-medium text-sm">{t('settings.pypiMirror')}</div>
-                                <div className="text-gray-500 text-xs">{t('settings.pypiMirrorDesc')}</div>
-                            </div>
-                            <div className={inputWrapperClass}>
-                                <div className="flex-1 min-w-0 flex items-center bg-gray-800 border border-control rounded-lg overflow-hidden">
-                                    <select
-                                        value={['https://pypi.tuna.tsinghua.edu.cn/simple', 'https://mirrors.aliyun.com/pypi/simple/', 'https://mirrors.cloud.tencent.com/pypi/simple', 'https://repo.huaweicloud.com/repository/pypi/simple'].includes(formData.pypiMirrorUrl || 'https://pypi.tuna.tsinghua.edu.cn/simple') ? (formData.pypiMirrorUrl || 'https://pypi.tuna.tsinghua.edu.cn/simple') : 'https://pypi.tuna.tsinghua.edu.cn/simple'}
-                                        onChange={(e) => {
-                                            handleChange('pypiMirrorUrl', e.target.value);
-                                        }}
-                                        disabled={!formData.usePypiMirror}
-                                        className={`flex-1 min-w-0 bg-gray-800 border border-control px-3 py-2 text-gray-200 text-sm focus:ring-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed`}
-                                    >
-                                        <option value="https://pypi.tuna.tsinghua.edu.cn/simple" className="bg-gray-800 text-gray-200">清华大学 (https://pypi.tuna.tsinghua.edu.cn/simple)</option>
-                                        <option value="https://mirrors.aliyun.com/pypi/simple/" className="bg-gray-800 text-gray-200">阿里云 (https://mirrors.aliyun.com/pypi/simple/)</option>
-                                        <option value="https://mirrors.cloud.tencent.com/pypi/simple" className="bg-gray-800 text-gray-200">腾讯云 (https://mirrors.cloud.tencent.com/pypi/simple)</option>
-                                        <option value="https://repo.huaweicloud.com/repository/pypi/simple" className="bg-gray-800 text-gray-200">华为云 (https://repo.huaweicloud.com/repository/pypi/simple)</option>
-                                    </select>
-                                </div>
-                            </div>
-                            <div className="ml-auto">
-                                <label className="relative inline-flex items-center cursor-pointer">
-                                    <input
-                                        type="checkbox"
-                                        checked={formData.usePypiMirror || false}
-                                        onChange={(e) => handleChange('usePypiMirror', e.target.checked)}
-                                        className="sr-only peer"
-                                    />
-                                    <div className="w-10 h-5 bg-gray-700 peer-focus-visible:ring-2 peer-focus-visible:ring-blue-500/60 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:!bg-blue-600 peer-checked:border-blue-600"></div>
-                                </label>
+                            <div className="ui-row-control">
+                                <select
+                                    value={PYPI_MIRRORS.some(m => m.value === formData.pypiMirrorUrl)
+                                        ? formData.pypiMirrorUrl
+                                        : PYPI_MIRRORS[0].value}
+                                    onChange={(e) => handleChange('pypiMirrorUrl', e.target.value)}
+                                    disabled={!formData.usePypiMirror}
+                                    className="ui-field cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                                    aria-label={t('settings.pypiMirror')}
+                                >
+                                    {PYPI_MIRRORS.map(mirror => (
+                                        <option key={mirror.value} value={mirror.value} className="bg-gray-800 text-gray-200">
+                                            {mirror.label}
+                                        </option>
+                                    ))}
+                                </select>
+                                <button
+                                    type="button"
+                                    role="switch"
+                                    aria-checked={!!formData.usePypiMirror}
+                                    aria-label={t('settings.pypiMirror')}
+                                    onClick={() => handleChange('usePypiMirror', !formData.usePypiMirror)}
+                                    className="ui-toggle"
+                                />
                             </div>
                         </div>
 
-                        {/* HuggingFace Mirror */}
-                        <div className={cardClass}>
-                            <div className={`${iconWrapperClass} bg-yellow-600/20 text-yellow-400`}>
-                                <div className="font-bold text-xs">HF</div>
+                        <div className="ui-row">
+                            <div className="ui-row-label">
+                                <div className="ui-row-title">{t('settings.hfMirror')}</div>
+                                <div className="ui-row-desc">{t('settings.hfMirrorDesc')}</div>
                             </div>
-                            <div className={labelWrapperClass}>
-                                <div className="text-gray-100 font-medium text-sm">{t('settings.hfMirror')}</div>
-                                <div className="text-gray-500 text-xs">{t('settings.hfMirrorDesc')}</div>
-                            </div>
-                            <div className={inputWrapperClass}>
-                                <div className={`flex-1 px-3 py-2 text-sm font-mono ${formData.useHfMirror ? 'text-green-400' : 'text-gray-500'}`}>
-                                    {formData.useHfMirror ? 'https://hf-mirror.com' : '直连模式 (由网络环境决定)'}
+                            <div className="ui-row-control">
+                                <div className={`flex-1 text-sm font-mono truncate ${formData.useHfMirror ? 'text-gray-200' : 'text-gray-400'}`}>
+                                    {formData.useHfMirror ? 'https://hf-mirror.com' : t('settings.directMode')}
                                 </div>
-                            </div>
-                            <div className="ml-auto">
-                                <label className="relative inline-flex items-center cursor-pointer">
-                                    <input
-                                        type="checkbox"
-                                        checked={formData.useHfMirror || false}
-                                        onChange={(e) => {
-                                            const checked = e.target.checked;
-                                            const newSettings = {
-                                                ...formData,
-                                                useHfMirror: checked,
-                                                hfMirrorUrl: 'https://hf-mirror.com'
-                                            };
-                                            setFormData(newSettings);
-                                            onSave(newSettings);
-                                        }}
-                                        className="sr-only peer"
-                                    />
-                                    <div className="w-10 h-5 bg-gray-700 peer-focus-visible:ring-2 peer-focus-visible:ring-blue-500/60 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:!bg-blue-600 peer-checked:border-blue-600"></div>
-                                </label>
+                                <button
+                                    type="button"
+                                    role="switch"
+                                    aria-checked={!!formData.useHfMirror}
+                                    aria-label={t('settings.hfMirror')}
+                                    onClick={() => {
+                                        const checked = !formData.useHfMirror;
+                                        setFormData({
+                                            ...formData,
+                                            useHfMirror: checked,
+                                            hfMirrorUrl: 'https://hf-mirror.com'
+                                        });
+                                    }}
+                                    className="ui-toggle"
+                                />
                             </div>
                         </div>
                     </div>
@@ -511,8 +445,6 @@ export const Settings: React.FC<SettingsProps> = ({ settings, onSave, onViewLogs
 
                 <PSBridgeSettings settings={formData} onViewLogs={onViewLogs} />
             </div>
-
-
-        </div >
+        </div>
     );
 };
