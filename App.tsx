@@ -477,7 +477,7 @@ const App: React.FC = () => {
       {/* Main Content */}
       <div className="flex-1 flex overflow-hidden">
         {/* Compact Sidebar */}
-        <div className="w-[88px] bg-gray-800 border-r border-gray-700 flex flex-col items-center pt-2 gap-1">
+        <div className="w-[88px] bg-gray-850 flex flex-col items-center pt-2 gap-1">
           {/* Navigation Items */}
           <NavItem
             icon={<Play size={20} />}
