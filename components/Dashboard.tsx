@@ -170,8 +170,10 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 </aside>
             </div>
 
-            {/* Bottom bar: version info on the left, run controls on the right */}
-            <div className="shrink-0 border-t border-gray-700 bg-gray-800 px-8 py-4 flex items-center gap-8 flex-wrap">
+            {/* Bottom bar: version info on the left, run controls on the right.
+                Shares the page surface (no divider, no lighter fill) so the
+                whole window reads as one flat plane. */}
+            <div className="shrink-0 bg-gray-900 px-8 py-4 flex items-center gap-8 flex-wrap">
                 <div className="flex-1 min-w-[280px] flex flex-col gap-1.5 text-xs text-gray-400">
                     <div className="flex items-center gap-2">
                         <span className="w-24 shrink-0">{t('dashboard.launcherVersion')}</span>
