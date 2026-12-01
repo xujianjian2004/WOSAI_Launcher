@@ -342,6 +342,7 @@ declare global {
       setCustomNodeEnabled: (settings: AppSettings, dirName: string, enabled: boolean) => Promise<ExtensionAction>;
       uninstallCustomNode: (settings: AppSettings, dirName: string) => Promise<ExtensionAction>;
       installCustomNode: (settings: AppSettings, url: string) => Promise<ExtensionAction>;
+      getExtensionInstallStatus: () => Promise<{ ok: boolean; busy: boolean; progress: { url: string; stage: string; percent: number } | null }>;
       onExtensionInstallProgress: (callback: (progress: { url: string; stage: 'clone' | 'deps' | 'done'; percent: number }) => void) => () => void;
       updateCustomNode: (settings: AppSettings, dirName: string) => Promise<ExtensionAction>;
       updateAllCustomNodes: (settings: AppSettings, dirNames: string[]) => Promise<{ ok: boolean; code?: string; message?: string; updated?: string[]; failed?: { dirName: string; code: string; message: string }[] }>;

@@ -1764,6 +1764,8 @@ function customNodeContext(settings) {
 // Only one clone / pull may run at a time: concurrent git operations on the
 // same custom_nodes folder fight over the index and produce confusing errors.
 let extensionBusy = false;
+// Mirrors the running install for renderer pages that mount mid-install.
+let extensionInstallProgress = null;
 
 async function runExtensionTask(task) {
   if (extensionBusy) {
@@ -1815,20 +1817,32 @@ ipcMain.handle('custom-node-uninstall', async (event, settings, dirName) => {
   }
 });
 
+ipcMain.handle('custom-node-install-status', () => ({
+  ok: true,
+  busy: extensionBusy,
+  progress: extensionInstallProgress
+}));
+
 ipcMain.handle('custom-node-install', (event, settings, url) => runExtensionTask(async () => {
   const ctx = customNodeContext(settings);
   sendLog(`[Extensions] Installing ${url}`, 'system');
-  const result = await customNodes.install({
-    comfyRoot: ctx.comfyRoot,
-    gitExe: ctx.gitExe,
-    pythonExe: ctx.pythonExe,
-    settings: ctx.settings,
-    url,
-    onLog: line => sendLog(`[Extensions] ${line}`, 'info'),
-    onProgress: progress => {
-      if (!event.sender.isDestroyed()) event.sender.send('extension-install-progress', { url, ...progress });
-    }
-  });
+  let result;
+  try {
+    result = await customNodes.install({
+      comfyRoot: ctx.comfyRoot,
+      gitExe: ctx.gitExe,
+      pythonExe: ctx.pythonExe,
+      settings: ctx.settings,
+      url,
+      onLog: line => sendLog(`[Extensions] ${line}`, 'info'),
+      onProgress: progress => {
+        extensionInstallProgress = { url, ...progress };
+        if (!event.sender.isDestroyed()) event.sender.send('extension-install-progress', { url, ...progress });
+      }
+    });
+  } finally {
+    extensionInstallProgress = null;
+  }
   sendLog(`[Extensions] Installed ${result.name}${result.dependenciesInstalled ? ' (dependencies installed)' : ''}`, 'system');
   return result;
 }));

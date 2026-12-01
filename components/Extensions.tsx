@@ -602,6 +602,18 @@ export const InstalledExtensions: React.FC<{
     );
 };
 
+// Installing survives navigation: the work happens in the main process, so the
+// progress lives outside the component and a re-mounted page picks it up again.
+const installStore: { value: { url: string; percent: number } | null; listeners: Set<() => void> } = {
+    value: null,
+    listeners: new Set()
+};
+
+const setInstallStore = (next: { url: string; percent: number } | null) => {
+    installStore.value = next;
+    installStore.listeners.forEach(listener => listener());
+};
+
 export const ExtensionStore: React.FC<{
     settings: AppSettings;
     nodes: CustomNodeInfo[];
@@ -620,16 +632,31 @@ export const ExtensionStore: React.FC<{
     // Installing runs straight from the button: it becomes a spinner that
     // reports the percentage coming from the main process, so there is no
     // modal to dismiss and no chance of an early confirm.
-    const [installJob, setInstallJob] = useState<{ url: string; percent: number } | null>(null);
+    const [, bumpInstall] = useState(0);
+    const installJob = installStore.value;
     const [installFailure, setInstallFailure] = useState<{ url: string; text: string } | null>(null);
 
     useEffect(() => {
+        const listener = () => bumpInstall(value => value + 1);
+        installStore.listeners.add(listener);
         const unsubscribe = window.electronAPI.onExtensionInstallProgress(progress => {
-            setInstallJob(current =>
-                current && current.url === progress.url ? { url: current.url, percent: progress.percent } : current
-            );
+            if (installStore.value && installStore.value.url === progress.url) {
+                setInstallStore({ url: progress.url, percent: progress.percent });
+            }
         });
-        return unsubscribe;
+        // Reattach to an install that started before this page was opened.
+        window.electronAPI
+            .getExtensionInstallStatus()
+            .then(status => {
+                if (status && status.ok && status.progress) {
+                    setInstallStore({ url: status.progress.url, percent: status.progress.percent });
+                }
+            })
+            .catch(() => {});
+        return () => {
+            installStore.listeners.delete(listener);
+            unsubscribe();
+        };
     }, []);
 
     const installedFolders = useMemo(
@@ -673,7 +700,7 @@ export const ExtensionStore: React.FC<{
     const startInstall = async (url: string, name: string) => {
         if (!url || installJob) return;
         setInstallFailure(null);
-        setInstallJob({ url, percent: 2 });
+        setInstallStore({ url, percent: 2 });
         try {
             const result = await window.electronAPI.installCustomNode(settings, url);
             if (!result.ok) {
@@ -692,7 +719,7 @@ export const ExtensionStore: React.FC<{
             setInstallFailure({ url, text: message });
             onNotify(message, 'error');
         } finally {
-            setInstallJob(null);
+            setInstallStore(null);
         }
     };
 

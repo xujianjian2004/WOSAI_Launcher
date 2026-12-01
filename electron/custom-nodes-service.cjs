@@ -346,6 +346,12 @@ async function install({ comfyRoot, gitExe, pythonExe, settings, url, onLog = ()
   const target = path.join(root, dirName);
   if (fs.existsSync(target)) fail('ALREADY_EXISTS', `${dirName} is already installed`);
 
+  // Work in a staging folder and rename once, at the very end. Installing is
+  // then all-or-nothing: no half-cloned node under the real name, and a
+  // leftover from an interrupted run is simply cleared.
+  const staging = path.join(root, `.vlauncher-installing-${dirName}`);
+  if (fs.existsSync(staging)) await removeDirQuiet(staging);
+
   const candidates = cloneCandidates(repo, settings);
 
   // Clone owns 3..55%, dependency installation 55..95%, and the final stretch
@@ -389,13 +395,13 @@ async function install({ comfyRoot, gitExe, pythonExe, settings, url, onLog = ()
         // A blocked direct connection stays silent, a healthy one streams
         // progress; the idle timeout tells them apart in about a minute.
         const idleTimeout = /^https?:\/\/(www\.)?github\.com\//i.test(candidate) ? 60000 : 90000;
-        await clone(gitExe, candidate, target, cloneLog, idleTimeout);
+        await clone(gitExe, candidate, staging, cloneLog, idleTimeout);
         cloned = true;
       } catch (error) {
         lastError = error;
         onLog(`[Extensions] Attempt failed: ${firstLine(error.message)}`);
-        if (fs.existsSync(target) && !(await removeDirQuiet(target))) {
-          fail('TARGET_LOCKED', `Could not clear ${dirName}; close any program using it and try again`);
+        if (fs.existsSync(staging) && !(await removeDirQuiet(staging))) {
+          fail('TARGET_LOCKED', `Could not clear the partial download of ${dirName}; close any program using it and try again`);
         }
       }
     }
@@ -410,9 +416,26 @@ async function install({ comfyRoot, gitExe, pythonExe, settings, url, onLog = ()
         report('deps', percent + 2, true);
       }
     };
-    const deps = await installDependencies({ dir: target, pythonExe, settings, onLog: depsLog });
+    const deps = await installDependencies({ dir: staging, pythonExe, settings, onLog: depsLog });
+    if (fs.existsSync(target)) fail('ALREADY_EXISTS', `${dirName} is already installed`);
+    // The clone may have come through an accelerator; keep origin canonical so
+    // the mirror path never ends up in .git/config or in the UI.
+    try {
+      await run(gitExe, ['-C', staging, 'remote', 'set-url', 'origin', repo], { timeoutMs: 30000, onLog });
+    } catch (error) {
+      onLog(`[Extensions] Could not reset origin: ${firstLine(error.message)}`);
+    }
+    try {
+      fs.renameSync(staging, target);
+    } catch (error) {
+      fail('TARGET_LOCKED', `Could not move ${dirName} into custom_nodes: ${firstLine(error.message)}`);
+    }
     onProgress({ stage: 'done', percent: 100 });
     return { ok: true, name: dirName, dirName, dependenciesInstalled: deps.installed };
+  } catch (error) {
+    // Nothing is installed unless the whole chain succeeded.
+    await removeDirQuiet(staging);
+    throw error;
   } finally {
     clearInterval(creep);
   }

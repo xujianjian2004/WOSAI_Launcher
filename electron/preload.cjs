@@ -67,6 +67,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     setCustomNodeEnabled: (settings, dirName, enabled) => ipcRenderer.invoke('custom-node-set-enabled', settings, dirName, enabled),
     uninstallCustomNode: (settings, dirName) => ipcRenderer.invoke('custom-node-uninstall', settings, dirName),
     installCustomNode: (settings, url) => ipcRenderer.invoke('custom-node-install', settings, url),
+    getExtensionInstallStatus: () => ipcRenderer.invoke('custom-node-install-status'),
     onExtensionInstallProgress: (callback) => {
         const listener = (_event, progress) => callback(progress);
         ipcRenderer.on('extension-install-progress', listener);
