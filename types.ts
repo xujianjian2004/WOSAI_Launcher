@@ -107,7 +107,23 @@ export interface CustomNodeRefs {
   current: string;
 }
 
-export type TabView = 'dashboard' | 'console' | 'versions' | 'settings' | 'about';
+export type TabView = 'dashboard' | 'console' | 'versions' | 'environment' | 'backup' | 'settings' | 'about';
+
+export interface EnvPackage {
+  name: string;
+  version: string;
+  editable?: boolean;
+}
+
+export interface EnvPackagesResult {
+  ok: boolean;
+  code?: string;
+  message?: string;
+  python?: string;
+  pythonVersion?: string;
+  source?: string;
+  packages: EnvPackage[];
+}
 
 export interface HardwareTile {
   name: string;
@@ -206,6 +222,8 @@ declare global {
       saveSettings: (settings: AppSettings) => Promise<boolean>;
       getEnvironmentInfo: (settings: AppSettings) => Promise<EnvironmentInfo>;
       getHardwareStats: () => Promise<HardwareStats>;
+      getEnvPackages: (settings: AppSettings) => Promise<EnvPackagesResult>;
+      testMirrors: (urls: string[]) => Promise<{ ok: boolean; message?: string; latency: Record<string, number | null> }>;
       getLauncherVersion: () => Promise<{ version: string; buildDate: string }>;
       onLog: (callback: (event: any, log: { message: string, type: 'info' | 'error' | 'system' }) => void) => void;
       removeLogListener: (callback: (event: any, log: { message: string, type: 'info' | 'error' | 'system' }) => void) => void;

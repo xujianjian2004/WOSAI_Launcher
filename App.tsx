@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useEffect, useRef } from 'react';
-import { Play, Terminal, Layers, Settings as SettingsIcon, BookOpen, Sun, Moon, Globe, AlertCircle, CheckCircle2, Info, X, Undo2, Minus, Square } from 'lucide-react';
+import { Play, Terminal, Layers, Settings as SettingsIcon, BookOpen, Sun, Moon, Globe, AlertCircle, CheckCircle2, Info, X, Undo2, Minus, Square, Boxes, Archive } from 'lucide-react';
 import { useTheme } from './ThemeContext';
 import { useTranslation } from './i18n';
 import buildInfo from './build-info.json';
@@ -8,6 +8,8 @@ import { Versions } from './components/Versions';
 import { Settings } from './components/Settings';
 import { About } from './components/About';
 import { Console } from './components/Console';
+import { EnvironmentPage } from './components/EnvironmentPage';
+import { BackupPage } from './components/BackupPage';
 import { AppStatus, RunMode, LogEntry, AppSettings, TabView, VersionInfo } from './types';
 
 // Default settings - empty paths mean auto-detect the environment
@@ -410,6 +412,20 @@ const App: React.FC = () => {
             onNotify={(text, tone) => setNotice({ text, tone: tone || 'info' })}
           />
         );
+      case 'environment':
+        return (
+          <EnvironmentPage
+            settings={settings}
+            onSaveSettings={(next) => {
+              setSettings(prev => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
+              if (window.electronAPI) window.electronAPI.saveSettings(next);
+            }}
+            onNotify={(text, tone) => setNotice({ text, tone: tone || 'info' })}
+            onOpenSettings={() => setCurrentTab('settings')}
+          />
+        );
+      case 'backup':
+        return <BackupPage />;
       case 'settings':
         return <Settings settings={settings} onSave={(s) => {
           // Keep the previous object identity when nothing changed, otherwise
@@ -496,6 +512,18 @@ const App: React.FC = () => {
             label={t('sidebar.versionsShort')}
             active={currentTab === 'versions'}
             onClick={() => setCurrentTab('versions')}
+          />
+          <NavItem
+            icon={<Boxes size={20} />}
+            label={t('sidebar.environmentShort')}
+            active={currentTab === 'environment'}
+            onClick={() => setCurrentTab('environment')}
+          />
+          <NavItem
+            icon={<Archive size={20} />}
+            label={t('sidebar.backupShort')}
+            active={currentTab === 'backup'}
+            onClick={() => setCurrentTab('backup')}
           />
           <NavItem
             icon={<SettingsIcon size={20} />}

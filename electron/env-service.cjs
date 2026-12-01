@@ -1,0 +1,172 @@
+'use strict';
+
+/**
+ * Python environment inspection (P0 of the env/backup migration).
+ *
+ * Everything runs through the interpreter the launcher already resolved
+ * (`environment.cjs`), never a `pip.exe` on PATH, so it always acts on the
+ * environment the user is actually starting ComfyUI with.
+ */
+
+const { spawn } = require('child_process');
+const { createLineDecoder } = require('./encoding.cjs');
+
+function run(exe, args, timeoutMs = 120000) {
+  return new Promise(resolve => {
+    if (!exe) {
+      resolve({ code: -1, output: 'missing executable' });
+      return;
+    }
+    const child = spawn(exe, args, {
+      env: { ...process.env, PYTHONIOENCODING: 'utf-8', PYTHONUTF8: '1' },
+      windowsHide: true,
+      shell: false,
+      stdio: ['ignore', 'pipe', 'pipe']
+    });
+    let output = '';
+    let settled = false;
+    const finish = (code, extra) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve({ code, output: ((output || '') + (extra || '')).trim() });
+    };
+    const timer = setTimeout(() => {
+      child.kill();
+      finish(-1, '\nPROCESS_TIMEOUT');
+    }, timeoutMs);
+    for (const stream of [child.stdout, child.stderr]) {
+      const decoder = createLineDecoder();
+      const append = line => { output = (output + line + '\n').slice(-262144); };
+      stream.on('data', data => decoder.push(data).forEach(append));
+      stream.on('end', () => decoder.flush().forEach(append));
+    }
+    child.on('error', error => finish(-1, `\n${error.message}`));
+    child.on('close', code => finish(code));
+  });
+}
+
+const VER_SEGMENT = /^\d/;
+const PLATFORM_TAGS = new Set([
+  'py2', 'py3', 'py2.py3', 'none', 'any', 'abi3',
+  'win_amd64', 'win32', 'amd64', 'manylinux1', 'manylinux2014'
+]);
+
+/** `cp313` / `pp39` are interpreter tags, never part of the version. */
+const isPlatformTag = tag => PLATFORM_TAGS.has(tag) || /^(cp|pp)\d+$/i.test(tag);
+
+/**
+ * `pip freeze` prints `name @ file:///.../requests-2.33.1-py3-none-any.whl`
+ * for URL installs, with no `==version`; recover the version from the file
+ * name so the list never shows a blank cell.
+ */
+function versionFromUrl(url) {
+  if (!url) return '';
+  const path = String(url).split('#')[0].split('?')[0].replace(/\/+$/, '');
+  let tail = path.split('/').pop() || '';
+  if (!tail) return '';
+  for (const ext of ['.whl', '.tar.gz', '.tar.bz2', '.tar.xz', '.zip', '.tgz']) {
+    if (tail.toLowerCase().endsWith(ext)) {
+      tail = tail.slice(0, -ext.length);
+      break;
+    }
+  }
+  const parts = tail.split('-');
+  for (let i = 0; i < parts.length; i += 1) {
+    if (!VER_SEGMENT.test(parts[i])) continue;
+    let version = parts[i];
+    const next = parts[i + 1];
+    if (next && !VER_SEGMENT.test(next) && !isPlatformTag(next) && /\d/.test(next)) {
+      version += `+${next}`;
+    }
+    return version;
+  }
+  return '';
+}
+
+/** Parse `pip freeze` output into `{ name, version }` records. */
+function parseFreeze(text) {
+  const packages = [];
+  for (const raw of String(text || '').split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || line.startsWith('#') || line.startsWith('-r ')) continue;
+
+    if (line.startsWith('-e ') || line.includes(' @ ') || line.includes('://')) {
+      const body = line.startsWith('-e ') ? line.slice(3) : line;
+      if (body.includes(' @ ')) {
+        const [name, url] = body.split(' @ ');
+        const cleanName = name.trim();
+        if (cleanName) packages.push({ name: cleanName, version: versionFromUrl(url.trim()), editable: line.startsWith('-e ') });
+      } else {
+        // `-e git+https://...#egg=name` style: keep the tail so the row is not blank.
+        const egg = body.match(/[#&]egg=([^&]+)/i);
+        const name = egg ? egg[1] : body.replace(/^git\+/, '').split('/').pop();
+        if (name) packages.push({ name: decodeURIComponent(name), version: '', editable: true });
+      }
+      continue;
+    }
+
+    const marker = line.indexOf('==');
+    if (marker > 0) {
+      const name = line.slice(0, marker).trim();
+      const version = line.slice(marker + 2).split(';')[0].trim();
+      if (name) packages.push({ name, version });
+    } else {
+      const name = line.split(';')[0].trim();
+      if (name) packages.push({ name, version: '' });
+    }
+  }
+  return packages.sort((a, b) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }));
+}
+
+async function pythonVersion(pythonExe) {
+  const result = await run(pythonExe, ['-W', 'ignore', '--version'], 20000);
+  const line = (result.output || '').split(/\r?\n/).find(Boolean) || '';
+  const match = line.match(/(\d+\.\d+\.\d+\S*)/);
+  return match ? match[1] : line.trim();
+}
+
+async function collectPackages({ pythonExe }) {
+  if (!pythonExe) return { ok: false, code: 'MISSING_PYTHON', packages: [] };
+
+  const [version, freeze] = await Promise.all([
+    pythonVersion(pythonExe),
+    run(pythonExe, ['-m', 'pip', 'freeze'], 180000)
+  ]);
+
+  if (freeze.code !== 0) {
+    return {
+      ok: false,
+      code: 'FREEZE_FAILED',
+      python: pythonExe,
+      pythonVersion: version,
+      message: (freeze.output || '').split(/\r?\n/).filter(Boolean).slice(-3).join(' ') || 'pip freeze failed',
+      packages: []
+    };
+  }
+
+  const packages = parseFreeze(freeze.output);
+  return { ok: true, python: pythonExe, pythonVersion: version, packages };
+}
+
+/** HEAD each index and report the round-trip in milliseconds (null = failed). */
+async function mirrorLatency(urls) {
+  const list = (Array.isArray(urls) ? urls : []).filter(url => typeof url === 'string' && /^https?:\/\//i.test(url));
+  const results = {};
+  await Promise.all(list.map(async url => {
+    const started = Date.now();
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 6000);
+    try {
+      const response = await fetch(url, { method: 'HEAD', signal: controller.signal });
+      results[url] = response.ok || response.status < 400 ? Date.now() - started : null;
+    } catch (_error) {
+      results[url] = null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }));
+  return results;
+}
+
+module.exports = { collectPackages, mirrorLatency, parseFreeze, versionFromUrl, pythonVersion };

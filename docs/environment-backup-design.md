@@ -249,6 +249,17 @@
 
 ---
 
+## 10.5 实施状态
+
+| 阶段 | 状态 | 落地内容 |
+|---|---|---|
+| P0 | ✅ 已实现 | 侧栏拆成「环境」「备份」两个独立入口；环境页只读：223 个包（`pip freeze`，约 0.35s）、实时搜索、Python 版本/解释器/环境类型、镜像测速（6 个源并发 HEAD）与「选用」（写入现有 `pypiMirrorUrl`）；备份页为占位页，明确标注未开放 |
+| P1 | 待排期 | 安装 / 升级 / .whl / 源码 / 卸载 / pip check / 清单导入导出 |
+| P2 | 待排期 | 备份 / 还原 / 迁移 + 预检 + 进度 + 取消 |
+| P3 | 待排期 | 依赖体检、备份历史 |
+
+实现文件：`electron/env-service.cjs`（freeze 解析、版本反推、镜像测速）、`components/EnvironmentPage.tsx`、`components/BackupPage.tsx`、`services/mirrorSources.ts`（设置页与环境页共用的镜像清单）、`scripts/env-service.test.cjs`。
+
 ## 11. 分阶段计划
 
 | 阶段 | 范围 | 验收 |

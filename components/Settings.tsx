@@ -3,19 +3,13 @@ import { AppSettings, EnvironmentInfo } from '../types';
 import { Folder, Link, RefreshCw, CheckCircle2, FolderOpen } from 'lucide-react';
 import { useTranslation } from '../i18n';
 import { PSBridgeSettings } from './PSBridgeSettings';
+import { PYPI_MIRRORS } from '../services/mirrorSources';
 
 interface SettingsProps {
     settings: AppSettings;
     onSave: (settings: AppSettings) => void;
     onViewLogs?: () => void;
 }
-
-const PYPI_MIRRORS = [
-    { value: 'https://pypi.tuna.tsinghua.edu.cn/simple', label: '清华大学' },
-    { value: 'https://mirrors.aliyun.com/pypi/simple/', label: '阿里云' },
-    { value: 'https://mirrors.cloud.tencent.com/pypi/simple', label: '腾讯云' },
-    { value: 'https://repo.huaweicloud.com/repository/pypi/simple', label: '华为云' }
-];
 
 export const Settings: React.FC<SettingsProps> = ({ settings, onSave, onViewLogs }) => {
     const { t } = useTranslation();

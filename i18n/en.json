@@ -18,7 +18,9 @@
     "theme": "Theme",
     "language": "Language",
     "switchToEnglish": "Switch to English",
-    "switchToChinese": "Switch to Chinese"
+    "switchToChinese": "Switch to Chinese",
+    "environmentShort": "Env",
+    "backupShort": "Backup"
   },
   "dashboard": {
     "announcement": "Announcement",
@@ -377,5 +379,49 @@
     "free": "Free",
     "unavailable": "Unavailable",
     "noGpu": "No discrete GPU detected"
+  },
+  "environment": {
+    "search": "Search installed packages…",
+    "count": "{{count}} of {{total}} packages",
+    "loading": "Reading pip freeze…",
+    "refresh": "Refresh",
+    "colName": "Package",
+    "colVersion": "Version",
+    "editable": "editable",
+    "infoTitle": "Environment",
+    "python": "Python",
+    "packages": "Packages",
+    "interpreter": "Interpreter",
+    "mirrorTitle": "Index mirror",
+    "test": "Test",
+    "testHint": "Click \"Test\" to measure each mirror",
+    "apply": "Use this mirror",
+    "mirrorActive": "Mirror already active",
+    "mirrorApplied": "Mirror switched to {{mirror}}",
+    "mirrorTested": "{{count}} mirrors reachable",
+    "mirrorDisabled": "The mirror is disabled; installs will not pass an index URL",
+    "mirrorNote": "Shares the same setting as Settings → Network; changes apply immediately.",
+    "noMatch": "No matching package",
+    "empty": "This environment has no Python packages",
+    "openSettings": "Open settings",
+    "timeout": "timeout",
+    "errors": {
+      "MISSING_PYTHON": "No usable Python interpreter. Set the ComfyUI install folder or a Python path in Settings.",
+      "FREEZE_FAILED": "pip freeze failed; see the console output.",
+      "FAILED": "Could not read the environment."
+    }
+  },
+  "backup": {
+    "title": "Backup & migration",
+    "subtitle": "Copy the whole Python environment to another disk, restore it, or move it somewhere else.",
+    "modeBackup": "Backup",
+    "modeBackupDesc": "Copy the current environment to a folder you choose.",
+    "modeRestore": "Restore",
+    "modeRestoreDesc": "Overwrite the current environment from a backup; the existing one is saved first.",
+    "modeMigrate": "Migrate",
+    "modeMigrateDesc": "Copy the environment to a new location, keeping the original.",
+    "safetyBackup": "The current environment is backed up automatically before a restore.",
+    "cancelHint": "Long jobs can be cancelled; copied files stay in the target folder.",
+    "comingSoon": "Being migrated: opens once pre-checks, progress and cancel are in place."
   }
 }

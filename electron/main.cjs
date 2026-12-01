@@ -1057,6 +1057,47 @@ ipcMain.handle('hardware-stats', async (event, settings) => {
   }
 });
 
+// Python environment inspection (environment page, P0 of the env/backup work).
+const envService = require('./env-service.cjs');
+
+function resolvePythonForSettings(settings) {
+  const effectiveSettings = mergeWithSavedSettings(settings);
+  const comfyDir = getComfyDir(effectiveSettings);
+  const fs = require('fs');
+  const info = describeEnvironment(comfyDir, effectiveSettings);
+  return {
+    effectiveSettings,
+    comfyDir,
+    info,
+    pythonExe: info.python.executable,
+    pythonReady: Boolean(info.python.executable) && fs.existsSync(info.python.executable)
+  };
+}
+
+ipcMain.handle('env-packages', async (event, settings) => {
+  try {
+    const { pythonExe, pythonReady, info } = resolvePythonForSettings(settings);
+    if (!pythonReady) {
+      return { ok: false, code: 'MISSING_PYTHON', source: info.python.source, packages: [] };
+    }
+    const started = Date.now();
+    const result = await envService.collectPackages({ pythonExe });
+    console.log(`[Env] pip freeze: ${result.packages.length} packages in ${Date.now() - started} ms`);
+    return { ...result, source: info.python.source };
+  } catch (error) {
+    console.error('[Env] package scan failed:', error);
+    return { ok: false, code: 'FAILED', message: error.message, packages: [] };
+  }
+});
+
+ipcMain.handle('mirror-test', async (event, urls) => {
+  try {
+    return { ok: true, latency: await envService.mirrorLatency(urls) };
+  } catch (error) {
+    return { ok: false, message: error.message, latency: {} };
+  }
+});
+
 // Install the requirements of the freshly checked-out ComfyUI version.
 function installRequirements(comfyDir) {
   const fs = require('fs');

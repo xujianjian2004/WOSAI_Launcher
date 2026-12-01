@@ -18,7 +18,9 @@
     "theme": "主题",
     "language": "语言",
     "switchToEnglish": "切换到英文",
-    "switchToChinese": "切换到中文"
+    "switchToChinese": "切换到中文",
+    "environmentShort": "环境",
+    "backupShort": "备份"
   },
   "dashboard": {
     "announcement": "最新公告",
@@ -377,5 +379,49 @@
     "free": "可用",
     "unavailable": "无法获取",
     "noGpu": "未检测到独立显卡"
+  },
+  "environment": {
+    "search": "搜索已安装包…",
+    "count": "共 {{count}} / {{total}} 个包",
+    "loading": "正在读取 pip freeze…",
+    "refresh": "刷新",
+    "colName": "包名",
+    "colVersion": "版本",
+    "editable": "源码",
+    "infoTitle": "环境信息",
+    "python": "Python",
+    "packages": "包数量",
+    "interpreter": "解释器",
+    "mirrorTitle": "镜像源",
+    "test": "测速",
+    "testHint": "点击「测速」查看各源延迟",
+    "apply": "选用该镜像",
+    "mirrorActive": "当前镜像已启用",
+    "mirrorApplied": "镜像已切换为 {{mirror}}",
+    "mirrorTested": "{{count}} 个镜像可用",
+    "mirrorDisabled": "镜像当前未启用，安装依赖时不会附加索引源",
+    "mirrorNote": "这里的设置与「设置 → 网络」共用同一项，改动立即生效。",
+    "noMatch": "没有匹配的包",
+    "empty": "这个环境里没有任何 Python 包",
+    "openSettings": "去设置",
+    "timeout": "超时",
+    "errors": {
+      "MISSING_PYTHON": "未找到可用的 Python 解释器，请先在设置中指定 ComfyUI 安装目录或 Python 路径。",
+      "FREEZE_FAILED": "pip freeze 执行失败，请在控制台查看输出。",
+      "FAILED": "读取环境失败。"
+    }
+  },
+  "backup": {
+    "title": "备份与迁移",
+    "subtitle": "把整个 Python 环境备份到其它磁盘、从备份还原，或迁移到新位置。",
+    "modeBackup": "备份",
+    "modeBackupDesc": "把当前环境完整复制到指定目录。",
+    "modeRestore": "还原",
+    "modeRestoreDesc": "用备份目录覆盖当前环境，还原前会自动备份现有环境。",
+    "modeMigrate": "迁移",
+    "modeMigrateDesc": "把环境复制到新位置，不删除原目录。",
+    "safetyBackup": "还原前自动备份当前环境，出问题可以原路退回。",
+    "cancelHint": "长任务支持中途取消，已复制的文件会保留在目标目录。",
+    "comingSoon": "该功能正在迁移中，完成预检、进度与取消后开放。"
   }
 }
