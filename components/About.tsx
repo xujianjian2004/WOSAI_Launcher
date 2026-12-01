@@ -97,14 +97,14 @@ export const About: React.FC = () => {
 
                     <div>
                         <h1 className="text-2xl font-bold text-gray-100 tracking-wide mb-1">AIGCTV</h1>
-                        <p className="text-sm text-gray-300 max-w-none mx-auto whitespace-nowrap px-4">
+                        <p className="text-sm text-gray-300">
                             {t('about.desc')}
                         </p>
                     </div>
                 </div>
             </div>
 
-            <div className="max-w-5xl mx-auto p-8 space-y-10">
+            <div className="w-full px-6 py-8 space-y-10">
 
                 {/* Social Grid - Smaller Square Icons */}
                 <section>

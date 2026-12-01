@@ -264,7 +264,7 @@ export const Settings: React.FC<SettingsProps> = ({ settings, onSave, onViewLogs
                                 <div className="ui-row-title">{t('settings.envDetection')}</div>
                                 <div className="ui-row-desc">{t('settings.envDetectionDesc')}</div>
                             </div>
-                            <div className="ui-row-control !flex-col !items-stretch !min-w-[240px] sm:!w-[360px]">
+                            <div className="ui-row-control flex-col items-stretch">
                                 <div className="text-xs font-mono space-y-1">
                                     <div className="truncate" title={envInfo?.comfyDir || ''}>
                                         <span className="text-gray-400">{t('settings.comfyDir')}: </span>

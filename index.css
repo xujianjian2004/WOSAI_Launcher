@@ -365,9 +365,9 @@ html.light {
     @apply rounded-lg border border-gray-700 bg-gray-800;
   }
 
-  /* Page scaffolding: one content column, calm hierarchy */
+  /* Page scaffolding: the content uses the full width of the window */
   .ui-page {
-    @apply mx-auto w-full max-w-[880px] px-6 py-8;
+    @apply w-full px-6 py-8;
   }
 
   .ui-page-title {
@@ -384,7 +384,8 @@ html.light {
   }
 
   .ui-row {
-    @apply flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-4;
+    @apply grid items-center gap-x-8 gap-y-3 px-5 py-4;
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 420px);
   }
 
   .ui-row + .ui-row {
@@ -392,7 +393,7 @@ html.light {
   }
 
   .ui-row-label {
-    @apply flex-1 min-w-[220px];
+    @apply min-w-0;
   }
 
   .ui-row-title {
@@ -404,7 +405,7 @@ html.light {
   }
 
   .ui-row-control {
-    @apply flex items-center gap-2 min-w-[240px] flex-1 sm:flex-none sm:w-[360px];
+    @apply flex items-center gap-2 min-w-0;
   }
 
   /* Form fields: a single focus treatment — the border itself turns brand
