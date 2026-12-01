@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { AppSettings, EnvironmentInfo } from '../types';
 import { Folder, Link, RefreshCw, CheckCircle2, FolderOpen } from 'lucide-react';
 import { useTranslation } from '../i18n';
+import { useTheme } from '../ThemeContext';
+import { THEMES, ThemeId } from '../services/theme';
 import { PSBridgeSettings } from './PSBridgeSettings';
 import { PYPI_MIRRORS } from '../services/mirrorSources';
 
@@ -13,6 +15,7 @@ interface SettingsProps {
 
 export const Settings: React.FC<SettingsProps> = ({ settings, onSave, onViewLogs }) => {
     const { t } = useTranslation();
+    const { mode, themeId, setMode, setThemeId, resetTheme } = useTheme();
     const [formData, setFormData] = useState<AppSettings>(settings);
     const [symlinkStatus, setSymlinkStatus] = useState<string>('');
     const [envInfo, setEnvInfo] = useState<EnvironmentInfo | null>(null);
@@ -154,6 +157,82 @@ export const Settings: React.FC<SettingsProps> = ({ settings, onSave, onViewLogs
                         {t('settings.saved')}
                     </span>
                 </div>
+
+                {/* SECTION: APPEARANCE */}
+                <section className="mt-4">
+                    <h2 className="ui-section-title">{t('settings.appearance')}</h2>
+                    <div className="ui-panel">
+                        <div className="ui-row">
+                            <div className="ui-row-label">
+                                <div className="ui-row-title">{t('settings.appearanceMode')}</div>
+                                <div className="ui-row-desc">{t('settings.appearanceModeDesc')}</div>
+                            </div>
+                            <div className="ui-row-control">
+                                <div
+                                    className="ui-segment"
+                                    role="group"
+                                    aria-label={t('settings.appearanceMode')}
+                                    style={{ '--seg-index': mode === 'dark' ? 1 : 0 } as React.CSSProperties}
+                                >
+                                    <span aria-hidden="true" className="ui-segment-thumb" />
+                                    {(['light', 'dark'] as const).map(item => (
+                                        <button
+                                            key={item}
+                                            onClick={() => setMode(item)}
+                                            aria-pressed={mode === item}
+                                            className={`ui-segment-option ${mode === item ? 'is-selected' : ''}`}
+                                        >
+                                            {t(item === 'light' ? 'settings.modeLight' : 'settings.modeDark')}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+                        <div className="ui-row">
+                            <div className="ui-row-label">
+                                <div className="ui-row-title">{t('settings.appearanceTheme')}</div>
+                                <div className="ui-row-desc">{t('settings.appearanceThemeDesc')}</div>
+                            </div>
+                            <div className="ui-row-control">
+                                <div className="grid w-full grid-cols-5 gap-2">
+                                    {THEMES.map(theme => {
+                                        const anchors = theme[mode];
+                                        const active = themeId === theme.id;
+                                        return (
+                                            <button
+                                                key={theme.id}
+                                                onClick={() => setThemeId(theme.id as ThemeId)}
+                                                aria-pressed={active}
+                                                title={t(`themes.${theme.labelKey}`)}
+                                                className={`group flex flex-col gap-1.5 rounded-lg border p-2 text-left transition-colors duration-150 ${active ? 'border-brand bg-brandSoft' : 'border-gray-700 hover:border-gray-600'}`}
+                                            >
+                                                <span className="flex h-9 w-full overflow-hidden rounded-md border border-black/20">
+                                                    <span className="flex-1" style={{ background: anchors.page }} />
+                                                    <span className="flex-1" style={{ background: anchors.card }} />
+                                                    <span className="flex-1" style={{ background: anchors.brand }} />
+                                                </span>
+                                                <span className={`truncate text-[11px] ${active ? 'text-gray-100' : 'text-gray-400'}`}>
+                                                    {t(`themes.${theme.labelKey}`)}
+                                                </span>
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        </div>
+                        <div className="ui-row">
+                            <div className="ui-row-label">
+                                <div className="ui-row-title">{t('settings.appearanceReset')}</div>
+                                <div className="ui-row-desc">{t('settings.appearanceResetDesc')}</div>
+                            </div>
+                            <div className="ui-row-control">
+                                <button onClick={resetTheme} className="ui-btn-secondary px-3 py-1.5">
+                                    {t('settings.appearanceResetAction')}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
 
                 {/* SECTION: MODEL SHARING */}
                 <section className="mt-4">

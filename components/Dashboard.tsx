@@ -3,6 +3,7 @@ import { Play, Square, Cpu, Zap, Folder, FolderInput, FolderOutput, FileJson, Bo
 import buildInfo from '../build-info.json';
 import { AppStatus, RunMode } from '../types';
 import { useTranslation } from '../i18n';
+import { useTheme } from '../ThemeContext';
 import { HardwarePanel } from './HardwarePanel';
 import {
     loadConfig,
@@ -81,6 +82,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
         }
     };
 
+    const { banner, mode: uiMode } = useTheme();
+    const lightHero = uiMode === 'light';
     const isRunning = status === AppStatus.RUNNING || status === AppStatus.STARTING;
     const comfyVersionFailed = !comfyVersion.hash || comfyVersion.hash === 'Error' || comfyVersion.hash === 'Unknown';
 
@@ -97,17 +100,24 @@ export const Dashboard: React.FC<DashboardProps> = ({
             {/* Banner — compact, with the product title on the left */}
             <div className="relative h-[168px] shrink-0 overflow-hidden">
                 <img
-                    src={config.banner}
+                    src={banner}
                     alt=""
                     className="absolute inset-0 h-full w-full object-cover"
                     style={{ objectPosition: '50% 75%' }}
                     onError={(event) => { (event.currentTarget as HTMLImageElement).style.opacity = '0'; }}
                 />
-                <div className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/35 to-transparent" />
+                {/* The hero artwork is the same for both modes; a dark scrim
+                    keeps white text readable on dark themes, a light one keeps
+                    dark text readable on light themes. */}
+                <div
+                    className={`absolute inset-0 bg-gradient-to-r ${lightHero
+                        ? 'from-white/92 via-white/72 to-white/32'
+                        : 'from-black/75 via-black/35 to-transparent'}`}
+                />
                 <div className="absolute left-8 top-1/2 -translate-y-1/2">
-                    <div className="text-xs font-medium text-white/70">ComfyUI</div>
-                    <h1 className="mt-1 text-2xl font-bold text-white tracking-wide">{t('dashboard.heroTitle')}</h1>
-                    <p className="mt-1 text-sm text-white/75">{t('dashboard.heroDesc')}</p>
+                    <div className={`text-xs font-medium ${lightHero ? 'text-gray-500' : 'text-white/70'}`}>ComfyUI</div>
+                    <h1 className={`mt-1 text-2xl font-bold tracking-wide ${lightHero ? 'text-gray-100' : 'text-white'}`}>{t('dashboard.heroTitle')}</h1>
+                    <p className={`mt-1 text-sm ${lightHero ? 'text-gray-400' : 'text-white/75'}`}>{t('dashboard.heroDesc')}</p>
                 </div>
             </div>
 

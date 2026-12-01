@@ -235,7 +235,17 @@
       "symlinkCreateFailed": "Creation failed: "
     },
     "directMode": "Direct connection (depends on your network)",
-    "layoutHuishi": "Qiuye / HuiShi launcher"
+    "layoutHuishi": "Qiuye / HuiShi launcher",
+    "appearance": "Appearance",
+    "appearanceMode": "Light or dark",
+    "appearanceModeDesc": "Applies immediately; the sidebar theme button stays in sync.",
+    "appearanceTheme": "Theme",
+    "appearanceThemeDesc": "Each theme ships its own palette and hero artwork.",
+    "modeLight": "Light",
+    "modeDark": "Dark",
+    "appearanceReset": "Reset",
+    "appearanceResetDesc": "Dark returns to Old Plum, light returns to Elegant White.",
+    "appearanceResetAction": "Reset theme"
   },
   "about": {
     "title": "Tutorial",
@@ -531,5 +541,12 @@
     "title": "Maintenance",
     "environment": "Environment",
     "backup": "Backup"
+  },
+  "themes": {
+    "elegantWhite": "Elegant White",
+    "matcha": "Matcha Green",
+    "sky": "Clear Sky Blue",
+    "plum": "Old Plum",
+    "gold": "Drifting Sand Gold"
   }
 }

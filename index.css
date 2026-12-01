@@ -105,6 +105,8 @@
   --control-border: 140 138 156;
 
   /* brand */
+  /* Ink on a brand fill: light themes use dark ink, dark themes light ink. */
+  --on-brand: #FFFFFF;
   --brand: rgb(var(--blue-600));
   --brand-hover: rgb(var(--blue-500));
   --brand-active: rgb(var(--blue-700));
@@ -343,7 +345,8 @@ html.light {
   }
 
   .ui-btn-primary {
-    @apply ui-btn bg-blue-600 border-blue-600 text-white hover:bg-blue-500 hover:border-blue-500;
+    @apply ui-btn bg-blue-600 border-blue-600 hover:bg-blue-500 hover:border-blue-500;
+    color: var(--on-brand);
   }
 
   .ui-btn-secondary {
@@ -451,6 +454,9 @@ html.light {
 
   .ui-toggle[aria-checked='true']::after {
     transform: translateX(16px);
+    /* On a near-white brand (elegant white, dark mode) a white knob would
+       disappear, so the checked knob follows the brand ink. */
+    background: var(--on-brand);
   }
 
   .ui-toggle:focus-visible {
@@ -514,7 +520,7 @@ html.light {
   }
 
   .ui-segment-option.is-selected {
-    color: #ffffff;
+    color: var(--on-brand);
   }
 
   /* Top level tabs (kernel / extensions / store). The thumb is measured from
@@ -562,7 +568,7 @@ html.light {
   }
 
   .ui-tab.is-active {
-    color: #ffffff;
+    color: var(--on-brand);
   }
 
   @media (prefers-reduced-motion: reduce) {
