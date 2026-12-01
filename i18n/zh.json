@@ -1,6 +1,6 @@
 {
   "app": {
-    "title": "AIGCTV启动器",
+    "title": "WOSAI 启动器",
     "comfyCrashed": "ComfyUI 已意外退出",
     "restart": "重新启动",
     "viewLogs": "查看日志"
@@ -39,7 +39,7 @@
     "stopping": "停止中",
     "dismiss": "关闭公告",
     "versionUnknown": "未检测到",
-    "heroTitle": "AIGCTV 启动器",
+    "heroTitle": "WOSAI 启动器",
     "heroDesc": "让 AI 与你一同创作，让灵感随心所欲",
     "folders": "文件夹",
     "announcementTitle": "公告",
@@ -71,7 +71,9 @@
     "clearConfirm": "清空",
     "cleared": "日志已清空",
     "newLogs": "{{count}} 条新日志",
-    "exportCanceled": "已取消导出"
+    "exportCanceled": "已取消导出",
+    "startShort": "启动",
+    "stopShort": "停止"
   },
   "versions": {
     "title": "版本管理",

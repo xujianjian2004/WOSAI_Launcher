@@ -124,7 +124,7 @@ function createWindow() {
       preload: path.join(__dirname, 'preload.cjs')
     },
     icon: path.join(__dirname, '../public/icon.ico'),
-    title: 'AIGCTV启动器'
+    title: 'WOSAI 启动器'
   });
 
   // Load the app
@@ -323,6 +323,17 @@ ipcMain.handle('start-comfy', async (event, settings, mode) => {
     const envInfo = describeEnvironment(comfyDir, effectiveSettings);
     const pythonPath = envInfo.python.executable;
     const gitExePath = envInfo.git.executable;
+
+    // Portable packages ship python_embeded, Desktop installs use the uv venv
+    // (or standalone-env). When none of them is present the spawn would fail
+    // with a bare ENOENT, so explain what is missing instead.
+    if (!pythonPath || !require('fs').existsSync(pythonPath)) {
+      throw new Error(
+        `未找到可用的 Python 解释器：${pythonPath || '(未配置)'}\n` +
+        '便携版应包含 python_embeded\\python.exe；桌面版应包含 ComfyUI\\.venv\\Scripts\\python.exe 或 standalone-env。\n' +
+        '也可以在「设置」中手动指定 Python 路径。'
+      );
+    }
 
     sendLog(`环境类型: ${envInfo.layout === environment.LAYOUT.DESKTOP ? 'ComfyUI 桌面版 (standalone-env)' : (envInfo.layout === environment.LAYOUT.PORTABLE ? 'ComfyUI 便携版' : '自定义/未知')}`, 'info');
     if (envInfo.python.source === 'desktop-venv') {

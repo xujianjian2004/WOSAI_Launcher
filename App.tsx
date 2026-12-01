@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useEffect, useRef } from 'react';
-import { Play, Terminal, Layers, Settings as SettingsIcon, BookOpen, Sun, Moon, Globe, AlertCircle, CheckCircle2, Info, X, Undo2 } from 'lucide-react';
+import { Play, Terminal, Layers, Settings as SettingsIcon, BookOpen, Sun, Moon, Globe, AlertCircle, CheckCircle2, Info, X, Undo2, Minus, Square } from 'lucide-react';
 import { useTheme } from './ThemeContext';
 import { useTranslation } from './i18n';
 import buildInfo from './build-info.json';
@@ -426,24 +426,26 @@ const App: React.FC = () => {
 
   return (
     <div className="h-screen w-screen flex flex-col bg-gray-900 text-gray-100 overflow-hidden">
-      {/* Custom Title Bar */}
-      <div className="h-8 bg-gray-850 flex items-center justify-between px-4 select-none" style={{ WebkitAppRegion: 'drag' } as any}>
-        <div className="flex items-center gap-2">
-          <span className="text-sm font-bold text-purple-400">{t('app.title')}</span>
-          <span className="text-sm font-bold text-purple-400">V{launcherVersion.version}</span>
+      {/* Custom Title Bar — double height so the product name reads as a header */}
+      <div className="h-16 bg-gray-850 border-b border-gray-800 flex items-center justify-between px-6 shrink-0 select-none" style={{ WebkitAppRegion: 'drag' } as any}>
+        <div className="flex items-center gap-3">
+          <span className="text-[17px] font-semibold tracking-wide text-gray-100">{t('app.title')}</span>
+          <span className="rounded-md border border-gray-700 bg-gray-800 px-2 py-0.5 text-[11px] font-mono text-gray-400">
+            V{launcherVersion.version}
+          </span>
         </div>
-        <div className="flex gap-2" style={{ WebkitAppRegion: 'no-drag' } as any}>
+        <div className="flex items-center gap-1" style={{ WebkitAppRegion: 'no-drag' } as any}>
           <button
             onClick={() => {
               if (window.electronAPI && (window.electronAPI as any).minimizeWindow) {
                 (window.electronAPI as any).minimizeWindow();
               }
             }}
-            className="w-8 h-6 hover:bg-wash rounded flex items-center justify-center text-gray-400 hover:text-gray-100 transition-colors"
+            className="w-10 h-9 rounded-md flex items-center justify-center text-gray-400 hover:bg-wash hover:text-gray-100 transition-colors"
             title={t('window.minimize')}
             aria-label={t('window.minimize')}
           >
-            <span className="text-xs">─</span>
+            <Minus size={16} />
           </button>
           <button
             onClick={() => {
@@ -451,11 +453,11 @@ const App: React.FC = () => {
                 (window.electronAPI as any).maximizeWindow();
               }
             }}
-            className="w-8 h-6 hover:bg-wash rounded flex items-center justify-center text-gray-400 hover:text-gray-100 transition-colors"
+            className="w-10 h-9 rounded-md flex items-center justify-center text-gray-400 hover:bg-wash hover:text-gray-100 transition-colors"
             title={t('window.maximize')}
             aria-label={t('window.maximize')}
           >
-            <span className="text-xs">□</span>
+            <Square size={13} />
           </button>
           <button
             onClick={() => {
@@ -463,11 +465,11 @@ const App: React.FC = () => {
                 (window.electronAPI as any).closeWindow();
               }
             }}
-            className="w-8 h-6 hover:bg-red-600 rounded flex items-center justify-center text-gray-400 hover:text-white transition-colors"
+            className="w-10 h-9 rounded-md flex items-center justify-center text-gray-400 hover:bg-red-600 hover:text-white transition-colors"
             title={t('window.close')}
             aria-label={t('window.close')}
           >
-            <span className="text-xs">✕</span>
+            <X size={16} />
           </button>
         </div>
       </div>

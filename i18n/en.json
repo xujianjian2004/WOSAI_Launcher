@@ -1,6 +1,6 @@
 {
   "app": {
-    "title": "AIGCTV Launcher",
+    "title": "WOSAI Launcher",
     "comfyCrashed": "ComfyUI exited unexpectedly",
     "restart": "Restart",
     "viewLogs": "View logs"
@@ -39,7 +39,7 @@
     "stopping": "Stopping",
     "dismiss": "Dismiss announcement",
     "versionUnknown": "not detected",
-    "heroTitle": "AIGCTV Launcher",
+    "heroTitle": "WOSAI Launcher",
     "heroDesc": "Create with AI, let every idea take shape",
     "folders": "Folders",
     "announcementTitle": "Announcement",
@@ -71,7 +71,9 @@
     "clearConfirm": "Clear",
     "cleared": "Console cleared",
     "newLogs": "{{count}} new log entries",
-    "exportCanceled": "Export canceled"
+    "exportCanceled": "Export canceled",
+    "startShort": "Start",
+    "stopShort": "Stop"
   },
   "versions": {
     "title": "Version Management",

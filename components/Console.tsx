@@ -118,70 +118,67 @@ export const Console: React.FC<ConsoleProps> = ({
           {t('console.title')}
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2">
           {/* Export Logs */}
           <button
             onClick={() => setShowExport(true)}
             disabled={!logs.length}
-            className={`flex items-center gap-1.5 h-8 px-3 rounded-md border text-xs transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.98] ${logs.length
-              ? 'bg-gray-800 border-gray-600 text-gray-300 hover:bg-wash hover:text-gray-100'
-              : 'bg-gray-800 border-gray-700 text-gray-600 cursor-not-allowed'
-              }`}
+            className={`ui-btn-secondary h-8 px-3 ${logs.length ? '' : 'opacity-45 cursor-not-allowed'}`}
             title={t('console.exportTip')}
           >
-            <Download size={14} />
+            <Download size={13} />
             {t('console.export')}
           </button>
 
-          {/* Terminal Button */}
+          {/* Terminal */}
           <button
             onClick={onOpenCmd}
-            className="ui-icon-btn"
+            className="ui-btn-secondary h-8 px-3"
             title={t('console.openTerminal')}
-            aria-label={t('console.openTerminal')}
           >
-            <Terminal size={16} />
+            <Terminal size={13} />
+            {t('console.openTerminal')}
           </button>
 
-          {/* Stop Button */}
+          {/* Stop */}
           <button
             onClick={onStop}
             disabled={!isRunning}
-            className={`flex items-center justify-center w-8 h-8 rounded-md border transition-[background-color,border-color,color,transform] duration-150 active:scale-95 ${isRunning
-              ? 'bg-red-500 border-red-500 text-white hover:bg-red-600'
-              : 'bg-gray-800 border-gray-700 text-gray-600 cursor-not-allowed'
+            className={`ui-btn h-8 px-3 border ${isRunning
+              ? 'bg-red-600 border-red-600 text-white hover:bg-red-500 hover:border-red-500'
+              : 'bg-gray-800 border-gray-700 text-gray-500 cursor-not-allowed'
               }`}
             title={t('console.stop')}
-            aria-label={t('console.stop')}
           >
-            <Square size={16} fill={isRunning ? "currentColor" : "none"} />
+            <Square size={12} fill={isRunning ? 'currentColor' : 'none'} />
+            {t('console.stopShort')}
           </button>
 
-          {/* Start Button */}
+          {/* Start */}
           <button
             onClick={onStart}
             disabled={isRunning}
-            className={`flex items-center justify-center w-8 h-8 rounded-md border transition-[background-color,border-color,color,transform] duration-150 active:scale-95 ${!isRunning
-              ? 'bg-green-500 border-green-500 text-white hover:bg-green-600'
-              : 'bg-gray-800 border-gray-700 text-gray-600 cursor-not-allowed'
+            className={`ui-btn h-8 px-3 border ${!isRunning
+              ? 'bg-green-600 border-green-600 text-white hover:bg-green-500 hover:border-green-500'
+              : 'bg-gray-800 border-gray-700 text-gray-500 cursor-not-allowed'
               }`}
             title={t('console.start')}
-            aria-label={t('console.start')}
           >
-            <Play size={16} fill={!isRunning ? "currentColor" : "none"} />
+            <Play size={12} fill={!isRunning ? 'currentColor' : 'none'} />
+            {t('console.startShort')}
           </button>
 
-          <div className="w-px h-6 bg-gray-600/40 mx-1"></div>
+          <div className="w-px h-5 bg-gray-600/40 mx-1" />
 
           {/* Clear Logs */}
           <button
             onClick={() => setShowClearConfirm(true)}
             disabled={!logs.length}
-            className="p-1.5 rounded-md text-gray-500 hover:text-gray-200 hover:bg-wash transition-[background-color,color] duration-150 disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-transparent"
+            className="ui-btn-ghost h-8 px-3"
             title={t('console.clearTip')}
-            aria-label={t('console.clear')}
           >
-            <Trash2 size={16} />
+            <Trash2 size={13} />
+            {t('console.clear')}
           </button>
         </div>
       </div>

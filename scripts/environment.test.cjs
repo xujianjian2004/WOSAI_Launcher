@@ -123,3 +123,27 @@ test('main.cjs resolves a desktop install with standalone-env and system git', a
   assert.equal(info.python.executable, path.join(root, 'standalone-env', 'python.exe'));
   assert.equal(info.python.source, 'desktop-standalone');
 });
+
+test('portable package resolves python_embeded, bundled git and the portable layout', async t => {
+  const { base, root } = await fixture(t, 'portable');
+  await fs.mkdir(path.join(root, 'git', 'cmd'), { recursive: true });
+  await fs.writeFile(path.join(root, 'git', 'cmd', 'git.exe'), '', 'utf8');
+
+  const launcherDir = path.join(root, 'launcher');
+  assert.equal(env.resolveComfyDir(launcherDir, '', fsSync), root);
+  assert.equal(env.detectLayout(root, fsSync), env.LAYOUT.PORTABLE);
+  assert.equal(env.looksLikeComfyRoot(path.join(base, 'ComfyUI-Installs'), fsSync), false);
+
+  const python = env.resolvePython(root, {}, fsSync);
+  assert.equal(python.executable, path.join(root, 'python_embeded', 'python.exe'));
+  assert.equal(python.source, 'portable');
+  assert.equal(python.pythonHome, path.join(root, 'python_embeded'));
+
+  const git = env.resolveGit(root, {}, fsSync, { PATH: '' });
+  assert.equal(git.executable, path.join(root, 'git', 'cmd', 'git.exe'));
+  assert.equal(git.source, 'portable');
+
+  const described = env.describe(root, {}, fsSync, { PATH: '' });
+  assert.equal(described.layout, env.LAYOUT.PORTABLE);
+  assert.equal(described.python.source, 'portable');
+});
