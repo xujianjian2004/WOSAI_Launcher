@@ -1,5 +1,5 @@
 {
-  "banner": "https://cdn.jsdelivr.net/gh/AIGCTV/V-comfyui-launcher@main/docs/images/banner1.webp",
+  "banner": "./banner.webp",
   "announcement": {
     "title": "AIGCTV自研PS插件发布，官网ps.aigctv.net",
     "title_zh": "AIGCTV自研PS插件发布，官网ps.aigctv.net",

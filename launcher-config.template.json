@@ -1,5 +1,5 @@
 {
-  "banner": "https://cdn.jsdelivr.net/gh/AIGCTV/V-comfyui-launcher@main/docs/images/banner.png",
+  "banner": "./banner.webp",
   "announcement": {
     "title": "Welcome to AIGCTV Launcher",
     "title_zh": "欢迎使用 AIGCTV 启动器",
