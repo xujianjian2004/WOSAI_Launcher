@@ -99,7 +99,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 <img
                     src={config.banner}
                     alt=""
-                    className="absolute inset-0 h-full w-full object-cover object-center"
+                    className="absolute inset-0 h-full w-full object-cover"
+                    style={{ objectPosition: '50% 75%' }}
                     onError={(event) => { (event.currentTarget as HTMLImageElement).style.opacity = '0'; }}
                 />
                 <div className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/35 to-transparent" />

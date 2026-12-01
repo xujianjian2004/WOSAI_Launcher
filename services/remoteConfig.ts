@@ -70,7 +70,7 @@ export const DEFAULT_TUTORIALS: TutorialsConfig = {
 };
 
 export const DEFAULT_CONFIG: LauncherConfig = {
-    banner: 'banner.png',
+    banner: './banner.webp',
     announcement: {
         title: 'AIGCTV自研PS插件发布，官网ps.aigctv.net',
         title_zh: 'AIGCTV自研PS插件发布，官网ps.aigctv.net',
@@ -170,6 +170,10 @@ export const loadConfig = async (
         const mergedConfig: LauncherConfig = {
             ...DEFAULT_CONFIG,
             ...remoteConfig,
+            // The hero artwork ships with the launcher: it is brand material
+            // rather than copy, and pinning it locally keeps the delivered
+            // design intact instead of falling back to an older CDN banner.
+            banner: DEFAULT_CONFIG.banner,
             announcement: {
                 title: remoteConfig.announcement?.title ?? DEFAULT_CONFIG.announcement.title,
                 time: remoteConfig.announcement?.time ?? DEFAULT_CONFIG.announcement.time,
