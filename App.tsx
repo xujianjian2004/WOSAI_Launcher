@@ -29,6 +29,10 @@ const DEFAULT_SETTINGS: AppSettings = {
   hfMirrorUrl: 'https://hf-mirror.com'
 };
 
+// Background feedback dismisses itself; the visible countdown makes that
+// predictable instead of surprising.
+const NOTICE_SECONDS = 5;
+
 const App: React.FC = () => {
   const { t } = useTranslation();
   const [currentTab, setCurrentTab] = useState<TabView>('dashboard');
@@ -50,6 +54,19 @@ const App: React.FC = () => {
   // Lifecycle feedback: the backend reports the real process state, so the UI
   // never has to guess it from log text.
   const [notice, setNotice] = useState<{ text: string, tone: 'info' | 'error' | 'success' } | null>(null);
+  const [noticeSeconds, setNoticeSeconds] = useState(NOTICE_SECONDS);
+
+  useEffect(() => {
+    if (!notice) return;
+    setNoticeSeconds(NOTICE_SECONDS);
+    const deadline = Date.now() + NOTICE_SECONDS * 1000;
+    const timer = setInterval(() => {
+      const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+      setNoticeSeconds(left);
+      if (left === 0) setNotice(null);
+    }, 200);
+    return () => clearInterval(timer);
+  }, [notice]);
   const [crashed, setCrashed] = useState(false);
 
   // Launcher Version Info
@@ -591,7 +608,8 @@ const App: React.FC = () => {
       )}
 
       {/* Transient feedback for actions that happen in the background. Sits
-          below the 64px title bar so it never covers the window buttons. */}
+          below the 64px title bar so it never covers the window buttons, and
+          counts itself out over five seconds. */}
       {notice && (
         <div className="absolute top-20 right-6 z-50 animate-fade-up">
           <div
@@ -605,9 +623,18 @@ const App: React.FC = () => {
           >
             {notice.tone === 'error' ? <AlertCircle size={15} className="mt-0.5 shrink-0" /> : notice.tone === 'success' ? <CheckCircle2 size={15} className="mt-0.5 shrink-0" /> : <Info size={15} className="mt-0.5 shrink-0" />}
             <span className="max-w-[420px] break-words leading-5" title={notice.text}>{notice.text}</span>
-            <button onClick={() => setNotice(null)} className="ml-1 shrink-0 text-gray-500 hover:text-gray-300 transition-colors" aria-label={t('common.cancel')}>
+            <span className="ml-1 shrink-0 pt-px text-[11px] tabular-nums text-gray-500">{noticeSeconds}s</span>
+            <button onClick={() => setNotice(null)} className="shrink-0 text-gray-500 hover:text-gray-300 transition-colors" aria-label={t('common.cancel')}>
               <X size={14} />
             </button>
+          </div>
+          <div className="mt-1 h-0.5 overflow-hidden rounded-full bg-gray-700/60">
+            <div
+              className={`h-full origin-left transition-[width] duration-200 ease-linear ${
+                notice.tone === 'error' ? 'bg-red-500/70' : notice.tone === 'success' ? 'bg-green-500/70' : 'bg-gray-400/70'
+              }`}
+              style={{ width: `${(noticeSeconds / NOTICE_SECONDS) * 100}%` }}
+            />
           </div>
         </div>
       )}
