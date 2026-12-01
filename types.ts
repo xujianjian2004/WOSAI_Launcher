@@ -111,7 +111,7 @@ export type TabView = 'dashboard' | 'console' | 'versions' | 'settings' | 'about
 
 export interface EnvironmentInfo {
   comfyDir: string;
-  layout: 'desktop' | 'portable' | 'unknown';
+  layout: 'desktop' | 'portable' | 'huishi' | 'unknown';
   python: string;
   pythonSource: string;
   git: string;

@@ -139,10 +139,11 @@
       "custom": "custom",
       "desktop-venv": "Desktop virtualenv",
       "desktop-standalone": "Desktop standalone-env",
-      "portable": "bundled portable",
+      "portable": "bundled",
       "default": "default",
       "system": "system PATH",
-      "missing": "not found"
+      "missing": "not found",
+      "huishi": "HuiShi bundled"
     },
     "pythonPath": "Python Path Override",
     "pythonPathDesc": "Leave empty to use built-in Python interpreter",
@@ -230,7 +231,8 @@
       "symlinkCreated": "Model link created successfully!",
       "symlinkCreateFailed": "Creation failed: "
     },
-    "directMode": "Direct connection (depends on your network)"
+    "directMode": "Direct connection (depends on your network)",
+    "layoutHuishi": "Qiuye / HuiShi launcher"
   },
   "about": {
     "title": "Tutorial",
@@ -243,7 +245,7 @@
     "shareResources": "Resources",
     "tutorials": "Tutorials",
     "viewMore": "More",
-    "searchTip": "Search AIGCTV",
+    "searchTip": "Search WOSAI",
     "links": {
       "comfyPack": "ComfyUI Pack",
       "modelLib": "Model Library",

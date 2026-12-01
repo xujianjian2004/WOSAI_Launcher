@@ -139,10 +139,11 @@
       "custom": "自定义",
       "desktop-venv": "桌面版虚拟环境",
       "desktop-standalone": "桌面版 standalone-env",
-      "portable": "便携包内置",
+      "portable": "内置",
       "default": "默认",
       "system": "系统 PATH",
-      "missing": "未找到"
+      "missing": "未找到",
+      "huishi": "绘世内置"
     },
     "pythonPath": "Python 路径覆盖",
     "pythonPathDesc": "留空则使用便携包内置 Python 解释器",
@@ -230,7 +231,8 @@
       "symlinkCreated": "模型映射创建成功!",
       "symlinkCreateFailed": "创建失败: "
     },
-    "directMode": "直连模式 (由网络环境决定)"
+    "directMode": "直连模式 (由网络环境决定)",
+    "layoutHuishi": "秋枼 / 绘世启动器"
   },
   "about": {
     "title": "使用教程",
@@ -243,7 +245,7 @@
     "shareResources": "资源分享",
     "tutorials": "精彩教程合集",
     "viewMore": "查看更多",
-    "searchTip": "搜索 AIGCTV",
+    "searchTip": "搜索 WOSAI",
     "links": {
       "comfyPack": "ComfyUI整合包",
       "modelLib": "模型库",

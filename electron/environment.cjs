@@ -17,6 +17,7 @@ const path = require('path');
 const LAYOUT = Object.freeze({
   DESKTOP: 'desktop',
   PORTABLE: 'portable',
+  HUISHI: 'huishi',
   UNKNOWN: 'unknown'
 });
 
@@ -99,6 +100,8 @@ function detectLayout(comfyDir, fs) {
     return LAYOUT.DESKTOP;
   }
   if (isDir(fs, path.join(comfyDir, 'python_embeded'))) return LAYOUT.PORTABLE;
+  // 秋枼 / 绘世启动器 ships a full CPython in `python/` plus `git/`.
+  if (isFile(fs, path.join(comfyDir, 'python', 'python.exe'))) return LAYOUT.HUISHI;
   return LAYOUT.UNKNOWN;
 }
 
@@ -143,6 +146,13 @@ function resolvePython(comfyDir, settings = {}, fs) {
       pythonHome: path.join(comfyDir, 'python_embeded'),
       venv: ''
     };
+  }
+
+  // 秋枼 / 绘世启动器 keeps a standard CPython install (with Lib/) in python/,
+  // so it must not inherit a PYTHONHOME the way the embedded build does.
+  const huishiPython = path.join(comfyDir, 'python', 'python.exe');
+  if (isFile(fs, huishiPython)) {
+    return { executable: huishiPython, source: 'huishi', pythonHome: '', venv: '' };
   }
 
   return {

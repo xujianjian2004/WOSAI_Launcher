@@ -92,11 +92,11 @@ export const About: React.FC = () => {
                 <div className="flex flex-col items-center justify-center gap-2">
                     {/* Smaller Logo */}
                     <div className="w-20 h-20 flex items-center justify-center">
-                        <img src="./logo.png" alt="AIGC TV Logo" className="w-full h-full object-contain rounded-2xl" />
+                        <img src="./logo.svg" alt="WOSAI Logo" className="w-full h-full object-contain" />
                     </div>
 
                     <div>
-                        <h1 className="text-2xl font-bold text-gray-100 tracking-wide mb-1">AIGCTV</h1>
+                        <h1 className="text-2xl font-bold text-gray-100 tracking-wide mb-1">WOSAI</h1>
                         <p className="text-sm text-gray-300">
                             {t('about.desc')}
                         </p>

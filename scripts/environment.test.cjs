@@ -30,6 +30,12 @@ async function fixture(t, layout) {
   } else if (layout === 'portable') {
     await fs.mkdir(path.join(root, 'python_embeded'), { recursive: true });
     await fs.writeFile(path.join(root, 'python_embeded', 'python.exe'), '', 'utf8');
+  } else if (layout === 'huishi') {
+    // 秋枼 / 绘世启动器: full CPython in python/, bundled git in git/.
+    await fs.mkdir(path.join(root, 'python', 'Scripts'), { recursive: true });
+    await fs.writeFile(path.join(root, 'python', 'python.exe'), '', 'utf8');
+    await fs.mkdir(path.join(root, 'git', 'cmd'), { recursive: true });
+    await fs.writeFile(path.join(root, 'git', 'cmd', 'git.exe'), '', 'utf8');
   }
 
   return { base, root, source };
@@ -146,4 +152,23 @@ test('portable package resolves python_embeded, bundled git and the portable lay
   const described = env.describe(root, {}, fsSync, { PATH: '' });
   assert.equal(described.layout, env.LAYOUT.PORTABLE);
   assert.equal(described.python.source, 'portable');
+});
+
+test('秋枼 / 绘世 launcher root resolves python/ and the bundled git', async t => {
+  const { root } = await fixture(t, 'huishi');
+
+  assert.equal(env.detectLayout(root, fsSync), env.LAYOUT.HUISHI);
+
+  const python = env.resolvePython(root, {}, fsSync);
+  assert.equal(python.executable, path.join(root, 'python', 'python.exe'));
+  assert.equal(python.source, 'huishi');
+  // A full CPython install must not inherit PYTHONHOME (unlike python_embeded).
+  assert.equal(python.pythonHome, '');
+  assert.equal(python.venv, '');
+
+  const git = env.resolveGit(root, {}, fsSync, { PATH: '' });
+  assert.equal(git.executable, path.join(root, 'git', 'cmd', 'git.exe'));
+
+  // Selecting H:\ComfyUI\ComfyUI (the source folder) normalises to the root.
+  assert.equal(env.resolveComfyDir(path.join(root, '..'), path.join(root, 'ComfyUI'), fsSync), root);
 });

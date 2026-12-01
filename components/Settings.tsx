@@ -140,14 +140,17 @@ export const Settings: React.FC<SettingsProps> = ({ settings, onSave, onViewLogs
     };
 
     const layoutLabel = envInfo
-        ? t(envInfo.layout === 'desktop' ? 'settings.layoutDesktop' : (envInfo.layout === 'portable' ? 'settings.layoutPortable' : 'settings.layoutUnknown'))
+        ? t(envInfo.layout === 'desktop' ? 'settings.layoutDesktop'
+            : envInfo.layout === 'portable' ? 'settings.layoutPortable'
+                : envInfo.layout === 'huishi' ? 'settings.layoutHuishi'
+                    : 'settings.layoutUnknown')
         : t('common.loading');
 
     return (
         <div className="h-full overflow-y-auto scrollbar-default">
-            <div className="ui-page">
+            <div className="w-full px-6 pb-8">
                 {/* Page header with save acknowledgement */}
-                <div className="sticky top-0 z-10 -mx-6 px-6 py-3 bg-gray-900/90 backdrop-blur flex items-center justify-between">
+                <div className="sticky top-0 z-10 -mx-6 px-6 py-2 bg-gray-900/90 backdrop-blur flex items-center justify-between">
                     <h1 className="ui-page-title">{t('settings.title')}</h1>
                     <span
                         className={`text-xs flex items-center gap-1.5 transition-opacity duration-150 ${savedAt ? 'opacity-100 text-statusSuccess' : 'opacity-0'}`}
@@ -159,7 +162,7 @@ export const Settings: React.FC<SettingsProps> = ({ settings, onSave, onViewLogs
                 </div>
 
                 {/* SECTION: MODEL SHARING */}
-                <section className="mt-8">
+                <section className="mt-4">
                     <h2 className="ui-section-title">{t('settings.modelSharing')}</h2>
                     <div className="ui-panel">
                         <div className="ui-row">
@@ -259,7 +262,7 @@ export const Settings: React.FC<SettingsProps> = ({ settings, onSave, onViewLogs
                             </div>
                         </div>
 
-                        <div className="ui-row">
+                        <div className="ui-row items-start">
                             <div className="ui-row-label">
                                 <div className="ui-row-title">{t('settings.envDetection')}</div>
                                 <div className="ui-row-desc">{t('settings.envDetectionDesc')}</div>

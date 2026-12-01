@@ -335,11 +335,20 @@ ipcMain.handle('start-comfy', async (event, settings, mode) => {
       );
     }
 
-    sendLog(`环境类型: ${envInfo.layout === environment.LAYOUT.DESKTOP ? 'ComfyUI 桌面版 (standalone-env)' : (envInfo.layout === environment.LAYOUT.PORTABLE ? 'ComfyUI 便携版' : '自定义/未知')}`, 'info');
+    const layoutName = envInfo.layout === environment.LAYOUT.DESKTOP
+      ? 'ComfyUI 桌面版 (standalone-env)'
+      : envInfo.layout === environment.LAYOUT.PORTABLE
+        ? 'ComfyUI 便携版'
+        : envInfo.layout === environment.LAYOUT.HUISHI
+          ? '秋枼 / 绘世启动器'
+          : '自定义/未知';
+    sendLog(`环境类型: ${layoutName}`, 'info');
     if (envInfo.python.source === 'desktop-venv') {
       sendLog('使用桌面版虚拟环境 Python (.venv)', 'info');
     } else if (envInfo.python.source === 'desktop-standalone') {
       sendLog('使用桌面版 standalone-env Python', 'info');
+    } else if (envInfo.python.source === 'huishi') {
+      sendLog('使用秋枼 / 绘世内置 Python', 'info');
     } else if (envInfo.python.source === 'custom') {
       sendLog(`使用自定义 Python: ${pythonPath}`, 'info');
     } else {
@@ -1075,16 +1084,10 @@ ipcMain.handle('run-update-script', async () => {
   console.log('[Update Script] Checking for:', updateBatPath);
 
   if (!fs.existsSync(updateBatPath)) {
-    // ComfyUI Desktop installs do not ship the portable package's update/
-    // folder; there the equivalent action is installing the requirements of
-    // the newly checked-out version.
-    const layout = environment.detectLayout(comfyDir, fs);
-    if (layout === environment.LAYOUT.DESKTOP) {
-      return installRequirements(comfyDir);
-    }
-    const message = '更新脚本不存在: ' + updateBatPath;
-    console.log('[Update Script]', message);
-    return { success: false, message };
+    // Only the portable package ships update/update_comfyui.bat. Desktop and
+    // 秋枼 / 绘世 installs manage ComfyUI as a git checkout, so the equivalent
+    // action after a version switch is installing that version's requirements.
+    return installRequirements(comfyDir);
   }
 
   return new Promise((resolve) => {
