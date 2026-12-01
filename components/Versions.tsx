@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from 'react';
-import { RefreshCw, CheckCircle2, ExternalLink, Loader2, Globe, X, AlertTriangle } from 'lucide-react';
-import { AppSettings, VersionInfo } from '../types';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { RefreshCw, CheckCircle2, ExternalLink, Loader2, Globe, X, AlertTriangle, Cpu, Puzzle, PackagePlus } from 'lucide-react';
+import { AppSettings, CustomNodeInfo, VersionInfo } from '../types';
 import { fetchAllVersions, getRepoInfo, commitUrl, RepoInfo } from '../services/githubService';
 import { useTranslation } from '../i18n';
+import { InstalledExtensions, ExtensionStore } from './Extensions';
 
 interface VersionsProps {
     onUpdate: (version: VersionInfo) => void;
@@ -13,7 +14,19 @@ interface VersionsProps {
     localVersion?: { hash: string, fullHash: string, date: string };
     settings: AppSettings;
     comfyRunning?: boolean;
+    onNotify?: (text: string, tone?: 'info' | 'error' | 'success') => void;
 }
+
+// Top level sections: the ComfyUI kernel itself, the installed extensions and
+// the store of new ones.
+const TOP_TABS = [
+    { id: 'kernel', labelKey: 'extensions.tabKernel', icon: Cpu },
+    { id: 'installed', labelKey: 'extensions.tabInstalled', icon: Puzzle },
+    { id: 'store', labelKey: 'extensions.tabStore', icon: PackagePlus }
+] as const;
+
+type TopTab = typeof TOP_TABS[number]['id'];
+
 
 // The dev list can hold thousands of commits. Rendering every row made the
 // whole table re-render on each state change (switching, log entries), which
@@ -75,8 +88,9 @@ const VersionRow = React.memo(function VersionRow({
     );
 });
 
-export const Versions: React.FC<VersionsProps> = ({ onUpdate, currentVersionId, isUpdating, useProxy, onProxyToggle, localVersion, settings, comfyRunning }) => {
+export const Versions: React.FC<VersionsProps> = ({ onUpdate, currentVersionId, isUpdating, useProxy, onProxyToggle, localVersion, settings, comfyRunning, onNotify }) => {
     const { t } = useTranslation();
+    const [topTab, setTopTab] = useState<TopTab>('kernel');
     const [activeTab, setActiveTab] = useState<'stable' | 'dev'>('stable');
     const [stableVersions, setStableVersions] = useState<VersionInfo[]>([]);
     const [devVersions, setDevVersions] = useState<VersionInfo[]>([]);
@@ -85,6 +99,51 @@ export const Versions: React.FC<VersionsProps> = ({ onUpdate, currentVersionId, 
     const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
     const [pendingSwitch, setPendingSwitch] = useState<VersionInfo | null>(null);
     const [switchingId, setSwitchingId] = useState<string | null>(null);
+
+    // Installed extensions are shared with the store so it can mark installed
+    // nodes without a second (expensive) directory scan.
+    const [nodes, setNodes] = useState<CustomNodeInfo[]>([]);
+    const [nodesLoading, setNodesLoading] = useState(false);
+    const [nodesError, setNodesError] = useState<string | null>(null);
+
+    const refreshNodes = useCallback(async () => {
+        if (!window.electronAPI?.listCustomNodes) return;
+        setNodesLoading(true);
+        setNodesError(null);
+        try {
+            const result = await window.electronAPI.listCustomNodes(settings);
+            if (!result.ok) {
+                setNodes([]);
+                setNodesError(result.code || result.message || 'FAILED');
+                return;
+            }
+            setNodes(result.items);
+        } catch (error: any) {
+            setNodesError(String(error?.message || error));
+        } finally {
+            setNodesLoading(false);
+        }
+    }, [settings]);
+
+    useEffect(() => {
+        refreshNodes();
+    }, [refreshNodes]);
+
+    // Sliding thumb of the top tab bar: measured, so labels keep their width.
+    const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+    const [thumb, setThumb] = useState({ left: 0, width: 0 });
+
+    useEffect(() => {
+        const measure = () => {
+            const index = TOP_TABS.findIndex(tab => tab.id === topTab);
+            const element = tabRefs.current[index];
+            if (element) setThumb({ left: element.offsetLeft, width: element.offsetWidth });
+        };
+        measure();
+        window.addEventListener('resize', measure);
+        return () => window.removeEventListener('resize', measure);
+    }, [topTab]);
+
 
     // Get current display list based on active tab
     const versions = activeTab === 'stable' ? stableVersions : devVersions;
@@ -144,8 +203,63 @@ export const Versions: React.FC<VersionsProps> = ({ onUpdate, currentVersionId, 
     return (
         <div className="h-full flex flex-col bg-gray-900 text-gray-100 overflow-hidden">
 
+            {/* Section switcher */}
+            <div className="px-6 pt-4">
+                <div className="ui-tabs" role="tablist" aria-label={t('versions.title')}>
+                    <span
+                        aria-hidden
+                        className="ui-tab-thumb"
+                        style={{
+                            '--tab-left': `${thumb.left}px`,
+                            '--tab-width': `${thumb.width}px`,
+                            opacity: thumb.width ? 1 : 0
+                        } as React.CSSProperties}
+                    />
+                    {TOP_TABS.map((tab, index) => {
+                        const Icon = tab.icon;
+                        return (
+                            <button
+                                key={tab.id}
+                                role="tab"
+                                aria-selected={topTab === tab.id}
+                                ref={element => { tabRefs.current[index] = element; }}
+                                onClick={() => setTopTab(tab.id)}
+                                className={`ui-tab ${topTab === tab.id ? 'is-active' : ''}`}
+                            >
+                                <Icon size={14} />
+                                {t(tab.labelKey)}
+                            </button>
+                        );
+                    })}
+                </div>
+            </div>
+
+            {topTab === 'installed' && (
+                <InstalledExtensions
+                    settings={settings}
+                    nodes={nodes}
+                    loading={nodesLoading}
+                    error={nodesError}
+                    onRefresh={refreshNodes}
+                    onNotify={(text, tone) => onNotify?.(text, tone)}
+                    comfyRunning={comfyRunning}
+                />
+            )}
+
+            {topTab === 'store' && (
+                <ExtensionStore
+                    settings={settings}
+                    nodes={nodes}
+                    onRefresh={refreshNodes}
+                    onNotify={(text, tone) => onNotify?.(text, tone)}
+                    comfyRunning={comfyRunning}
+                />
+            )}
+
+            {topTab === 'kernel' && (<>
+
             {/* Header Section */}
-            <div className="p-6 pb-2">
+            <div className="px-6 pt-4 pb-2">
                 <div className="flex justify-between items-start mb-4">
                     <div>
                         <div className="flex items-center gap-2 mb-1">
@@ -288,6 +402,8 @@ export const Versions: React.FC<VersionsProps> = ({ onUpdate, currentVersionId, 
                     </div>
                 </div>
             </div>
+
+            </>)}
 
             {/* Switch confirmation */}
             {pendingSwitch && (

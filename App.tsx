@@ -407,6 +407,7 @@ const App: React.FC = () => {
             localVersion={localComfyVersion}
             settings={settings}
             comfyRunning={status === AppStatus.RUNNING || status === AppStatus.STARTING}
+            onNotify={(text, tone) => setNotice({ text, tone: tone || 'info' })}
           />
         );
       case 'settings':
@@ -474,7 +475,7 @@ const App: React.FC = () => {
       {/* Main Content */}
       <div className="flex-1 flex overflow-hidden">
         {/* Compact Sidebar */}
-        <div className="w-20 bg-gray-800 border-r border-gray-700 flex flex-col items-center pt-2 gap-1">
+        <div className="w-[88px] bg-gray-800 border-r border-gray-700 flex flex-col items-center pt-2 gap-1">
           {/* Navigation Items */}
           <NavItem
             icon={<Play size={20} />}
@@ -584,11 +585,11 @@ const LanguageToggleButton: React.FC = () => {
   return (
     <button
       onClick={() => setLanguage(language === 'zh' ? 'en' : 'zh')}
-      className="w-16 h-16 flex flex-col items-center justify-center gap-1 rounded-lg transition-[background-color,color,transform] duration-150 active:scale-95 text-gray-400 hover:bg-gray-800 hover:text-gray-200"
+      className="w-[72px] h-[72px] flex flex-col items-center justify-center gap-1 rounded-lg transition-[background-color,color,transform] duration-150 active:scale-95 text-gray-400 hover:bg-gray-800 hover:text-gray-200"
       title={language === 'zh' ? 'Switch to English' : '切换到中文'}
     >
       <Globe size={20} />
-      <span className="text-[10px] font-medium">{language === 'zh' ? 'EN' : '中文'}</span>
+      <span className="text-xs font-medium">{language === 'zh' ? 'EN' : '中文'}</span>
     </button>
   );
 };
@@ -600,7 +601,7 @@ const ThemeToggleButton: React.FC = () => {
   return (
     <button
       onClick={toggleTheme}
-      className="w-16 h-16 flex flex-col items-center justify-center gap-1 rounded-lg transition-[background-color,color,transform] duration-150 active:scale-95 text-gray-400 hover:bg-gray-800 hover:text-gray-200 mb-2"
+      className="w-[72px] h-[72px] flex flex-col items-center justify-center gap-1 rounded-lg transition-[background-color,color,transform] duration-150 active:scale-95 text-gray-400 hover:bg-gray-800 hover:text-gray-200 mb-2"
       title={theme === 'dark' ? 'Switch to Light' : 'Switch to Dark'}
     >
       {theme === 'dark' ? (
@@ -608,7 +609,7 @@ const ThemeToggleButton: React.FC = () => {
       ) : (
         <Sun size={20} />
       )}
-      <span className="text-[10px] font-medium">{t('sidebar.theme')}</span>
+      <span className="text-xs font-medium">{t('sidebar.theme')}</span>
     </button>
   );
 };
@@ -625,7 +626,7 @@ const NavItem: React.FC<{
       onClick={onClick}
       aria-current={active ? 'page' : undefined}
       className={`
-        w-16 h-16 flex flex-col items-center justify-center gap-1 rounded-lg
+        w-[72px] h-[72px] flex flex-col items-center justify-center gap-1 rounded-lg
         transition-[background-color,border-color,color,transform] duration-150 active:scale-95
         ${active
           ? 'bg-purple-600/20 text-purple-400 border border-purple-500/30'
@@ -634,7 +635,7 @@ const NavItem: React.FC<{
       `}
     >
       <div className="text-xl">{icon}</div>
-      <span className="text-[10px] font-medium">{label}</span>
+      <span className="text-[13px] font-medium leading-none">{label}</span>
     </button>
   );
 };

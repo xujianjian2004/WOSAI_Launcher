@@ -1,0 +1,644 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+    AlertTriangle, CheckCircle2, ExternalLink, FolderOpen, Loader2,
+    RefreshCw, Search, Trash2, Upload, X
+} from 'lucide-react';
+import { AppSettings, CustomNodeInfo, ExtensionAction, RegistryExtension } from '../types';
+import { useTranslation } from '../i18n';
+
+type Notify = (text: string, tone?: 'info' | 'error' | 'success') => void;
+
+// One column definition shared by the header and every row, so the two can
+// never drift apart (a plain <table> with fixed widths does drift).
+const GRID_COLUMNS = '54px minmax(160px, 1.5fr) minmax(0, 1.3fr) 96px 92px 138px 172px';
+
+function repoFolderName(url: string): string {
+    const base = (url || '').split(/[\\/]/).pop() || '';
+    return base.replace(/\.git$/i, '').toLowerCase();
+}
+
+/** Modal shell shared by every extension dialog. */
+const Dialog: React.FC<{
+    title: string;
+    icon: React.ReactNode;
+    onClose: () => void;
+    children: React.ReactNode;
+    footer: React.ReactNode;
+}> = ({ title, icon, onClose, children, footer }) => (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 animate-backdrop-in" onClick={onClose}>
+        <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={title}
+            className="w-[480px] rounded-lg border border-gray-700 bg-gray-800 shadow-xl animate-modal-in"
+            onClick={event => event.stopPropagation()}
+        >
+            <div className="flex items-center justify-between px-5 py-3 border-b border-gray-700">
+                <div className="flex items-center gap-2 text-gray-100 font-semibold">
+                    {icon}
+                    {title}
+                </div>
+                <button onClick={onClose} className="text-gray-500 hover:text-gray-300 transition-colors" aria-label="close">
+                    <X size={16} />
+                </button>
+            </div>
+            <div className="px-5 py-4 space-y-2 text-sm">{children}</div>
+            <div className="flex justify-end gap-2 px-5 py-3 border-t border-gray-700">{footer}</div>
+        </div>
+    </div>
+);
+
+export const InstalledExtensions: React.FC<{
+    settings: AppSettings;
+    nodes: CustomNodeInfo[];
+    loading: boolean;
+    error: string | null;
+    onRefresh: () => void;
+    onNotify: Notify;
+    comfyRunning?: boolean;
+}> = ({ settings, nodes, loading, error, onRefresh, onNotify, comfyRunning }) => {
+    const { t } = useTranslation();
+    const [query, setQuery] = useState('');
+    const [busy, setBusy] = useState('');
+    const [failure, setFailure] = useState<string | null>(null);
+    const [uninstallTarget, setUninstallTarget] = useState<CustomNodeInfo | null>(null);
+    const [versionTarget, setVersionTarget] = useState<CustomNodeInfo | null>(null);
+    const [tags, setTags] = useState<string[]>([]);
+    const [tagsLoading, setTagsLoading] = useState(false);
+    const [selectedRef, setSelectedRef] = useState('');
+
+    const describe = useCallback((result: ExtensionAction) => {
+        const code = result.code || 'FAILED';
+        const key = `extensions.errors.${code}`;
+        const text = t(key);
+        return text === key ? (result.message || code) : text;
+    }, [t]);
+
+    const filtered = useMemo(() => {
+        const q = query.trim().toLowerCase();
+        if (!q) return nodes;
+        return nodes.filter(node =>
+            node.name.toLowerCase().includes(q) || node.remote.toLowerCase().includes(q));
+    }, [nodes, query]);
+
+    const enabledCount = nodes.filter(node => node.enabled).length;
+
+    const handleToggle = async (node: CustomNodeInfo, enabled: boolean) => {
+        setBusy(`toggle:${node.dirName}`);
+        setFailure(null);
+        try {
+            const result = await window.electronAPI.setCustomNodeEnabled(settings, node.dirName, enabled);
+            if (!result.ok) {
+                setFailure(describe(result));
+                return;
+            }
+            onNotify(t(enabled ? 'extensions.enabledToast' : 'extensions.disabledToast', { name: node.name }), 'success');
+            onRefresh();
+        } finally {
+            setBusy('');
+        }
+    };
+
+    const handleUpdate = async (node: CustomNodeInfo) => {
+        setBusy(`update:${node.dirName}`);
+        setFailure(null);
+        try {
+            const result = await window.electronAPI.updateCustomNode(settings, node.dirName);
+            if (!result.ok) {
+                setFailure(`${node.name}: ${describe(result)}`);
+                onNotify(describe(result), 'error');
+                return;
+            }
+            onNotify(
+                t(result.changed ? 'extensions.updatedToast' : 'extensions.upToDateToast', { name: node.name }),
+                'success'
+            );
+            onRefresh();
+        } finally {
+            setBusy('');
+        }
+    };
+
+    const handleUninstall = async () => {
+        if (!uninstallTarget) return;
+        const node = uninstallTarget;
+        setBusy(`remove:${node.dirName}`);
+        try {
+            const result = await window.electronAPI.uninstallCustomNode(settings, node.dirName);
+            setUninstallTarget(null);
+            if (!result.ok) {
+                setFailure(describe(result));
+                return;
+            }
+            onNotify(t('extensions.uninstalledToast', { name: node.name }), 'success');
+            onRefresh();
+        } finally {
+            setBusy('');
+        }
+    };
+
+    const openVersions = async (node: CustomNodeInfo) => {
+        setVersionTarget(node);
+        setTags([]);
+        setSelectedRef('');
+        setTagsLoading(true);
+        try {
+            const result = await window.electronAPI.getCustomNodeRefs(settings, node.dirName);
+            setTags(result.ok ? result.tags : []);
+        } finally {
+            setTagsLoading(false);
+        }
+    };
+
+    const handleCheckout = async () => {
+        if (!versionTarget || !selectedRef) return;
+        setBusy(`checkout:${versionTarget.dirName}`);
+        try {
+            const result = await window.electronAPI.checkoutCustomNode(settings, versionTarget.dirName, selectedRef);
+            setVersionTarget(null);
+            if (!result.ok) {
+                setFailure(describe(result));
+                return;
+            }
+            onNotify(t('extensions.checkedOutToast', { name: versionTarget.name, ref: selectedRef }), 'success');
+            onRefresh();
+        } finally {
+            setBusy('');
+        }
+    };
+
+    return (
+        <div className="h-full flex flex-col px-6 pt-4 pb-6 overflow-hidden">
+            <div className="flex items-center gap-2 mb-3">
+                <div className="relative">
+                    <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-500" />
+                    <input
+                        value={query}
+                        onChange={event => setQuery(event.target.value)}
+                        placeholder={t('extensions.searchInstalled')}
+                        className="ui-field pl-7 w-64"
+                    />
+                </div>
+                <span className="text-xs text-gray-400">
+                    {t('extensions.installedCount', { enabled: enabledCount, total: nodes.length })}
+                </span>
+                <div className="ml-auto flex items-center gap-2">
+                    {comfyRunning && (
+                        <span className="flex items-center gap-1 text-xs text-statusWarning">
+                            <AlertTriangle size={12} /> {t('extensions.restartHint')}
+                        </span>
+                    )}
+                    <button onClick={() => window.electronAPI.openDirectory('ComfyUI/custom_nodes')} className="ui-btn-secondary px-3 py-1.5">
+                        <FolderOpen size={13} /> {t('extensions.openDir')}
+                    </button>
+                    <button onClick={onRefresh} disabled={loading} className="ui-btn-secondary px-3 py-1.5">
+                        <RefreshCw size={13} className={loading ? 'animate-spin' : ''} /> {t('extensions.refresh')}
+                    </button>
+                </div>
+            </div>
+
+            {failure && (
+                <div className="mb-3 flex items-start gap-2 rounded-md border border-statusDangerBorder bg-statusDangerSoft px-3 py-2 text-xs text-statusDanger animate-fade-in">
+                    <AlertTriangle size={13} className="mt-0.5 shrink-0" />
+                    <span className="min-w-0 break-words">{failure}</span>
+                    <button onClick={() => setFailure(null)} className="ml-auto text-gray-400 hover:text-gray-200" aria-label="dismiss">
+                        <X size={13} />
+                    </button>
+                </div>
+            )}
+
+            <div className="flex-1 min-h-0 rounded-lg border border-gray-700 bg-gray-800 overflow-hidden flex flex-col">
+                <div
+                    className="grid items-center gap-3 bg-gray-900/50 px-3 py-2.5 text-xs font-bold text-gray-400 border-b border-gray-700"
+                    style={{ gridTemplateColumns: GRID_COLUMNS }}
+                >
+                    <div className="pl-1">{t('extensions.colEnabled')}</div>
+                    <div>{t('extensions.colName')}</div>
+                    <div>{t('extensions.colRemote')}</div>
+                    <div>{t('extensions.colBranch')}</div>
+                    <div>{t('extensions.colVersion')}</div>
+                    <div>{t('extensions.colDate')}</div>
+                    <div className="text-right pr-1">{t('extensions.colActions')}</div>
+                </div>
+
+                {loading && nodes.length === 0 && (
+                    <div className="flex items-center justify-center gap-2 py-16 text-sm text-gray-400">
+                        <Loader2 size={15} className="animate-spin" /> {t('extensions.loading')}
+                    </div>
+                )}
+
+                {!loading && error && (() => {
+                    const key = `extensions.errors.${error}`;
+                    const text = t(key);
+                    return (
+                        <div className="flex flex-col items-center justify-center gap-3 py-16 text-gray-400">
+                            <AlertTriangle size={20} className="text-statusWarning" />
+                            <p className="text-sm">{t('extensions.listFailed')}</p>
+                            <p className="text-xs text-gray-500 max-w-[520px] text-center break-words">
+                                {text === key ? error : text}
+                            </p>
+                            <button onClick={onRefresh} className="ui-btn-secondary px-4 py-1.5">{t('versions.retry')}</button>
+                        </div>
+                    );
+                })()}
+
+                {!error && !(loading && nodes.length === 0) && filtered.length === 0 && (
+                    <div className="flex items-center justify-center py-16 text-sm text-gray-500">
+                        {nodes.length ? t('extensions.noMatch') : t('extensions.emptyInstalled')}
+                    </div>
+                )}
+
+                <div className="flex-1 overflow-y-auto scrollbar-default">
+                    {filtered.map(node => {
+                        const toggling = busy === `toggle:${node.dirName}`;
+                        const updating = busy === `update:${node.dirName}`;
+                        const removing = busy === `remove:${node.dirName}`;
+                        return (
+                            <div
+                                key={node.dirName}
+                                className={`grid items-center gap-3 px-3 py-2 border-b border-gray-700/60 text-sm transition-colors duration-150 hover:bg-wash ${node.enabled ? '' : 'opacity-60'}`}
+                                style={{ gridTemplateColumns: GRID_COLUMNS }}
+                            >
+                                <div className="pl-1">
+                                    <button
+                                        role="switch"
+                                        aria-checked={node.enabled}
+                                        aria-label={node.name}
+                                        disabled={Boolean(busy)}
+                                        onClick={() => handleToggle(node, !node.enabled)}
+                                        className={`ui-toggle ${toggling ? 'opacity-50' : ''}`}
+                                    />
+                                </div>
+                                <div className="min-w-0">
+                                    <div className="truncate text-gray-100" title={node.message || node.name}>{node.name}</div>
+                                </div>
+                                <div className="min-w-0 text-xs">
+                                    {node.remote ? (
+                                        <a
+                                            href={node.remote}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                            className="flex items-center gap-1 text-brandInk hover:underline"
+                                            title={node.remote}
+                                        >
+                                            <span className="truncate">{node.remote.replace(/^https?:\/\//, '').replace(/^github\.com\//, '')}</span>
+                                            <ExternalLink size={10} className="shrink-0" />
+                                        </a>
+                                    ) : (
+                                        <span className="text-gray-500">{t('extensions.localInstall')}</span>
+                                    )}
+                                </div>
+                                <div className="font-mono text-xs text-gray-400 truncate">{node.branch || '—'}</div>
+                                <div className="font-mono text-xs text-gray-400 truncate" title={node.hash}>
+                                    {node.hash || '—'}
+                                </div>
+                                <div className="font-mono text-xs text-gray-400 truncate">{node.date || '—'}</div>
+                                <div className="flex items-center justify-end gap-1">
+                                    {node.isGit ? (
+                                        <>
+                                            <button
+                                                onClick={() => handleUpdate(node)}
+                                                disabled={Boolean(busy)}
+                                                className="ui-btn-ghost px-2 py-1 text-[11px]"
+                                            >
+                                                {updating ? <Loader2 size={12} className="animate-spin" /> : null}
+                                                {t('extensions.update')}
+                                            </button>
+                                            <button
+                                                onClick={() => openVersions(node)}
+                                                disabled={Boolean(busy)}
+                                                className="ui-btn-ghost px-2 py-1 text-[11px]"
+                                            >
+                                                {t('extensions.switchVersion')}
+                                            </button>
+                                        </>
+                                    ) : (
+                                        <span className="px-2 text-[11px] text-gray-500">{t('extensions.localOnly')}</span>
+                                    )}
+                                    <button
+                                        onClick={() => setUninstallTarget(node)}
+                                        disabled={Boolean(busy)}
+                                        className="ui-btn-ghost px-2 py-1 text-[11px] text-gray-400 hover:text-statusDanger"
+                                        title={t('extensions.uninstall')}
+                                    >
+                                        {removing ? <Loader2 size={12} className="animate-spin" /> : <Trash2 size={12} />}
+                                    </button>
+                                </div>
+                            </div>
+                        );
+                    })}
+                </div>
+            </div>
+
+            {uninstallTarget && (
+                <Dialog
+                    title={t('extensions.uninstallTitle')}
+                    icon={<Trash2 size={16} className="text-statusDanger" />}
+                    onClose={() => setUninstallTarget(null)}
+                    footer={
+                        <>
+                            <button onClick={() => setUninstallTarget(null)} className="ui-btn-secondary px-4 py-1.5">
+                                {t('common.cancel')}
+                            </button>
+                            <button onClick={handleUninstall} className="ui-btn-danger px-4 py-1.5" autoFocus>
+                                {t('extensions.confirmUninstall')}
+                            </button>
+                        </>
+                    }
+                >
+                    <p className="text-gray-300">{t('extensions.uninstallDesc', { name: uninstallTarget.name })}</p>
+                    <p className="text-xs text-gray-500">{t('extensions.uninstallRestore')}</p>
+                </Dialog>
+            )}
+
+            {versionTarget && (
+                <Dialog
+                    title={t('extensions.versionTitle', { name: versionTarget.name })}
+                    icon={<RefreshCw size={16} className="text-brandInk" />}
+                    onClose={() => setVersionTarget(null)}
+                    footer={
+                        <>
+                            <button onClick={() => setVersionTarget(null)} className="ui-btn-secondary px-4 py-1.5">
+                                {t('common.cancel')}
+                            </button>
+                            <button onClick={handleCheckout} disabled={!selectedRef} className="ui-btn-primary px-4 py-1.5">
+                                {t('extensions.confirmSwitch')}
+                            </button>
+                        </>
+                    }
+                >
+                    {tagsLoading ? (
+                        <div className="flex items-center gap-2 text-sm text-gray-400 py-6 justify-center">
+                            <Loader2 size={14} className="animate-spin" /> {t('extensions.loading')}
+                        </div>
+                    ) : tags.length === 0 ? (
+                        <p className="text-sm text-gray-400 py-4 text-center">{t('extensions.noTags')}</p>
+                    ) : (
+                        <div className="max-h-64 overflow-y-auto scrollbar-default rounded-md border border-gray-700 divide-y divide-gray-700/70">
+                            {tags.map(tag => (
+                                <button
+                                    key={tag}
+                                    onClick={() => setSelectedRef(tag)}
+                                    className={`w-full flex items-center gap-2 px-3 py-2 text-left text-xs font-mono transition-colors duration-120 ${selectedRef === tag ? 'bg-brandSoft text-gray-100' : 'text-gray-300 hover:bg-wash'}`}
+                                >
+                                    <span className={`w-3 h-3 rounded-full border ${selectedRef === tag ? 'border-brand bg-brand' : 'border-gray-600'}`} />
+                                    {tag}
+                                </button>
+                            ))}
+                        </div>
+                    )}
+                    <p className="text-xs text-gray-500">{t('extensions.checkoutHint')}</p>
+                </Dialog>
+            )}
+        </div>
+    );
+};
+
+export const ExtensionStore: React.FC<{
+    settings: AppSettings;
+    nodes: CustomNodeInfo[];
+    onRefresh: () => void;
+    onNotify: Notify;
+    comfyRunning?: boolean;
+}> = ({ settings, nodes, onRefresh, onNotify, comfyRunning }) => {
+    const { t } = useTranslation();
+    const [query, setQuery] = useState('');
+    const [items, setItems] = useState<RegistryExtension[]>([]);
+    const [page, setPage] = useState(1);
+    const [total, setTotal] = useState(0);
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const [manualUrl, setManualUrl] = useState('');
+    const [pending, setPending] = useState<{ url: string; name: string } | null>(null);
+    const [installing, setInstalling] = useState(false);
+
+    const installedFolders = useMemo(
+        () => new Set(nodes.map(node => node.dirName.toLowerCase().replace(/\.disabled$/, ''))),
+        [nodes]
+    );
+
+    const load = useCallback(async (search: string, nextPage: number, append: boolean) => {
+        setLoading(true);
+        setError(null);
+        try {
+            const result = await window.electronAPI.searchExtensions(search, nextPage);
+            if (!result.ok) {
+                setError(result.message || result.code || 'failed');
+                if (!append) setItems([]);
+                return;
+            }
+            setItems(prev => (append ? [...prev, ...result.items] : result.items));
+            setTotal(result.total);
+            setPage(nextPage);
+        } catch (event: any) {
+            setError(String(event?.message || event));
+        } finally {
+            setLoading(false);
+        }
+    }, []);
+
+    useEffect(() => {
+        load('', 1, false);
+    }, [load]);
+
+    const submitSearch = (event: React.FormEvent) => {
+        event.preventDefault();
+        load(query, 1, false);
+    };
+
+    const isInstalled = (extension: RegistryExtension) =>
+        installedFolders.has(repoFolderName(extension.repository)) ||
+        installedFolders.has((extension.id || '').toLowerCase());
+
+    const performInstall = async () => {
+        if (!pending) return;
+        setInstalling(true);
+        try {
+            const result = await window.electronAPI.installCustomNode(settings, pending.url);
+            setPending(null);
+            if (!result.ok) {
+                const key = `extensions.errors.${result.code || 'FAILED'}`;
+                const text = t(key);
+                onNotify(text === key ? (result.message || 'failed') : text, 'error');
+                return;
+            }
+            setManualUrl('');
+            onNotify(t('extensions.installedToast', { name: result.name || pending.name }), 'success');
+            onRefresh();
+        } finally {
+            setInstalling(false);
+        }
+    };
+
+    return (
+        <div className="h-full flex flex-col px-6 pt-4 pb-6 overflow-hidden">
+            <form onSubmit={submitSearch} className="flex items-center gap-2 mb-3">
+                <div className="relative">
+                    <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-500" />
+                    <input
+                        value={query}
+                        onChange={event => setQuery(event.target.value)}
+                        placeholder={t('extensions.searchStore')}
+                        className="ui-field pl-7 w-72"
+                    />
+                </div>
+                <button type="submit" disabled={loading} className="ui-btn-secondary px-3 py-1.5">
+                    {loading ? <Loader2 size={13} className="animate-spin" /> : <Search size={13} />} {t('extensions.search')}
+                </button>
+                {total > 0 && (
+                    <span className="text-xs text-gray-400">{t('extensions.resultCount', { total })}</span>
+                )}
+                {comfyRunning && (
+                    <span className="ml-auto flex items-center gap-1 text-xs text-statusWarning">
+                        <AlertTriangle size={12} /> {t('extensions.restartHint')}
+                    </span>
+                )}
+            </form>
+
+            <div className="flex-1 min-h-0 rounded-lg border border-gray-700 bg-gray-800 overflow-hidden flex flex-col">
+                <div
+                    className="grid items-center gap-3 bg-gray-900/50 px-3 py-2.5 text-xs font-bold text-gray-400 border-b border-gray-700"
+                    style={{ gridTemplateColumns: 'minmax(180px, 1fr) minmax(0, 2fr) 96px' }}
+                >
+                    <div>{t('extensions.colName')}</div>
+                    <div>{t('extensions.colSummary')}</div>
+                    <div className="text-right pr-1">{t('extensions.colActions')}</div>
+                </div>
+
+                {error && (() => {
+                    const key = `extensions.errors.${error}`;
+                    const text = t(key);
+                    return (
+                        <div className="flex flex-col items-center justify-center gap-3 py-16 text-gray-400">
+                            <AlertTriangle size={20} className="text-statusWarning" />
+                            <p className="text-sm">{t('extensions.storeFailed')}</p>
+                            <p className="text-xs text-gray-500 max-w-[520px] text-center break-words">
+                                {text === key ? error : text}
+                            </p>
+                            <button onClick={() => load(query, 1, false)} className="ui-btn-secondary px-4 py-1.5">
+                                {t('versions.retry')}
+                            </button>
+                        </div>
+                    );
+                })()}
+
+                {!error && (
+                    <div className="flex-1 overflow-y-auto scrollbar-default">
+                        {items.map(extension => {
+                            const installed = isInstalled(extension);
+                            return (
+                                <div
+                                    key={extension.id || extension.repository}
+                                    className="grid items-center gap-3 px-3 py-2.5 border-b border-gray-700/60 transition-colors duration-150 hover:bg-wash"
+                                    style={{ gridTemplateColumns: 'minmax(180px, 1fr) minmax(0, 2fr) 96px' }}
+                                >
+                                    <div className="min-w-0">
+                                        {extension.repository ? (
+                                            <a
+                                                href={extension.repository}
+                                                target="_blank"
+                                                rel="noreferrer"
+                                                className="flex items-center gap-1 text-sm text-gray-100 hover:text-brandInk hover:underline"
+                                            >
+                                                <span className="truncate">{extension.name}</span>
+                                                <ExternalLink size={10} className="shrink-0 opacity-60" />
+                                            </a>
+                                        ) : (
+                                            <span className="text-sm text-gray-100 truncate">{extension.name}</span>
+                                        )}
+                                        <div className="text-[11px] text-gray-500">
+                                            {extension.version ? `v${extension.version}` : ''}
+                                            {extension.downloads ? ` · ${extension.downloads.toLocaleString()}` : ''}
+                                        </div>
+                                    </div>
+                                    <div className="text-xs text-gray-400 line-clamp-2" title={extension.description}>
+                                        {extension.description || '—'}
+                                    </div>
+                                    <div className="flex justify-end">
+                                        {installed ? (
+                                            <span className="flex items-center gap-1 text-[11px] text-statusSuccess">
+                                                <CheckCircle2 size={12} /> {t('extensions.installed')}
+                                            </span>
+                                        ) : (
+                                            <button
+                                                onClick={() => setPending({ url: extension.repository, name: extension.name })}
+                                                disabled={!extension.repository || installing}
+                                                className="ui-btn-secondary px-3 py-1 text-[11px]"
+                                            >
+                                                {t('extensions.install')}
+                                            </button>
+                                        )}
+                                    </div>
+                                </div>
+                            );
+                        })}
+
+                        {loading && items.length === 0 && (
+                            <div className="flex items-center justify-center gap-2 py-16 text-sm text-gray-400">
+                                <Loader2 size={15} className="animate-spin" /> {t('extensions.loading')}
+                            </div>
+                        )}
+                        {!loading && items.length === 0 && (
+                            <div className="flex items-center justify-center py-16 text-sm text-gray-500">
+                                {t('extensions.storeEmpty')}
+                            </div>
+                        )}
+                        {!loading && items.length > 0 && items.length < total && (
+                            <div className="flex justify-center py-3">
+                                <button onClick={() => load(query, page + 1, true)} className="ui-btn-secondary px-4 py-1.5">
+                                    {t('versions.loadMore')} ({items.length}/{total})
+                                </button>
+                            </div>
+                        )}
+                    </div>
+                )}
+            </div>
+
+            {/* Manual install: the escape hatch for nodes that are not published
+                to the registry (a plain repository URL). */}
+            <div className="mt-3 flex items-center gap-2">
+                <input
+                    value={manualUrl}
+                    onChange={event => setManualUrl(event.target.value)}
+                    placeholder={t('extensions.installUrlHint')}
+                    className="ui-field flex-1 font-mono text-xs"
+                    onKeyDown={event => {
+                        if (event.key === 'Enter' && manualUrl.trim()) {
+                            setPending({ url: manualUrl.trim(), name: repoFolderName(manualUrl) });
+                        }
+                    }}
+                />
+                <button
+                    onClick={() => manualUrl.trim() && setPending({ url: manualUrl.trim(), name: repoFolderName(manualUrl) })}
+                    disabled={!manualUrl.trim() || installing}
+                    className="ui-btn-primary px-4 py-1.5"
+                >
+                    <Upload size={13} /> {t('extensions.install')}
+                </button>
+            </div>
+
+            {pending && (
+                <Dialog
+                    title={t('extensions.installTitle')}
+                    icon={<Upload size={16} className="text-brandInk" />}
+                    onClose={() => !installing && setPending(null)}
+                    footer={
+                        <>
+                            <button onClick={() => setPending(null)} disabled={installing} className="ui-btn-secondary px-4 py-1.5">
+                                {t('common.cancel')}
+                            </button>
+                            <button onClick={performInstall} disabled={installing} className="ui-btn-primary px-4 py-1.5" autoFocus>
+                                {installing ? <Loader2 size={13} className="animate-spin" /> : null}
+                                {installing ? t('extensions.installing') : t('extensions.confirmInstall')}
+                            </button>
+                        </>
+                    }
+                >
+                    <p className="text-gray-300">{t('extensions.installDesc', { name: pending.name })}</p>
+                    <p className="text-xs font-mono text-gray-400 break-all">{pending.url}</p>
+                    <p className="text-xs text-gray-500">{t('extensions.installRuntime')}</p>
+                </Dialog>
+            )}
+        </div>
+    );
+};

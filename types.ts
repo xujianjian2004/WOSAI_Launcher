@@ -45,6 +45,68 @@ export interface AppSettings {
   psPluginPath?: string; // Legacy value retained for compatibility; not used by PS Bridge.
 }
 
+// A custom node installed in ComfyUI/custom_nodes
+export interface CustomNodeInfo {
+  name: string;
+  dirName: string;
+  enabled: boolean;
+  isGit: boolean;
+  remote: string;
+  branch: string;
+  hash: string;
+  date: string;
+  message: string;
+  hasRequirements: boolean;
+}
+
+export interface CustomNodeListResult {
+  ok: boolean;
+  code?: string;
+  message?: string;
+  dir: string;
+  items: CustomNodeInfo[];
+}
+
+export interface ExtensionAction {
+  ok: boolean;
+  code?: string;
+  message?: string;
+  name?: string;
+  dirName?: string;
+  hash?: string;
+  changed?: boolean;
+  dependenciesInstalled?: boolean;
+  trashPath?: string;
+}
+
+export interface RegistryExtension {
+  id: string;
+  name: string;
+  description: string;
+  repository: string;
+  version: string;
+  downloads: number;
+  stars: number;
+}
+
+export interface RegistryResult {
+  ok: boolean;
+  code?: string;
+  message?: string;
+  total: number;
+  totalPages: number;
+  page: number;
+  items: RegistryExtension[];
+}
+
+export interface CustomNodeRefs {
+  ok: boolean;
+  code?: string;
+  message?: string;
+  tags: string[];
+  current: string;
+}
+
 export type TabView = 'dashboard' | 'console' | 'versions' | 'settings' | 'about';
 
 export interface EnvironmentInfo {
@@ -114,6 +176,16 @@ declare global {
       updatePSBridge: () => Promise<PSBridgeResult>;
       openPSBridgeDirectory: () => Promise<{ success: boolean; message?: string }>;
       onPSBridgeProgress: (callback: (progress: PSBridgeProgress) => void) => () => void;
+
+      // Custom node (extension) management
+      listCustomNodes: (settings: AppSettings) => Promise<CustomNodeListResult>;
+      setCustomNodeEnabled: (settings: AppSettings, dirName: string, enabled: boolean) => Promise<ExtensionAction>;
+      uninstallCustomNode: (settings: AppSettings, dirName: string) => Promise<ExtensionAction>;
+      installCustomNode: (settings: AppSettings, url: string) => Promise<ExtensionAction>;
+      updateCustomNode: (settings: AppSettings, dirName: string) => Promise<ExtensionAction>;
+      getCustomNodeRefs: (settings: AppSettings, dirName: string) => Promise<CustomNodeRefs>;
+      checkoutCustomNode: (settings: AppSettings, dirName: string, ref: string) => Promise<ExtensionAction>;
+      searchExtensions: (query: string, page: number) => Promise<RegistryResult>;
 
       // Window controls
       minimizeWindow: () => Promise<void>;

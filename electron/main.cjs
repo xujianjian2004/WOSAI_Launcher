@@ -1286,6 +1286,139 @@ ipcMain.handle('open-ps-bridge-directory', async () => {
   }
 });
 
+// ============================================
+// Custom node (extension) management
+// ============================================
+const customNodes = require('./custom-nodes-service.cjs');
+
+function customNodeContext(settings) {
+  const fs = require('fs');
+  const effective = { ...getSettings(), ...(settings || {}) };
+  const comfyRoot = getComfyDir(effective);
+  return {
+    comfyRoot,
+    settings: effective,
+    gitExe: environment.resolveGit(comfyRoot, effective, fs, process.env).executable,
+    pythonExe: environment.resolvePython(comfyRoot, effective, fs).executable
+  };
+}
+
+// Only one clone / pull may run at a time: concurrent git operations on the
+// same custom_nodes folder fight over the index and produce confusing errors.
+let extensionBusy = false;
+
+async function runExtensionTask(task) {
+  if (extensionBusy) {
+    return { ok: false, code: 'BUSY', message: 'Another extension task is still running' };
+  }
+  extensionBusy = true;
+  try {
+    return await task();
+  } catch (error) {
+    console.error('[Extensions]', error);
+    sendLog(`[Extensions] ${error.message}`, 'error');
+    return { ok: false, code: error.code || 'FAILED', message: error.message };
+  } finally {
+    extensionBusy = false;
+  }
+}
+
+ipcMain.handle('custom-nodes-list', async (event, settings) => {
+  try {
+    const ctx = customNodeContext(settings);
+    return await customNodes.list({ comfyRoot: ctx.comfyRoot, gitExe: ctx.gitExe });
+  } catch (error) {
+    console.error('[Extensions] list failed:', error);
+    return { ok: false, code: error.code || 'FAILED', message: error.message, items: [] };
+  }
+});
+
+ipcMain.handle('custom-node-set-enabled', async (event, settings, dirName, enabled) => {
+  try {
+    const ctx = customNodeContext(settings);
+    const result = customNodes.setEnabled({ comfyRoot: ctx.comfyRoot, dirName, enabled });
+    sendLog(`[Extensions] ${enabled ? 'Enabled' : 'Disabled'}: ${dirName}`, 'system');
+    return result;
+  } catch (error) {
+    sendLog(`[Extensions] ${error.message}`, 'error');
+    return { ok: false, code: error.code || 'FAILED', message: error.message };
+  }
+});
+
+ipcMain.handle('custom-node-uninstall', async (event, settings, dirName) => {
+  try {
+    const ctx = customNodeContext(settings);
+    const result = customNodes.uninstall({ comfyRoot: ctx.comfyRoot, dirName });
+    sendLog(`[Extensions] Moved to trash: ${dirName} -> ${result.trashPath}`, 'system');
+    return result;
+  } catch (error) {
+    sendLog(`[Extensions] ${error.message}`, 'error');
+    return { ok: false, code: error.code || 'FAILED', message: error.message };
+  }
+});
+
+ipcMain.handle('custom-node-install', (event, settings, url) => runExtensionTask(async () => {
+  const ctx = customNodeContext(settings);
+  sendLog(`[Extensions] Installing ${url}`, 'system');
+  const result = await customNodes.install({
+    comfyRoot: ctx.comfyRoot,
+    gitExe: ctx.gitExe,
+    pythonExe: ctx.pythonExe,
+    settings: ctx.settings,
+    url,
+    onLog: line => sendLog(`[Extensions] ${line}`, 'info')
+  });
+  sendLog(`[Extensions] Installed ${result.name}${result.dependenciesInstalled ? ' (dependencies installed)' : ''}`, 'system');
+  return result;
+}));
+
+ipcMain.handle('custom-node-update', (event, settings, dirName) => runExtensionTask(async () => {
+  const ctx = customNodeContext(settings);
+  sendLog(`[Extensions] Updating ${dirName}`, 'system');
+  const result = await customNodes.update({
+    comfyRoot: ctx.comfyRoot,
+    gitExe: ctx.gitExe,
+    pythonExe: ctx.pythonExe,
+    settings: ctx.settings,
+    dirName,
+    onLog: line => sendLog(`[Extensions] ${line}`, 'info')
+  });
+  sendLog(`[Extensions] ${dirName} ${result.changed ? `updated to ${result.hash}` : 'is already up to date'}`, 'system');
+  return result;
+}));
+
+ipcMain.handle('custom-node-refs', async (event, settings, dirName) => {
+  try {
+    const ctx = customNodeContext(settings);
+    return await customNodes.refs({ comfyRoot: ctx.comfyRoot, gitExe: ctx.gitExe, dirName });
+  } catch (error) {
+    return { ok: false, code: error.code || 'FAILED', message: error.message, tags: [] };
+  }
+});
+
+ipcMain.handle('custom-node-checkout', (event, settings, dirName, targetRef) => runExtensionTask(async () => {
+  const ctx = customNodeContext(settings);
+  sendLog(`[Extensions] Checking out ${targetRef} in ${dirName}`, 'system');
+  const result = await customNodes.checkout({
+    comfyRoot: ctx.comfyRoot,
+    gitExe: ctx.gitExe,
+    pythonExe: ctx.pythonExe,
+    settings: ctx.settings,
+    dirName,
+    ref: targetRef,
+    onLog: line => sendLog(`[Extensions] ${line}`, 'info')
+  });
+  return result;
+}));
+
+ipcMain.handle('custom-nodes-registry', async (event, query, page) => {
+  try {
+    return await customNodes.searchRegistry({ query, page });
+  } catch (error) {
+    return { ok: false, code: error.code || 'FAILED', message: error.message, items: [] };
+  }
+});
+
 // Handle app quit
 app.on('before-quit', event => {
   if (psBridgeService.isBusy()) { event.preventDefault(); return; }

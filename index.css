@@ -514,6 +514,60 @@ html.light {
     color: #ffffff;
   }
 
+  /* Top level tabs (kernel / extensions / store). The thumb is measured from
+     the active button so labels keep their natural width. */
+  .ui-tabs {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 10px;
+    border: 1px solid var(--border-subtle);
+    background: var(--surface-inset);
+  }
+
+  .ui-tab-thumb {
+    position: absolute;
+    top: 3px;
+    bottom: 3px;
+    left: 0;
+    width: var(--tab-width, 0px);
+    border-radius: 8px;
+    background: var(--brand);
+    transform: translateX(var(--tab-left, 0px));
+    transition: transform 220ms var(--ease-selection), width 220ms var(--ease-selection), opacity 140ms linear;
+  }
+
+  .ui-tab {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-muted);
+    white-space: nowrap;
+    transition: color 140ms var(--ease-standard);
+  }
+
+  .ui-tab:hover {
+    color: var(--text-secondary);
+  }
+
+  .ui-tab.is-active {
+    color: #ffffff;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ui-tab-thumb {
+      transition: none;
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .ui-segment-thumb {
       transition: none;

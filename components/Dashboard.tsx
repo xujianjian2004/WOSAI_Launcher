@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Play, Square, Cpu, Zap, Folder, FolderInput, FolderOutput, FileJson, X } from 'lucide-react';
+import { Play, Square, Cpu, Zap, Folder, FolderInput, FolderOutput, FileJson, Boxes, HardDrive, ChevronRight, X } from 'lucide-react';
 import buildInfo from '../build-info.json';
 import { AppStatus, RunMode } from '../types';
 import { useTranslation } from '../i18n';
@@ -20,12 +20,14 @@ interface DashboardProps {
     onStop: () => void;
 }
 
-// 目录快捷方式配置（label 为翻译 key）
+// 目录快捷方式配置（label 为翻译 key，path 相对于 ComfyUI 安装根目录）
 const DIRECTORY_SHORTCUTS = [
     { labelKey: 'dashboard.rootDir', path: '', icon: Folder },
+    { labelKey: 'dashboard.customNodes', path: 'ComfyUI\\custom_nodes', icon: Boxes },
     { labelKey: 'dashboard.inputDir', path: 'ComfyUI\\input', icon: FolderInput },
     { labelKey: 'dashboard.outputDir', path: 'ComfyUI\\output', icon: FolderOutput },
-    { labelKey: 'dashboard.workflowDir', path: 'ComfyUI\\user\\default\\workflows', icon: FileJson }
+    { labelKey: 'dashboard.workflowDir', path: 'ComfyUI\\user\\default\\workflows', icon: FileJson },
+    { labelKey: 'dashboard.modelsDir', path: 'ComfyUI\\models', icon: HardDrive }
 ];
 
 export const Dashboard: React.FC<DashboardProps> = ({
@@ -54,7 +56,6 @@ export const Dashboard: React.FC<DashboardProps> = ({
             setConfig(updatedConfig);
         });
     }, []);
-
 
     // Load saved mode from localStorage
     useEffect(() => {
@@ -90,149 +91,159 @@ export const Dashboard: React.FC<DashboardProps> = ({
             : config.announcement.title;
 
     return (
-        <div className="h-full flex flex-col bg-gray-900 relative overflow-hidden">
+        <div className="h-full flex flex-col bg-gray-900 overflow-hidden">
 
-            {/* Enlarged Banner Image */}
-            <div className="flex-1 relative overflow-hidden">
-                <div
-                    className="absolute inset-0 bg-contain bg-center bg-no-repeat transition-opacity duration-300"
-                    style={{ backgroundImage: `url(${config.banner})` }}
-                >
-                    <div className="absolute inset-0 bg-gradient-to-b from-black/20 via-transparent to-gray-900"></div>
+            {/* Banner — compact, with the product title on the left */}
+            <div className="relative h-[168px] shrink-0 overflow-hidden">
+                <img
+                    src={config.banner}
+                    alt=""
+                    className="absolute inset-0 h-full w-full object-cover object-center"
+                    onError={(event) => { (event.currentTarget as HTMLImageElement).style.opacity = '0'; }}
+                />
+                <div className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/35 to-transparent" />
+                <div className="absolute left-8 top-1/2 -translate-y-1/2">
+                    <div className="text-xs font-medium text-white/70">ComfyUI</div>
+                    <h1 className="mt-1 text-2xl font-bold text-white tracking-wide">{t('dashboard.heroTitle')}</h1>
+                    <p className="mt-1 text-sm text-white/75">{t('dashboard.heroDesc')}</p>
                 </div>
             </div>
 
-            {/* Bottom Section */}
-            <div className="shrink-0 bg-gray-800 border-t border-gray-700">
+            {/* Body: folders on the left, announcement on the right */}
+            <div className="flex-1 flex gap-6 px-8 py-6 overflow-hidden min-h-0">
 
-                {/* Announcement Row - dismissible, single line */}
-                {announcementVisible && (
-                <div className="px-6 py-2 border-b border-gray-700/60 bg-gray-800/40">
-                    <div className="flex items-center justify-between gap-3">
-                        <div className="flex items-center gap-3 min-w-0">
-                            <span className="text-xs font-medium text-gray-400 shrink-0">{t('dashboard.announcement')}</span>
-                            <span className="text-xs text-gray-300 truncate" title={announcementTitle}>{announcementTitle}</span>
-                        </div>
-                        <div className="flex items-center gap-3 shrink-0">
-                            <span className="text-xs text-gray-400">{config.announcement.time}</span>
-                            <button
-                                onClick={() => {
-                                    setAnnouncementVisible(false);
-                                    localStorage.setItem('comfyui_announcement_dismissed', '1');
-                                }}
-                                className="text-gray-400 hover:text-gray-300 transition-colors"
-                                title={t('dashboard.dismiss')}
-                                aria-label={t('dashboard.dismiss')}
-                            >
-                                <X size={13} />
-                            </button>
-                        </div>
+                {/* Folders */}
+                <section className="flex-1 min-w-0 flex flex-col">
+                    <h2 className="ui-section-title mb-3">{t('dashboard.folders')}</h2>
+                    <div className="grid grid-cols-2 xl:grid-cols-3 gap-3 content-start">
+                        {DIRECTORY_SHORTCUTS.map((dir) => {
+                            const Icon = dir.icon;
+                            return (
+                                <button
+                                    key={dir.labelKey}
+                                    onClick={() => handleOpenDirectory(dir.path)}
+                                    className="group flex items-center gap-3 rounded-lg border border-gray-700 bg-gray-800 px-4 py-3 text-left transition-[background-color,border-color] duration-150 hover:bg-wash hover:border-brand"
+                                    title={dir.path || 'ComfyUI'}
+                                >
+                                    <Icon size={18} className="shrink-0 text-gray-400 transition-colors duration-150 group-hover:text-brand" />
+                                    <span className="min-w-0 flex-1">
+                                        <span className="block text-sm text-gray-200 transition-colors duration-150 group-hover:text-gray-100">
+                                            {t(dir.labelKey)}
+                                        </span>
+                                        <span className="block truncate text-xs text-gray-500">
+                                            {dir.path.split('\\').pop() || 'ComfyUI'}
+                                        </span>
+                                    </span>
+                                    <ChevronRight size={14} className="shrink-0 text-gray-600 transition-colors duration-150 group-hover:text-brand" />
+                                </button>
+                            );
+                        })}
+                    </div>
+                </section>
+
+                {/* Announcement */}
+                <aside className="w-[300px] shrink-0 flex flex-col">
+                    <h2 className="ui-section-title mb-3">{t('dashboard.announcementTitle')}</h2>
+                    <div className="flex-1 min-h-0 overflow-y-auto scrollbar-default rounded-lg border border-gray-700 bg-gray-800 p-4">
+                        {announcementVisible ? (
+                            <div className="space-y-3">
+                                <div className="flex items-start justify-between gap-3">
+                                    <p className="text-sm leading-6 text-gray-300">{announcementTitle}</p>
+                                    <button
+                                        onClick={() => {
+                                            setAnnouncementVisible(false);
+                                            localStorage.setItem('comfyui_announcement_dismissed', '1');
+                                        }}
+                                        className="shrink-0 text-gray-500 hover:text-gray-300 transition-colors"
+                                        title={t('dashboard.dismiss')}
+                                        aria-label={t('dashboard.dismiss')}
+                                    >
+                                        <X size={13} />
+                                    </button>
+                                </div>
+                                <p className="text-xs text-gray-500">{config.announcement.time}</p>
+                            </div>
+                        ) : (
+                            <p className="text-sm text-gray-500">{t('dashboard.noAnnouncement')}</p>
+                        )}
+                    </div>
+                </aside>
+            </div>
+
+            {/* Bottom bar: version info on the left, run controls on the right */}
+            <div className="shrink-0 border-t border-gray-700 bg-gray-800 px-8 py-4 flex items-center gap-8 flex-wrap">
+                <div className="flex-1 min-w-[280px] flex flex-col gap-1.5 text-xs text-gray-400">
+                    <div className="flex items-center gap-2">
+                        <span className="w-24 shrink-0">{t('dashboard.launcherVersion')}</span>
+                        <span className="text-gray-200 font-mono">V{launcherVersion.version}</span>
+                        <span className="text-gray-500">{launcherVersion.buildDate}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                        <span className="w-24 shrink-0">{t('dashboard.comfyVersion')}</span>
+                        {comfyVersionFailed ? (
+                            <span className="text-statusWarning">{t('dashboard.versionUnknown')}</span>
+                        ) : (
+                            <>
+                                <span className="text-gray-200 font-mono">{comfyVersion.hash}</span>
+                                {comfyVersion.date && <span className="text-gray-500">{comfyVersion.date}</span>}
+                            </>
+                        )}
                     </div>
                 </div>
-                )}
 
-                {/* Bottom bar: shortcuts + version info on the left, run controls on the right */}
-                <div className="px-6 py-4 flex items-center gap-8 flex-wrap">
-
-                    {/* Left: shortcuts + version info */}
-                    <div className="flex-1 min-w-[320px] flex flex-col gap-3">
-                        <div className="flex items-center gap-2 flex-wrap">
-                            {DIRECTORY_SHORTCUTS.map((dir) => {
-                                const Icon = dir.icon;
-                                return (
-                                    <button
-                                        key={dir.labelKey}
-                                        onClick={() => handleOpenDirectory(dir.path)}
-                                        className="flex items-center gap-2 px-3 py-1.5 bg-gray-800 hover:bg-wash border border-gray-700 hover:border-brand rounded-md text-sm text-gray-300 hover:text-gray-100 transition-[background-color,border-color,color] duration-150 group"
-                                        title={dir.path || 'ComfyUI'}
-                                    >
-                                        <Icon size={15} className="text-gray-400 transition-colors duration-150 group-hover:text-brand" />
-                                        {t(dir.labelKey)}
-                                    </button>
-                                );
-                            })}
-                        </div>
-                        <div className="flex items-center gap-4 flex-wrap text-xs text-gray-400">
-                            <span className="flex items-center gap-1.5">
-                                {t('dashboard.launcherVersion')}
-                                <span className="text-gray-200 font-mono">V{launcherVersion.version}</span>
-                                <span className="text-gray-400">{launcherVersion.buildDate}</span>
-                            </span>
-                            <span className="flex items-center gap-1.5">
-                                {t('dashboard.comfyVersion')}
-                                {comfyVersionFailed ? (
-                                    <span className="text-statusWarning">{t('dashboard.versionUnknown')}</span>
-                                ) : (
-                                    <>
-                                        <span className="text-gray-200 font-mono">{comfyVersion.hash || '…'}</span>
-                                        {comfyVersion.date && <span className="text-gray-400">{comfyVersion.date}</span>}
-                                    </>
-                                )}
-                            </span>
-                        </div>
-                    </div>
-
-                    {/* Right: Controls */}
-                    <div className="flex items-center gap-6">
-
-                        {/* Run Mode Switch — segmented control with a sliding thumb.
-                            Fixed slot width so the control can never be squeezed
-                            by the surrounding flex row. */}
-                        <div
-                            className="ui-segment shrink-0"
-                            role="group"
-                            aria-label={t('dashboard.runMode')}
-                            style={{ '--seg-index': mode === RunMode.GPU ? 1 : 0 } as React.CSSProperties}
+                <div className="flex items-center gap-6">
+                    {/* Run Mode Switch — segmented control with a sliding thumb.
+                        Fixed slot width so the control can never be squeezed
+                        by the surrounding flex row. */}
+                    <div
+                        className="ui-segment shrink-0"
+                        role="group"
+                        aria-label={t('dashboard.runMode')}
+                        style={{ '--seg-index': mode === RunMode.GPU ? 1 : 0 } as React.CSSProperties}
+                    >
+                        <span aria-hidden="true" className="ui-segment-thumb" />
+                        <button
+                            onClick={() => !isRunning && handleModeToggle(RunMode.CPU)}
+                            aria-pressed={mode === RunMode.CPU}
+                            title={isRunning ? t('dashboard.modeLocked') : t('dashboard.runMode')}
+                            className={`ui-segment-option ${mode === RunMode.CPU ? 'is-selected' : ''} ${isRunning ? 'opacity-60 cursor-not-allowed' : ''}`}
                         >
-                            <span aria-hidden="true" className="ui-segment-thumb" />
-                            <button
-                                onClick={() => !isRunning && handleModeToggle(RunMode.CPU)}
-                                aria-pressed={mode === RunMode.CPU}
-                                title={isRunning ? t('dashboard.modeLocked') : t('dashboard.runMode')}
-                                className={`ui-segment-option ${mode === RunMode.CPU ? 'is-selected' : ''} ${isRunning ? 'opacity-60 cursor-not-allowed' : ''}`}
-                            >
-                                <Cpu size={16} /> CPU
-                            </button>
-                            <button
-                                onClick={() => !isRunning && handleModeToggle(RunMode.GPU)}
-                                aria-pressed={mode === RunMode.GPU}
-                                title={isRunning ? t('dashboard.modeLocked') : t('dashboard.runMode')}
-                                className={`ui-segment-option ${mode === RunMode.GPU ? 'is-selected' : ''} ${isRunning ? 'opacity-60 cursor-not-allowed' : ''}`}
-                            >
-                                <Zap size={16} /> GPU
-                            </button>
-                        </div>
+                            <Cpu size={15} /> CPU
+                        </button>
+                        <button
+                            onClick={() => !isRunning && handleModeToggle(RunMode.GPU)}
+                            aria-pressed={mode === RunMode.GPU}
+                            title={isRunning ? t('dashboard.modeLocked') : t('dashboard.runMode')}
+                            className={`ui-segment-option ${mode === RunMode.GPU ? 'is-selected' : ''} ${isRunning ? 'opacity-60 cursor-not-allowed' : ''}`}
+                        >
+                            <Zap size={15} /> GPU
+                        </button>
+                    </div>
 
-                        {/* Separator */}
-                        <div className="h-10 w-px bg-gray-700"></div>
+                    <div className="h-8 w-px bg-gray-700" />
 
-                        {/* Status & Action */}
-                        <div className="flex items-center gap-4">
-                            <div className="text-right">
-                                <div className="text-xs text-gray-400 uppercase tracking-wider font-semibold">{t('dashboard.status')}</div>
-                                <div className={`font-bold transition-colors duration-150 ${status === AppStatus.RUNNING ? 'text-green-400' :
-                                    status === AppStatus.STARTING ? 'text-yellow-400' : status === AppStatus.STOPPING ? 'text-yellow-400' : 'text-gray-400'
-                                    }`}>
-                                    {status === AppStatus.RUNNING ? t('dashboard.running') :
-                                        status === AppStatus.STARTING ? t('dashboard.starting') :
-                                        status === AppStatus.STOPPING ? t('dashboard.stopping') : t('dashboard.stopped')}
-                                </div>
-                            </div>
-
-                            <button
-                                onClick={isRunning ? onStop : onStart}
-                                title={isRunning ? t('dashboard.stop') : t('dashboard.start')}
-                                aria-label={isRunning ? t('dashboard.stop') : t('dashboard.start')}
-                                className={`w-16 h-16 rounded-full flex items-center justify-center shadow-lg transition-[background-color,transform] duration-150 hover:scale-105 active:scale-95 ${isRunning
-                                    ? 'bg-red-500 hover:bg-red-600 text-white shadow-red-500/30'
-                                    : 'bg-green-500 hover:bg-green-600 text-white shadow-green-500/30'
-                                    }`}
-                            >
-                                {isRunning ? <Square fill="currentColor" size={24} /> : <Play fill="currentColor" size={24} className="ml-1" />}
-                            </button>
+                    <div className="text-right">
+                        <div className="text-xs text-gray-400 uppercase tracking-wider font-semibold">{t('dashboard.status')}</div>
+                        <div className={`font-bold transition-colors duration-150 ${status === AppStatus.RUNNING ? 'text-green-400' :
+                            status === AppStatus.STARTING ? 'text-yellow-400' : status === AppStatus.STOPPING ? 'text-yellow-400' : 'text-gray-500'
+                            }`}>
+                            {status === AppStatus.RUNNING ? t('dashboard.running') :
+                                status === AppStatus.STARTING ? t('dashboard.starting') :
+                                status === AppStatus.STOPPING ? t('dashboard.stopping') : t('dashboard.stopped')}
                         </div>
                     </div>
 
+                    <button
+                        onClick={isRunning ? onStop : onStart}
+                        title={isRunning ? t('dashboard.stop') : t('dashboard.start')}
+                        aria-label={isRunning ? t('dashboard.stop') : t('dashboard.start')}
+                        className={`w-14 h-14 rounded-full flex items-center justify-center shadow-lg transition-[background-color,transform] duration-150 hover:scale-105 active:scale-95 ${isRunning
+                            ? 'bg-red-500 hover:bg-red-600 text-white shadow-red-500/30'
+                            : 'bg-green-500 hover:bg-green-600 text-white shadow-green-500/30'
+                            }`}
+                    >
+                        {isRunning ? <Square fill="currentColor" size={20} /> : <Play fill="currentColor" size={22} className="ml-0.5" />}
+                    </button>
                 </div>
             </div>
         </div>
