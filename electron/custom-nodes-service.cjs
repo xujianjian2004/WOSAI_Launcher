@@ -68,9 +68,23 @@ function run(exe, args, { cwd, timeoutMs = 120000, onLog = () => {} } = {}) {
     });
     let output = '';
     let timedOut = false;
+    let settled = false;
+    // A git wrapper can leave a grandchild (git-remote-https) holding the
+    // pipes after the parent exits, in which case 'close' never fires. Always
+    // settle the promise, even if that means abandoning the process.
+    const finish = (error, value) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      if (error) reject(error);
+      else resolve(value);
+    };
     const timer = setTimeout(() => {
       timedOut = true;
       child.kill();
+      const error = new Error((output || '').trim() || 'PROCESS_TIMEOUT');
+      error.code = 'PROCESS_TIMEOUT';
+      finish(error);
     }, timeoutMs);
     for (const stream of [child.stdout, child.stderr]) {
       const decoder = createLineDecoder();
@@ -81,20 +95,16 @@ function run(exe, args, { cwd, timeoutMs = 120000, onLog = () => {} } = {}) {
       stream.on('data', data => decoder.push(data).forEach(append));
       stream.on('end', () => decoder.flush().forEach(append));
     }
-    child.on('error', error => {
-      clearTimeout(timer);
-      reject(error);
-    });
+    child.on('error', error => finish(error));
     child.on('close', code => {
-      clearTimeout(timer);
       if (code === 0 && !timedOut) {
-        resolve(output);
+        finish(null, output);
         return;
       }
       const reason = timedOut ? 'PROCESS_TIMEOUT' : `PROCESS_FAILED_${code}`;
       const error = new Error((output || '').trim() || reason);
       error.code = reason;
-      reject(error);
+      finish(error);
     });
   });
 }
@@ -317,7 +327,30 @@ async function update({ comfyRoot, gitExe, pythonExe, settings, dirName, onLog =
   }
 
   const before = await readGitInfo(target, gitExe);
-  await run(gitExe, ['-C', target, 'pull', '--ff-only'], { timeoutMs: 600000, onLog });
+  const branch = before && before.branch && before.branch !== 'HEAD' ? before.branch : '';
+
+  // Fast-forward from the configured mirror when one is enabled; when it is
+  // not, still fall back to it if the direct connection fails (GitHub is not
+  // reachable from every network).
+  const mirrored = withMirror(readRemoteUrl(target), settings);
+  const pullFrom = async url => {
+    if (url && branch) {
+      await run(gitExe, ['-C', target, 'fetch', '--no-tags', url, branch], { timeoutMs: 600000, onLog });
+      await run(gitExe, ['-C', target, 'merge', '--ff-only', 'FETCH_HEAD'], { timeoutMs: 300000, onLog });
+      return;
+    }
+    await run(gitExe, ['-C', target, 'pull', '--ff-only'], { timeoutMs: 600000, onLog });
+  };
+
+  try {
+    await pullFrom(mirrored);
+  } catch (error) {
+    const fallback = mirrored ? '' : withMirror(readRemoteUrl(target), { useGithubMirror: true, githubMirrorUrl: settings && settings.githubMirrorUrl });
+    if (!fallback || !branch) throw error;
+    onLog(`[Extensions] Direct pull failed (${error.message.split('\n')[0]}), retrying via mirror`);
+    await pullFrom(fallback);
+  }
+
   const after = await readGitInfo(target, gitExe);
   const changed = Boolean(before && after && before.hash !== after.hash);
   const deps = changed ? await installDependencies({ dir: target, pythonExe, settings, onLog }) : { installed: false };
@@ -328,6 +361,64 @@ async function update({ comfyRoot, gitExe, pythonExe, settings, dirName, onLog =
     hash: after ? after.hash : '',
     dependenciesInstalled: deps.installed
   };
+}
+
+/**
+ * Compare each node's local commit with the branch head advertised by its
+ * remote. `ls-remote` only reads refs, so this stays cheap enough to run for
+ * the whole list (a few hundred milliseconds per repository, six at a time).
+ */
+const updateCache = new Map();
+const UPDATE_TTL = 10 * 60 * 1000;
+
+async function remoteHead(gitExe, dir, branch, settings) {
+  const ref = branch && branch !== 'HEAD' ? `refs/heads/${branch}` : 'HEAD';
+  // GitHub is unreliable on some networks; the launcher already has a mirror
+  // setting, so honour it here too instead of talking to origin directly.
+  const mirrored = withMirror(readRemoteUrl(dir), settings);
+  const target = mirrored || 'origin';
+  const output = await run(gitExe, ['-C', dir, 'ls-remote', target, ref], { timeoutMs: 12000 });
+  const line = (output || '').split(/\r?\n/).find(Boolean);
+  if (!line) return '';
+  return line.split(/\s+/)[0] || '';
+}
+
+async function checkUpdates({ comfyRoot, gitExe, items = [], settings }) {
+  if (!gitExe) return { ok: false, code: 'MISSING_GIT', updates: {} };
+  const root = nodesDir(comfyRoot);
+  const targets = (Array.isArray(items) ? items : []).filter(item => item && item.isGit && item.dirName);
+
+  const updates = {};
+  await mapLimit(targets, 6, async item => {
+    const key = `${item.dirName}|${item.hash || ''}`;
+    const cached = updateCache.get(key);
+    if (cached && Date.now() - cached.at < UPDATE_TTL) {
+      updates[item.dirName] = cached.value;
+      return;
+    }
+    let value = { status: 'unknown', remoteHash: '' };
+    try {
+      const dir = resolveNode(root, item.dirName);
+      const head = await remoteHead(gitExe, dir, item.branch, settings);
+      if (head) {
+        value = head.startsWith(item.hash || '')
+          ? { status: 'current', remoteHash: head }
+          : { status: 'behind', remoteHash: head };
+      }
+    } catch (_error) {
+      // Offline or a broken remote: keep the neutral state instead of claiming
+      // the node is up to date.
+      value = { status: 'unknown', remoteHash: '' };
+    }
+    updateCache.set(key, { at: Date.now(), value });
+    updates[item.dirName] = value;
+  });
+
+  return { ok: true, updates };
+}
+
+function forgetUpdates() {
+  updateCache.clear();
 }
 
 async function refs({ comfyRoot, gitExe, dirName }) {
@@ -389,6 +480,8 @@ module.exports = {
   uninstall,
   install,
   update,
+  checkUpdates,
+  forgetUpdates,
   refs,
   checkout,
   searchRegistry,

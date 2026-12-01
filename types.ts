@@ -224,6 +224,8 @@ declare global {
       uninstallCustomNode: (settings: AppSettings, dirName: string) => Promise<ExtensionAction>;
       installCustomNode: (settings: AppSettings, url: string) => Promise<ExtensionAction>;
       updateCustomNode: (settings: AppSettings, dirName: string) => Promise<ExtensionAction>;
+      updateAllCustomNodes: (settings: AppSettings, dirNames: string[]) => Promise<{ ok: boolean; code?: string; message?: string; updated?: string[]; failed?: { dirName: string; code: string; message: string }[] }>;
+      checkCustomNodeUpdates: (settings: AppSettings, items: { dirName: string; hash: string; branch: string; isGit: boolean }[]) => Promise<{ ok: boolean; code?: string; message?: string; updates: Record<string, { status: 'behind' | 'current' | 'unknown'; remoteHash: string }> }>;
       getCustomNodeRefs: (settings: AppSettings, dirName: string) => Promise<CustomNodeRefs>;
       checkoutCustomNode: (settings: AppSettings, dirName: string, ref: string) => Promise<ExtensionAction>;
       searchExtensions: (query: string, page: number) => Promise<RegistryResult>;

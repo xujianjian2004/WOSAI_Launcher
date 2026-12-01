@@ -347,7 +347,19 @@
       "EACCES": "没有访问权限，请以管理员身份运行或检查目录权限。",
       "ENOENT": "目录或文件不存在。"
     },
-    "listFailed": "读取已安装插件失败。"
+    "listFailed": "读取已安装插件失败。",
+    "latest": "最新",
+    "updateAll": "一键更新",
+    "updateAllTip": "更新 {{count}} 个有更新的插件",
+    "noUpdates": "所有插件均为最新",
+    "hasUpdate": "官方仓库有新提交",
+    "checking": "正在检查更新…",
+    "bulkTitle": "一键更新",
+    "bulkDesc": "将依次更新 {{count}} 个有更新的插件。",
+    "bulkSkip": "有本地改动的插件会自动跳过，过程与结果见控制台日志。",
+    "confirmBulk": "开始更新",
+    "bulkDone": "已更新 {{count}} 个插件",
+    "bulkFailed": "{{count}} 个插件更新失败，详情见控制台"
   },
   "hardware": {
     "title": "硬件资源",

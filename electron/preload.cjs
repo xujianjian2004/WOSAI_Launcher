@@ -39,6 +39,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
     uninstallCustomNode: (settings, dirName) => ipcRenderer.invoke('custom-node-uninstall', settings, dirName),
     installCustomNode: (settings, url) => ipcRenderer.invoke('custom-node-install', settings, url),
     updateCustomNode: (settings, dirName) => ipcRenderer.invoke('custom-node-update', settings, dirName),
+    updateAllCustomNodes: (settings, dirNames) => ipcRenderer.invoke('custom-node-update-all', settings, dirNames),
+    checkCustomNodeUpdates: (settings, items) => ipcRenderer.invoke('custom-node-updates', settings, items),
     getCustomNodeRefs: (settings, dirName) => ipcRenderer.invoke('custom-node-refs', settings, dirName),
     checkoutCustomNode: (settings, dirName, ref) => ipcRenderer.invoke('custom-node-checkout', settings, dirName, ref),
     searchExtensions: (query, page) => ipcRenderer.invoke('custom-nodes-registry', query, page),

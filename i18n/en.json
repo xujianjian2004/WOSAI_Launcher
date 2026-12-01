@@ -347,7 +347,19 @@
       "EACCES": "Access denied. Run as administrator or check folder permissions.",
       "ENOENT": "Folder or file not found."
     },
-    "listFailed": "Could not read installed extensions."
+    "listFailed": "Could not read installed extensions.",
+    "latest": "Up to date",
+    "updateAll": "Update all",
+    "updateAllTip": "Update {{count}} extensions",
+    "noUpdates": "All extensions are up to date",
+    "hasUpdate": "The upstream repository has new commits",
+    "checking": "Checking for updates…",
+    "bulkTitle": "Update all",
+    "bulkDesc": "{{count}} extensions will be updated one by one.",
+    "bulkSkip": "Extensions with local changes are skipped; progress and results are logged to the console.",
+    "confirmBulk": "Update",
+    "bulkDone": "Updated {{count}} extensions",
+    "bulkFailed": "{{count}} extensions failed to update; see the console"
   },
   "hardware": {
     "title": "Hardware",

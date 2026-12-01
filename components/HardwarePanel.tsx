@@ -7,6 +7,24 @@ const GB = 1073741824;
 
 const gb = (bytes?: number | null) => (typeof bytes === 'number' ? (bytes / GB).toFixed(1) : '0.0');
 
+type Tone = 'brand' | 'cyan' | 'green' | 'amber' | 'neutral';
+
+const TILE_TONE: Record<Tone, string> = {
+    brand: 'border-brand/25 bg-brand/10',
+    cyan: 'border-cyan-500/25 bg-cyan-500/10',
+    green: 'border-green-500/25 bg-green-500/10',
+    amber: 'border-amber-500/25 bg-amber-500/10',
+    neutral: 'border-gray-700/60 bg-gray-900/50'
+};
+
+const BAR_TONE: Record<Tone, string> = {
+    brand: 'bg-brand',
+    cyan: 'bg-cyan-500',
+    green: 'bg-green-500',
+    amber: 'bg-amber-500',
+    neutral: 'bg-brand'
+};
+
 /** One metric tile: label, headline value, usage pair and an optional bar. */
 const Tile: React.FC<{
     label: string;
@@ -15,8 +33,9 @@ const Tile: React.FC<{
     percent?: number | null;
     compact?: boolean;
     wrap?: boolean;
-}> = ({ label, value, sub, percent, compact, wrap }) => (
-    <div className="min-w-0 rounded-lg border border-gray-700/60 bg-gray-900/50 px-3 py-2">
+    tone?: Tone;
+}> = ({ label, value, sub, percent, compact, wrap, tone = 'neutral' }) => (
+    <div className={`min-w-0 rounded-lg border px-3 py-2 ${TILE_TONE[tone]}`}>
         <div className="truncate text-[11px] text-gray-400" title={label}>{label}</div>
         <div
             className={`mt-1 text-gray-100 ${compact ? 'text-xs leading-4 font-medium' : 'text-lg leading-6 font-semibold'} ${wrap ? 'line-clamp-2 break-words' : 'truncate'}`}
@@ -26,9 +45,9 @@ const Tile: React.FC<{
         </div>
         {sub && <div className="mt-0.5 truncate text-[11px] text-gray-500">{sub}</div>}
         {typeof percent === 'number' && (
-            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-gray-700">
+            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-gray-700/70">
                 <div
-                    className="h-full rounded-full bg-brand transition-[width] duration-500 ease-out"
+                    className={`h-full rounded-full transition-[width] duration-500 ease-out ${BAR_TONE[tone]}`}
                     style={{ width: `${Math.min(Math.max(percent, 0), 100)}%` }}
                 />
             </div>
@@ -107,6 +126,7 @@ export const HardwarePanel: React.FC = () => {
                             sub={cpu && cpu.ghz ? `${cpu.ghz.toFixed(2)} GHz` : undefined}
                             compact
                             wrap
+                            tone="brand"
                         />
                         {gpu ? (
                             <Tile
@@ -114,25 +134,28 @@ export const HardwarePanel: React.FC = () => {
                                 value={`${gpu.percent}%`}
                                 sub={`${gb(gpu.used)} / ${gb(gpu.total)} GB`}
                                 percent={gpu.percent}
+                                tone="cyan"
                             />
                         ) : (
-                            <Tile label={t('hardware.vram')} value="—" sub={t('hardware.noGpu')} />
+                            <Tile label={t('hardware.vram')} value="—" sub={t('hardware.noGpu')} tone="cyan" />
                         )}
                         <Tile
                             label={t('hardware.memory')}
                             value={memory ? `${memory.percent}%` : '—'}
                             sub={memory ? `${gb(memory.used)} / ${gb(memory.total)} GB` : undefined}
                             percent={memory?.percent ?? null}
+                            tone="green"
                         />
                         <Tile
                             label={`${t('hardware.disk')} ${disk?.path || ''}`.trim()}
                             value={disk ? `${disk.percent}%` : '—'}
                             sub={disk ? `${gb(disk.used)} / ${gb(disk.total)} GB` : undefined}
                             percent={disk?.percent ?? null}
+                            tone="amber"
                         />
                     </div>
 
-                    <div className="flex min-w-0 flex-col justify-center rounded-lg border border-gray-700/60 bg-gray-900/50 px-3 py-2">
+                    <div className="flex min-w-0 flex-col justify-center rounded-lg border border-cyan-500/20 bg-cyan-500/5 px-3 py-2">
                         {gpu ? (
                             <>
                                 <div className="flex min-w-0 items-baseline gap-2">

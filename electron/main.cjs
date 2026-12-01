@@ -1427,6 +1427,52 @@ ipcMain.handle('custom-node-update', (event, settings, dirName) => runExtensionT
   return result;
 }));
 
+ipcMain.handle('custom-node-updates', async (event, settings, items) => {
+  try {
+    const ctx = customNodeContext(settings);
+    return await customNodes.checkUpdates({
+      comfyRoot: ctx.comfyRoot,
+      gitExe: ctx.gitExe,
+      items: Array.isArray(items) ? items : [],
+      settings: ctx.settings
+    });
+  } catch (error) {
+    return { ok: false, code: error.code || 'FAILED', message: error.message, updates: {} };
+  }
+});
+
+// Update every node that reported an available update, one repository at a
+// time: parallel pulls fight over the same folders and make failures noisy.
+ipcMain.handle('custom-node-update-all', (event, settings, dirNames) => runExtensionTask(async () => {
+  const ctx = customNodeContext(settings);
+  const targets = (Array.isArray(dirNames) ? dirNames : []).filter(name => typeof name === 'string' && name);
+  const updated = [];
+  const failed = [];
+
+  for (const dirName of targets) {
+    sendLog(`[Extensions] Updating ${dirName} (${updated.length + failed.length + 1}/${targets.length})`, 'system');
+    try {
+      const result = await customNodes.update({
+        comfyRoot: ctx.comfyRoot,
+        gitExe: ctx.gitExe,
+        pythonExe: ctx.pythonExe,
+        settings: ctx.settings,
+        dirName,
+        onLog: line => sendLog(`[Extensions] ${line}`, 'info')
+      });
+      if (result.changed) updated.push(dirName);
+    } catch (error) {
+      console.error('[Extensions] update failed:', dirName, error);
+      sendLog(`[Extensions] ${dirName}: ${error.message}`, 'error');
+      failed.push({ dirName, code: error.code || 'FAILED', message: error.message });
+    }
+  }
+
+  customNodes.forgetUpdates();
+  sendLog(`[Extensions] Bulk update finished: ${updated.length} updated, ${failed.length} failed`, 'system');
+  return { ok: true, updated, failed };
+}));
+
 ipcMain.handle('custom-node-refs', async (event, settings, dirName) => {
   try {
     const ctx = customNodeContext(settings);

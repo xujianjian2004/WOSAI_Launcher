@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
     AlertTriangle, CheckCircle2, ExternalLink, FolderOpen, Loader2,
-    RefreshCw, Search, Trash2, Upload, X
+    RefreshCw, Search, Trash2, Upload, X, ArrowUpCircle
 } from 'lucide-react';
 import { AppSettings, CustomNodeInfo, ExtensionAction, RegistryExtension } from '../types';
 import { useTranslation } from '../i18n';
@@ -61,6 +61,9 @@ export const InstalledExtensions: React.FC<{
     const [query, setQuery] = useState('');
     const [busy, setBusy] = useState('');
     const [failure, setFailure] = useState<string | null>(null);
+    const [updates, setUpdates] = useState<Record<string, 'behind' | 'current' | 'unknown'>>({});
+    const [checking, setChecking] = useState(false);
+    const [bulkOpen, setBulkOpen] = useState(false);
     const [uninstallTarget, setUninstallTarget] = useState<CustomNodeInfo | null>(null);
     const [versionTarget, setVersionTarget] = useState<CustomNodeInfo | null>(null);
     const [tags, setTags] = useState<string[]>([]);
@@ -82,6 +85,34 @@ export const InstalledExtensions: React.FC<{
     }, [nodes, query]);
 
     const enabledCount = nodes.filter(node => node.enabled).length;
+
+    // Which git nodes are behind their remote. Resolved in one background pass
+    // (the main process caches it), so the column can label every row.
+    const checkUpdates = useCallback(async (list: CustomNodeInfo[]) => {
+        if (!window.electronAPI?.checkCustomNodeUpdates) return;
+        const items = list.filter(node => node.isGit)
+            .map(node => ({ dirName: node.dirName, hash: node.hash, branch: node.branch, isGit: node.isGit }));
+        if (!items.length) return;
+        setChecking(true);
+        try {
+            const result = await window.electronAPI.checkCustomNodeUpdates(settings, items);
+            if (!result.ok) return;
+            const next: Record<string, 'behind' | 'current' | 'unknown'> = {};
+            for (const [dirName, value] of Object.entries(result.updates)) next[dirName] = value.status;
+            setUpdates(next);
+        } finally {
+            setChecking(false);
+        }
+    }, [settings]);
+
+    useEffect(() => {
+        checkUpdates(nodes);
+    }, [nodes, checkUpdates]);
+
+    const behindNodes = useMemo(
+        () => nodes.filter(node => updates[node.dirName] === 'behind'),
+        [nodes, updates]
+    );
 
     const handleToggle = async (node: CustomNodeInfo, enabled: boolean) => {
         setBusy(`toggle:${node.dirName}`);
@@ -113,6 +144,29 @@ export const InstalledExtensions: React.FC<{
                 t(result.changed ? 'extensions.updatedToast' : 'extensions.upToDateToast', { name: node.name }),
                 'success'
             );
+            onRefresh();
+        } finally {
+            setBusy('');
+        }
+    };
+
+    const handleUpdateAll = async () => {
+        setBulkOpen(false);
+        const targets = behindNodes.map(node => node.dirName);
+        if (!targets.length) return;
+        setBusy('bulk');
+        setFailure(null);
+        try {
+            const result = await window.electronAPI.updateAllCustomNodes(settings, targets);
+            if (!result.ok) {
+                setFailure(describe(result));
+                return;
+            }
+            const updated = result.updated?.length || 0;
+            onNotify(t('extensions.bulkDone', { count: updated }), 'success');
+            if (result.failed && result.failed.length) {
+                setFailure(t('extensions.bulkFailed', { count: result.failed.length }));
+            }
             onRefresh();
         } finally {
             setBusy('');
@@ -182,6 +236,11 @@ export const InstalledExtensions: React.FC<{
                 <span className="text-xs text-gray-400">
                     {t('extensions.installedCount', { enabled: enabledCount, total: nodes.length })}
                 </span>
+                {checking && (
+                    <span className="flex items-center gap-1 text-xs text-gray-500">
+                        <Loader2 size={11} className="animate-spin" /> {t('extensions.checking')}
+                    </span>
+                )}
                 <div className="ml-auto flex items-center gap-2">
                     {comfyRunning && (
                         <span className="flex items-center gap-1 text-xs text-statusWarning">
@@ -193,6 +252,20 @@ export const InstalledExtensions: React.FC<{
                     </button>
                     <button onClick={onRefresh} disabled={loading} className="ui-btn-secondary px-3 py-1.5">
                         <RefreshCw size={13} className={loading ? 'animate-spin' : ''} /> {t('extensions.refresh')}
+                    </button>
+                    <button
+                        onClick={() => setBulkOpen(true)}
+                        disabled={Boolean(busy) || loading || !behindNodes.length}
+                        className="ui-btn-primary px-3 py-1.5"
+                        title={behindNodes.length
+                            ? t('extensions.updateAllTip', { count: behindNodes.length })
+                            : t('extensions.noUpdates')}
+                    >
+                        <ArrowUpCircle size={13} />
+                        {t('extensions.updateAll')}
+                        {behindNodes.length > 0 && (
+                            <span className="ml-0.5 rounded bg-black/20 px-1 text-[10px] leading-4">{behindNodes.length}</span>
+                        )}
                     </button>
                 </div>
             </div>
@@ -296,14 +369,19 @@ export const InstalledExtensions: React.FC<{
                                 <div className="flex items-center justify-end gap-1">
                                     {node.isGit ? (
                                         <>
-                                            <button
-                                                onClick={() => handleUpdate(node)}
-                                                disabled={Boolean(busy)}
-                                                className="ui-btn-ghost px-2 py-1 text-[11px]"
-                                            >
-                                                {updating ? <Loader2 size={12} className="animate-spin" /> : null}
-                                                {t('extensions.update')}
-                                            </button>
+                                            {updates[node.dirName] === 'current' ? (
+                                                <span className="px-2 py-1 text-[11px] text-gray-500">{t('extensions.latest')}</span>
+                                            ) : (
+                                                <button
+                                                    onClick={() => handleUpdate(node)}
+                                                    disabled={Boolean(busy)}
+                                                    className={`ui-btn-ghost px-2 py-1 text-[11px] ${updates[node.dirName] === 'behind' ? 'font-medium text-statusDanger hover:text-statusDanger' : ''}`}
+                                                    title={updates[node.dirName] === 'behind' ? t('extensions.hasUpdate') : undefined}
+                                                >
+                                                    {updating ? <Loader2 size={12} className="animate-spin" /> : null}
+                                                    {t('extensions.update')}
+                                                </button>
+                                            )}
                                             <button
                                                 onClick={() => openVersions(node)}
                                                 disabled={Boolean(busy)}
@@ -329,6 +407,27 @@ export const InstalledExtensions: React.FC<{
                     })}
                 </div>
             </div>
+
+            {bulkOpen && (
+                <Dialog
+                    title={t('extensions.bulkTitle')}
+                    icon={<ArrowUpCircle size={16} className="text-brandInk" />}
+                    onClose={() => setBulkOpen(false)}
+                    footer={
+                        <>
+                            <button onClick={() => setBulkOpen(false)} className="ui-btn-secondary px-4 py-1.5">
+                                {t('common.cancel')}
+                            </button>
+                            <button onClick={handleUpdateAll} className="ui-btn-primary px-4 py-1.5" autoFocus>
+                                {t('extensions.confirmBulk')}
+                            </button>
+                        </>
+                    }
+                >
+                    <p className="text-gray-300">{t('extensions.bulkDesc', { count: behindNodes.length })}</p>
+                    <p className="text-xs text-gray-500">{t('extensions.bulkSkip')}</p>
+                </Dialog>
+            )}
 
             {uninstallTarget && (
                 <Dialog
