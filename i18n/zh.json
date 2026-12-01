@@ -20,7 +20,8 @@
     "switchToEnglish": "切换到英文",
     "switchToChinese": "切换到中文",
     "environmentShort": "环境",
-    "backupShort": "备份"
+    "backupShort": "备份",
+    "maintenance": "维护"
   },
   "dashboard": {
     "announcement": "最新公告",
@@ -525,5 +526,10 @@
     "historyEmpty": "还没有记录",
     "historyClear": "清空记录",
     "historyOpen": "打开目标目录"
+  },
+  "maintenance": {
+    "title": "维护",
+    "environment": "环境",
+    "backup": "备份"
   }
 }

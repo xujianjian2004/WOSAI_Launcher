@@ -30,7 +30,8 @@ const MODES: { id: BackupMode; icon: React.ReactNode; titleKey: string; descKey:
 export const BackupPage: React.FC<{
     settings: AppSettings;
     onNotify?: (text: string, tone?: 'info' | 'error' | 'success') => void;
-}> = ({ settings, onNotify }) => {
+    compactTop?: boolean;
+}> = ({ settings, onNotify, compactTop = false }) => {
     const { t } = useTranslation();
     const [mode, setMode] = useState<BackupMode>('backup');
     const [picked, setPicked] = useState('');
@@ -161,7 +162,7 @@ export const BackupPage: React.FC<{
     const canStart = Boolean(picked) && !running && !scanning && Boolean(check?.ok);
 
     return (
-        <div className="h-full flex flex-col px-6 pt-4 pb-6 overflow-hidden">
+        <div className={`h-full flex flex-col px-6 pb-6 overflow-hidden ${compactTop ? 'pt-2' : 'pt-4'}`}>
             {/* Mode */}
             <div className="rounded-xl border border-gray-700 bg-gray-800 p-2">
                 <div className="grid gap-2 md:grid-cols-3">

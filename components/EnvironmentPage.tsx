@@ -12,6 +12,8 @@ interface EnvironmentPageProps {
     onSaveSettings: (settings: AppSettings) => void;
     onNotify?: (text: string, tone?: 'info' | 'error' | 'success') => void;
     onOpenSettings: () => void;
+    /** Embedded under the maintenance tabs: the strip already adds spacing. */
+    compactTop?: boolean;
 }
 
 interface LogLine {
@@ -32,7 +34,8 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({
     settings,
     onSaveSettings,
     onNotify,
-    onOpenSettings
+    onOpenSettings,
+    compactTop = false
 }) => {
     const { t } = useTranslation();
     const [packages, setPackages] = useState<EnvPackage[]>([]);
@@ -262,7 +265,7 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({
     const busy = Boolean(task);
 
     return (
-        <div className="h-full flex flex-col px-6 pt-4 pb-6 overflow-hidden">
+        <div className={`h-full flex flex-col px-6 pb-6 overflow-hidden ${compactTop ? 'pt-2' : 'pt-4'}`}>
             <div className="mb-2 flex items-center gap-3">
                 <div className="relative">
                     <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-500" />

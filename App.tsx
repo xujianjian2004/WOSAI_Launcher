@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useEffect, useRef } from 'react';
-import { Play, Terminal, Layers, Settings as SettingsIcon, BookOpen, Sun, Moon, Globe, AlertCircle, CheckCircle2, Info, X, Undo2, Minus, Square, Boxes, Archive } from 'lucide-react';
+import { Play, Terminal, Layers, Settings as SettingsIcon, BookOpen, Sun, Moon, Globe, AlertCircle, CheckCircle2, Info, X, Undo2, Minus, Square, Wrench } from 'lucide-react';
 import { useTheme } from './ThemeContext';
 import { useTranslation } from './i18n';
 import buildInfo from './build-info.json';
@@ -8,8 +8,7 @@ import { Versions } from './components/Versions';
 import { Settings } from './components/Settings';
 import { About } from './components/About';
 import { Console } from './components/Console';
-import { EnvironmentPage } from './components/EnvironmentPage';
-import { BackupPage } from './components/BackupPage';
+import { MaintenancePage } from './components/MaintenancePage';
 import { AppStatus, RunMode, LogEntry, AppSettings, TabView, VersionInfo } from './types';
 
 // Default settings - empty paths mean auto-detect the environment
@@ -429,9 +428,9 @@ const App: React.FC = () => {
             onNotify={(text, tone) => setNotice({ text, tone: tone || 'info' })}
           />
         );
-      case 'environment':
+      case 'maintenance':
         return (
-          <EnvironmentPage
+          <MaintenancePage
             settings={settings}
             onSaveSettings={(next) => {
               setSettings(prev => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
@@ -439,13 +438,6 @@ const App: React.FC = () => {
             }}
             onNotify={(text, tone) => setNotice({ text, tone: tone || 'info' })}
             onOpenSettings={() => setCurrentTab('settings')}
-          />
-        );
-      case 'backup':
-        return (
-          <BackupPage
-            settings={settings}
-            onNotify={(text, tone) => setNotice({ text, tone: tone || 'info' })}
           />
         );
       case 'settings':
@@ -536,16 +528,10 @@ const App: React.FC = () => {
             onClick={() => setCurrentTab('versions')}
           />
           <NavItem
-            icon={<Boxes size={20} />}
-            label={t('sidebar.environmentShort')}
-            active={currentTab === 'environment'}
-            onClick={() => setCurrentTab('environment')}
-          />
-          <NavItem
-            icon={<Archive size={20} />}
-            label={t('sidebar.backupShort')}
-            active={currentTab === 'backup'}
-            onClick={() => setCurrentTab('backup')}
+            icon={<Wrench size={20} />}
+            label={t('sidebar.maintenance')}
+            active={currentTab === 'maintenance'}
+            onClick={() => setCurrentTab('maintenance')}
           />
           <NavItem
             icon={<SettingsIcon size={20} />}

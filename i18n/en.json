@@ -20,7 +20,8 @@
     "switchToEnglish": "Switch to English",
     "switchToChinese": "Switch to Chinese",
     "environmentShort": "Env",
-    "backupShort": "Backup"
+    "backupShort": "Backup",
+    "maintenance": "Maintenance"
   },
   "dashboard": {
     "announcement": "Announcement",
@@ -525,5 +526,10 @@
     "historyEmpty": "No runs yet",
     "historyClear": "Clear history",
     "historyOpen": "Open target folder"
+  },
+  "maintenance": {
+    "title": "Maintenance",
+    "environment": "Environment",
+    "backup": "Backup"
   }
 }
