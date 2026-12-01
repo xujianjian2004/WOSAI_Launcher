@@ -169,4 +169,173 @@ async function mirrorLatency(urls) {
   return results;
 }
 
-module.exports = { collectPackages, mirrorLatency, parseFreeze, versionFromUrl, pythonVersion };
+// ── P1: pip operations with streaming output ────────────────────────────────
+
+const SPEC_PATTERN = /^[A-Za-z0-9._\-\[\]=<>!~+,]{1,160}$/;
+const NAME_PATTERN = /^[A-Za-z0-9._-]{1,120}$/;
+
+/** `numpy`, `numpy==2.1.0`, `torch>=2.6,<3` are fine; anything with spaces or shell syntax is not. */
+function validateSpec(spec) {
+  const value = String(spec || '').trim();
+  if (!SPEC_PATTERN.test(value)) return '';
+  return value;
+}
+
+function validateName(name) {
+  const value = String(name || '').trim();
+  return NAME_PATTERN.test(value) ? value : '';
+}
+
+/** `https://mirrors.aliyun.com/pypi/simple/` → `-i <url>` arguments (validated, https only). */
+function indexArgs(mirrorUrl) {
+  const url = String(mirrorUrl || '').trim();
+  return /^https:\/\/[A-Za-z0-9._~:/?#\[\]@!$&'()*+,;=%-]+$/i.test(url) ? ['-i', url] : [];
+}
+
+/**
+ * Run a pip command and stream stdout/stderr line by line. The caller owns
+ * cancellation: it receives the child through `onSpawn` and may kill the tree.
+ */
+function runStreaming(exe, args, { onLine = () => {}, onSpawn, timeoutMs = 1800000 } = {}) {
+  return new Promise(resolve => {
+    if (!exe) {
+      resolve({ code: -1, timedOut: false, output: 'missing executable' });
+      return;
+    }
+    const child = spawn(exe, args, {
+      env: { ...process.env, PYTHONIOENCODING: 'utf-8', PYTHONUTF8: '1' },
+      windowsHide: true,
+      shell: false,
+      stdio: ['ignore', 'pipe', 'pipe']
+    });
+    onSpawn?.(child);
+
+    let output = '';
+    let settled = false;
+    let timedOut = false;
+    const finish = (code, extra) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve({ code, timedOut, output: ((output || '') + (extra || '')).slice(-262144) });
+    };
+    const timer = setTimeout(() => {
+      timedOut = true;
+      child.kill();
+      finish(-1, '\n[timeout]');
+    }, timeoutMs);
+
+    for (const stream of [child.stdout, child.stderr]) {
+      const decoder = createLineDecoder();
+      const emit = line => {
+        output += line + '\n';
+        try { onLine(line); } catch (_error) { /* a broken listener must not stop pip */ }
+      };
+      stream.on('data', data => decoder.push(data).forEach(emit));
+      stream.on('end', () => decoder.flush().forEach(emit));
+    }
+    child.on('error', error => {
+      onLine(String(error.message || error));
+      finish(-1);
+    });
+    child.on('close', code => finish(typeof code === 'number' ? code : -1));
+  });
+}
+
+/** Arguments for `spawn(pythonExe, pipArgs(...))` — the interpreter is not included. */
+function pipArgs(action, extra = [], mirrorUrl = '') {
+  return ['-m', 'pip', action, '--disable-pip-version-check', ...extra, ...indexArgs(mirrorUrl)];
+}
+
+/** Parse `pip check` output: each line is `pkg ver has requirement ..., but you have ...`. */
+function parseCheck(output) {
+  return String(output || '')
+    .split(/\r?\n/)
+    .map(line => line.trim())
+    .filter(line => line && !/^no broken requirements found/i.test(line));
+}
+
+/** Newest-first list of versions published on the configured index. */
+async function queryVersions({ pythonExe, name, mirrorUrl, timeoutMs = 20000 }) {
+  const packageName = validateName(name);
+  if (!packageName) return { ok: false, code: 'INVALID_NAME', versions: [] };
+
+  // Fast path: parse the simple index page (≈0.3–1s) instead of spawning pip.
+  const base = String(mirrorUrl || '').replace(/\/+$/, '');
+  if (base) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 12000);
+    try {
+      const response = await fetch(`${base}/${packageName.toLowerCase()}/`, {
+        signal: controller.signal,
+        headers: { 'User-Agent': 'VLauncher' }
+      });
+      if (response.ok) {
+        const html = await response.text();
+        const versions = new Set();
+        const pattern = /<a[^>]*>([^<]+)<\/a>/gi;
+        let match;
+        while ((match = pattern.exec(html)) !== null) {
+          const anchor = match[1].trim();
+          if (!anchor.toLowerCase().startsWith(`${packageName.toLowerCase()}-`)) continue;
+          let tail = anchor.slice(packageName.length + 1);
+          for (const ext of ['.whl', '.tar.gz', '.tar.bz2', '.tar.xz', '.zip', '.tgz']) {
+            if (tail.toLowerCase().endsWith(ext)) { tail = tail.slice(0, -ext.length); break; }
+          }
+          const version = tail.split('-')[0];
+          if (/^\d/.test(version)) versions.add(version);
+        }
+        if (versions.size) {
+          return { ok: true, versions: sortVersions([...versions]), source: 'index' };
+        }
+      }
+    } catch (_error) {
+      // fall through to pip
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  // Slow fallback: `pip index versions` (≈3s).
+  const result = await run(pythonExe, pipArgs('index', ['versions', packageName], mirrorUrl), timeoutMs);
+  const match = result.output.match(/Available versions:\s*(.+)/i);
+  if (!match) return { ok: true, versions: [], source: 'pip' };
+  return {
+    ok: true,
+    versions: sortVersions(match[1].split(',').map(v => v.trim()).filter(Boolean)),
+    source: 'pip'
+  };
+}
+
+/** PEP 440-ish ordering, newest first (numeric segments compare as numbers). */
+function sortVersions(versions) {
+  const key = value => String(value).split(/[.\-+_]/).map(part => (/^\d+$/.test(part) ? [0, Number(part), ''] : [1, 0, part]));
+  return versions.slice().sort((a, b) => {
+    const ka = key(a);
+    const kb = key(b);
+    for (let i = 0; i < Math.max(ka.length, kb.length); i += 1) {
+      const pa = ka[i] || [0, 0, ''];
+      const pb = kb[i] || [0, 0, ''];
+      if (pa[0] !== pb[0]) return pa[0] - pb[0];
+      if (pa[1] !== pb[1]) return pb[1] - pa[1];
+      if (pa[2] !== pb[2]) return String(pb[2]).localeCompare(String(pa[2]));
+    }
+    return 0;
+  });
+}
+
+module.exports = {
+  collectPackages,
+  mirrorLatency,
+  parseFreeze,
+  versionFromUrl,
+  pythonVersion,
+  validateSpec,
+  validateName,
+  indexArgs,
+  runStreaming,
+  pipArgs,
+  parseCheck,
+  queryVersions,
+  sortVersions
+};

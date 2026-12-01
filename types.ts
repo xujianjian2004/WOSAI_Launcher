@@ -125,6 +125,26 @@ export interface EnvPackagesResult {
   packages: EnvPackage[];
 }
 
+export interface EnvTaskEvent {
+  taskId: string;
+  type: 'start' | 'log' | 'done';
+  label?: string;
+  line?: string;
+  ok?: boolean;
+  code?: string;
+  conflicts?: number;
+}
+
+export interface EnvActionResult {
+  ok: boolean;
+  code?: string;
+  taskId?: string;
+  message?: string;
+  output?: string;
+  conflicts?: string[];
+  path?: string;
+}
+
 export interface HardwareTile {
   name: string;
   ghz: number;
@@ -223,6 +243,16 @@ declare global {
       getEnvironmentInfo: (settings: AppSettings) => Promise<EnvironmentInfo>;
       getHardwareStats: () => Promise<HardwareStats>;
       getEnvPackages: (settings: AppSettings) => Promise<EnvPackagesResult>;
+      getEnvVersions: (settings: AppSettings, name: string) => Promise<{ ok: boolean; code?: string; versions: string[]; source?: string }>;
+      installEnvPackage: (settings: AppSettings, payload: { spec: string; upgrade?: boolean }) => Promise<EnvActionResult>;
+      installEnvWheel: (settings: AppSettings, payload: { path: string }) => Promise<EnvActionResult>;
+      installEnvSource: (settings: AppSettings, payload: { dir: string }) => Promise<EnvActionResult>;
+      uninstallEnvPackage: (settings: AppSettings, payload: { name: string }) => Promise<EnvActionResult>;
+      checkEnvConflicts: (settings: AppSettings) => Promise<EnvActionResult>;
+      exportEnvRequirements: (settings: AppSettings) => Promise<EnvActionResult>;
+      importEnvRequirements: (settings: AppSettings) => Promise<EnvActionResult>;
+      cancelEnvTask: () => Promise<{ ok: boolean; code?: string }>;
+      onEnvTask: (callback: (event: EnvTaskEvent) => void) => () => void;
       testMirrors: (urls: string[]) => Promise<{ ok: boolean; message?: string; latency: Record<string, number | null> }>;
       getLauncherVersion: () => Promise<{ version: string; buildDate: string }>;
       onLog: (callback: (event: any, log: { message: string, type: 'info' | 'error' | 'system' }) => void) => void;

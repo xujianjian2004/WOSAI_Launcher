@@ -16,6 +16,20 @@ contextBridge.exposeInMainWorld('electronAPI', {
     getEnvironmentInfo: (settings) => ipcRenderer.invoke('get-environment-info', settings),
     getHardwareStats: () => ipcRenderer.invoke('hardware-stats'),
     getEnvPackages: (settings) => ipcRenderer.invoke('env-packages', settings),
+    getEnvVersions: (settings, name) => ipcRenderer.invoke('env-versions', settings, name),
+    installEnvPackage: (settings, payload) => ipcRenderer.invoke('env-install', settings, payload),
+    installEnvWheel: (settings, payload) => ipcRenderer.invoke('env-install-whl', settings, payload),
+    installEnvSource: (settings, payload) => ipcRenderer.invoke('env-install-source', settings, payload),
+    uninstallEnvPackage: (settings, payload) => ipcRenderer.invoke('env-uninstall', settings, payload),
+    checkEnvConflicts: (settings) => ipcRenderer.invoke('env-check', settings),
+    exportEnvRequirements: (settings) => ipcRenderer.invoke('env-export', settings),
+    importEnvRequirements: (settings) => ipcRenderer.invoke('env-import', settings),
+    cancelEnvTask: () => ipcRenderer.invoke('env-task-cancel'),
+    onEnvTask: (callback) => {
+        const listener = (_event, payload) => callback(payload);
+        ipcRenderer.on('env-task', listener);
+        return () => ipcRenderer.removeListener('env-task', listener);
+    },
     testMirrors: (urls) => ipcRenderer.invoke('mirror-test', urls),
     getLauncherVersion: () => ipcRenderer.invoke('get-launcher-version'),
     onLog: (callback) => ipcRenderer.on('log', callback),

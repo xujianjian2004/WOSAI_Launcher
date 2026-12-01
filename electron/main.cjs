@@ -1098,6 +1098,178 @@ ipcMain.handle('mirror-test', async (event, urls) => {
   }
 });
 
+ipcMain.handle('env-versions', async (event, settings, name) => {
+  try {
+    const { pythonExe, pythonReady, effectiveSettings } = resolvePythonForSettings(settings);
+    if (!pythonReady) return { ok: false, code: 'MISSING_PYTHON', versions: [] };
+    const mirrorUrl = effectiveSettings.usePypiMirror ? effectiveSettings.pypiMirrorUrl : '';
+    return await envService.queryVersions({ pythonExe, name, mirrorUrl });
+  } catch (error) {
+    return { ok: false, code: 'FAILED', message: error.message, versions: [] };
+  }
+});
+
+// ── pip operations (P1): one streaming task at a time ───────────────────────
+let envTask = null;
+
+function sendEnvTask(event, payload) {
+  if (!event || !event.sender || event.sender.isDestroyed()) return;
+  event.sender.send('env-task', payload);
+}
+
+function killTaskTree(child) {
+  if (!child || !child.pid) return;
+  if (process.platform === 'win32') {
+    // pip spawns build subprocesses; kill the whole tree or they keep writing.
+    execFile('taskkill', ['/PID', String(child.pid), '/T', '/F'], { windowsHide: true }, () => {});
+  } else {
+    child.kill('SIGKILL');
+  }
+}
+
+async function runPipTask(event, settings, { label, buildArgs, timeoutMs = 1800000 }) {
+  if (envTask) return { ok: false, code: 'BUSY' };
+  const { pythonExe, pythonReady } = resolvePythonForSettings(settings);
+  if (!pythonReady) return { ok: false, code: 'MISSING_PYTHON' };
+
+  const taskId = `env-${Date.now().toString(36)}`;
+  const task = { id: taskId, child: null, cancelled: false };
+  envTask = task;
+  sendEnvTask(event, { taskId, type: 'start', label });
+
+  try {
+    const result = await envService.runStreaming(pythonExe, buildArgs(pythonExe), {
+      onLine: line => sendEnvTask(event, { taskId, type: 'log', line }),
+      onSpawn: child => {
+        task.child = child;
+        if (task.cancelled) killTaskTree(child);
+      },
+      timeoutMs
+    });
+    const code = task.cancelled ? 'CANCELLED' : result.timedOut ? 'TIMEOUT' : (result.code === 0 ? 'OK' : `PIP_${result.code}`);
+    const ok = code === 'OK';
+    sendEnvTask(event, { taskId, type: 'done', ok, code });
+    return { ok, code, taskId, output: result.output };
+  } finally {
+    envTask = null;
+  }
+}
+
+function envMirror(settings) {
+  const effective = mergeWithSavedSettings(settings);
+  return effective.usePypiMirror ? (effective.pypiMirrorUrl || '') : '';
+}
+
+ipcMain.handle('env-install', (event, settings, payload) => {
+  const spec = envService.validateSpec(payload && payload.spec);
+  if (!spec) return { ok: false, code: 'INVALID_SPEC' };
+  const upgrade = Boolean(payload && payload.upgrade);
+  const mirror = envMirror(settings);
+  return runPipTask(event, settings, {
+    label: `pip install ${upgrade ? '-U ' : ''}${spec}`,
+    buildArgs: python => envService.pipArgs('install', upgrade ? ['-U', spec] : [spec], mirror)
+  });
+});
+
+ipcMain.handle('env-install-whl', (event, settings, payload) => {
+  const fs = require('fs');
+  const file = String((payload && payload.path) || '');
+  if (!file || !fs.existsSync(file) || !file.toLowerCase().endsWith('.whl')) {
+    return { ok: false, code: 'INVALID_PATH' };
+  }
+  const mirror = envMirror(settings);
+  return runPipTask(event, settings, {
+    label: `pip install ${path.basename(file)}`,
+    buildArgs: python => envService.pipArgs('install', [file], mirror)
+  });
+});
+
+ipcMain.handle('env-install-source', (event, settings, payload) => {
+  const fs = require('fs');
+  const dir = String((payload && payload.dir) || '');
+  if (!dir || !fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) {
+    return { ok: false, code: 'INVALID_PATH' };
+  }
+  const requirements = path.join(dir, 'requirements.txt');
+  const hasRequirements = fs.existsSync(requirements);
+  const mirror = envMirror(settings);
+  return runPipTask(event, settings, {
+    label: `pip install ${path.basename(dir)}${hasRequirements ? ' (requirements.txt)' : ''}`,
+    buildArgs: python => envService.pipArgs('install', hasRequirements ? ['-r', requirements] : [dir], mirror)
+  });
+});
+
+ipcMain.handle('env-uninstall', (event, settings, payload) => {
+  const name = envService.validateName(payload && payload.name);
+  if (!name) return { ok: false, code: 'INVALID_NAME' };
+  return runPipTask(event, settings, {
+    label: `pip uninstall -y ${name}`,
+    buildArgs: python => envService.pipArgs('uninstall', ['-y', name]),
+    timeoutMs: 300000
+  });
+});
+
+ipcMain.handle('env-check', async (event, settings) => {
+  if (envTask) return { ok: false, code: 'BUSY' };
+  const { pythonExe, pythonReady } = resolvePythonForSettings(settings);
+  if (!pythonReady) return { ok: false, code: 'MISSING_PYTHON' };
+  const taskId = `env-${Date.now().toString(36)}`;
+  sendEnvTask(event, { taskId, type: 'start', label: 'pip check' });
+  try {
+    const result = await envService.runStreaming(pythonExe, envService.pipArgs('check'), {
+      onLine: line => sendEnvTask(event, { taskId, type: 'log', line }),
+      timeoutMs: 300000
+    });
+    const conflicts = envService.parseCheck(result.output);
+    sendEnvTask(event, { taskId, type: 'done', ok: result.code === 0, code: result.code === 0 ? 'OK' : 'CONFLICTS', conflicts: conflicts.length });
+    return { ok: result.code === 0, taskId, conflicts };
+  } finally {
+    /* nothing to release: pip check is short and not cancellable by design */
+  }
+});
+
+ipcMain.handle('env-export', async (event, settings) => {
+  const { pythonExe, pythonReady } = resolvePythonForSettings(settings);
+  if (!pythonReady) return { ok: false, code: 'MISSING_PYTHON' };
+
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+  const target = await dialog.showSaveDialog(mainWindow, {
+    title: '导出库列表',
+    defaultPath: `requirements-${stamp}.txt`,
+    filters: [{ name: 'Text', extensions: ['txt'] }]
+  });
+  if (target.canceled || !target.filePath) return { ok: false, code: 'CANCELED' };
+
+  const result = await envService.runStreaming(pythonExe, envService.pipArgs('freeze'), { timeoutMs: 300000 });
+  if (result.code !== 0) return { ok: false, code: 'FREEZE_FAILED', message: result.output.slice(-400) };
+  const fs = require('fs');
+  fs.writeFileSync(target.filePath, result.output.replace(/\r\n/g, '\n'), 'utf8');
+  sendLog(`[Env] requirements exported: ${target.filePath}`, 'system');
+  return { ok: true, path: target.filePath };
+});
+
+ipcMain.handle('env-import', async (event, settings) => {
+  const picked = await dialog.showOpenDialog(mainWindow, {
+    title: '还原库列表',
+    properties: ['openFile'],
+    filters: [{ name: 'Requirements', extensions: ['txt'] }]
+  });
+  if (picked.canceled || !picked.filePaths.length) return { ok: false, code: 'CANCELED' };
+  const file = picked.filePaths[0];
+  const mirror = envMirror(settings);
+  return runPipTask(event, settings, {
+    label: `pip install -r ${path.basename(file)}`,
+    buildArgs: python => envService.pipArgs('install', ['-r', file], mirror)
+  });
+});
+
+ipcMain.handle('env-task-cancel', () => {
+  if (!envTask) return { ok: false, code: 'NO_TASK' };
+  envTask.cancelled = true;
+  killTaskTree(envTask.child);
+  return { ok: true };
+});
+
 // Install the requirements of the freshly checked-out ComfyUI version.
 function installRequirements(comfyDir) {
   const fs = require('fs');

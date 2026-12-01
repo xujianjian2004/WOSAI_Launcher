@@ -1,6 +1,9 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Package, RefreshCw, Search, Globe, AlertTriangle, Loader2, Settings2 } from 'lucide-react';
-import { AppSettings, EnvPackage } from '../types';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+    Package, RefreshCw, Search, Globe, AlertTriangle, Loader2, Settings2,
+    Download, Upload, Trash2, CheckCircle2, X, Wrench, Copy, Ban, FileDown, FileUp
+} from 'lucide-react';
+import { AppSettings, EnvPackage, EnvTaskEvent } from '../types';
 import { useTranslation } from '../i18n';
 import { PYPI_MIRRORS, DEFAULT_MIRROR, mirrorLabel } from '../services/mirrorSources';
 
@@ -9,6 +12,20 @@ interface EnvironmentPageProps {
     onSaveSettings: (settings: AppSettings) => void;
     onNotify?: (text: string, tone?: 'info' | 'error' | 'success') => void;
     onOpenSettings: () => void;
+}
+
+interface LogLine {
+    id: number;
+    text: string;
+    tone: 'info' | 'ok' | 'error';
+}
+
+const MAX_LOG_LINES = 500;
+
+function lineTone(text: string): LogLine['tone'] {
+    if (/error|failed|traceback|could not|no matching distribution/i.test(text)) return 'error';
+    if (/successfully installed|requirement already satisfied|no broken requirements/i.test(text)) return 'ok';
+    return 'info';
 }
 
 export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({
@@ -21,13 +38,32 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({
     const [packages, setPackages] = useState<EnvPackage[]>([]);
     const [pythonVersion, setPythonVersion] = useState('');
     const [pythonPath, setPythonPath] = useState('');
-    const [layout, setLayout] = useState<string>('');
+    const [layout, setLayout] = useState('');
     const [loading, setLoading] = useState(false);
     const [failure, setFailure] = useState<{ code: string; message?: string } | null>(null);
     const [query, setQuery] = useState('');
+
     const [latency, setLatency] = useState<Record<string, number | null> | null>(null);
     const [testing, setTesting] = useState(false);
     const [mirror, setMirror] = useState(settings.pypiMirrorUrl || DEFAULT_MIRROR);
+
+    const [pkgName, setPkgName] = useState('');
+    const [versions, setVersions] = useState<string[]>([]);
+    const [selectedVersion, setSelectedVersion] = useState('');
+    const [querying, setQuerying] = useState(false);
+
+    const [logs, setLogs] = useState<LogLine[]>([]);
+    const [task, setTask] = useState<{ id: string; label: string } | null>(null);
+    const [uninstallTarget, setUninstallTarget] = useState<EnvPackage | null>(null);
+    const logRef = useRef<HTMLDivElement>(null);
+    const logSeq = useRef(0);
+
+    const appendLog = useCallback((text: string, tone?: LogLine['tone']) => {
+        const line = String(text || '').trim();
+        if (!line) return;
+        logSeq.current += 1;
+        setLogs(previous => [...previous, { id: logSeq.current, text: line, tone: tone || lineTone(line) }].slice(-MAX_LOG_LINES));
+    }, []);
 
     const loadPackages = useCallback(async () => {
         if (!window.electronAPI?.getEnvPackages) return;
@@ -56,12 +92,11 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({
         loadPackages();
     }, [loadPackages]);
 
-    // Layout label comes from the same resolver the launcher already uses.
     useEffect(() => {
         let cancelled = false;
         window.electronAPI?.getEnvironmentInfo?.(settings)
             .then(info => { if (!cancelled) setLayout(info.layout); })
-            .catch(() => { /* the info card simply omits the row */ });
+            .catch(() => { /* the info row simply omits the value */ });
         return () => { cancelled = true; };
     }, [settings]);
 
@@ -69,12 +104,73 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({
         setMirror(settings.pypiMirrorUrl || DEFAULT_MIRROR);
     }, [settings.pypiMirrorUrl]);
 
+    // Streaming output from the main process.
+    useEffect(() => {
+        if (!window.electronAPI?.onEnvTask) return;
+        const off = window.electronAPI.onEnvTask((event: EnvTaskEvent) => {
+            if (event.type === 'start') {
+                setTask({ id: event.taskId, label: event.label || '' });
+                appendLog(`> ${event.label || ''}`, 'info');
+            } else if (event.type === 'log' && event.line) {
+                appendLog(event.line);
+            } else if (event.type === 'done') {
+                setTask(null);
+                if (event.ok) {
+                    appendLog(t('environment.taskDone'), 'ok');
+                    loadPackages();
+                } else if (event.code === 'CONFLICTS') {
+                    appendLog(t('environment.conflictsFound', { count: event.conflicts || 0 }), 'error');
+                } else {
+                    appendLog(t('environment.taskFailed', { code: event.code || '' }), 'error');
+                }
+            }
+        });
+        return off;
+    }, [appendLog, loadPackages, t]);
+
+    useEffect(() => {
+        if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight;
+    }, [logs]);
+
     const filtered = useMemo(() => {
         const q = query.trim().toLowerCase();
         if (!q) return packages;
         return packages.filter(pkg =>
             pkg.name.toLowerCase().includes(q) || pkg.version.toLowerCase().includes(q));
     }, [packages, query]);
+
+    const installedVersion = useMemo(() => {
+        const found = packages.find(pkg => pkg.name.toLowerCase() === pkgName.trim().toLowerCase());
+        return found ? found.version : '';
+    }, [packages, pkgName]);
+
+    // Debounced version lookup once the user typed a package name.
+    useEffect(() => {
+        const name = pkgName.trim();
+        if (!name) {
+            setVersions([]);
+            setSelectedVersion('');
+            return;
+        }
+        let cancelled = false;
+        const timer = window.setTimeout(async () => {
+            setQuerying(true);
+            try {
+                const result = await window.electronAPI.getEnvVersions(settings, name);
+                if (cancelled) return;
+                setVersions(result.versions || []);
+                const preferred = installedVersion && result.versions?.includes(installedVersion)
+                    ? installedVersion
+                    : (result.versions?.[0] || '');
+                setSelectedVersion(preferred);
+            } catch {
+                if (!cancelled) setVersions([]);
+            } finally {
+                if (!cancelled) setQuerying(false);
+            }
+        }, 600);
+        return () => { cancelled = true; window.clearTimeout(timer); };
+    }, [pkgName, settings.comfyDir, settings.pythonPath]);
 
     const runMirrorTest = async () => {
         if (!window.electronAPI?.testMirrors) return;
@@ -94,6 +190,62 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({
         onNotify?.(t('environment.mirrorApplied', { mirror: mirrorLabel(mirror) }), 'success');
     };
 
+    const doInstall = async () => {
+        const name = pkgName.trim();
+        if (!name) return;
+        const spec = selectedVersion ? `${name}==${selectedVersion}` : name;
+        const upgrade = Boolean(installedVersion) && installedVersion !== selectedVersion;
+        const result = await window.electronAPI.installEnvPackage(settings, { spec, upgrade });
+        if (!result.ok && result.code !== 'BUSY') {
+            onNotify?.(t(`environment.errors.${result.code || 'FAILED'}`) === `environment.errors.${result.code || 'FAILED'}`
+                ? (result.message || result.code || 'failed')
+                : t(`environment.errors.${result.code || 'FAILED'}`), 'error');
+        } else if (result.ok) {
+            onNotify?.(t('environment.installedToast', { name: spec }), 'success');
+        }
+    };
+
+    const doInstallWhl = async () => {
+        const file = await window.electronAPI.selectFile([{ name: 'Wheel', extensions: ['whl'] }]);
+        if (!file) return;
+        const result = await window.electronAPI.installEnvWheel(settings, { path: file });
+        if (result.ok) onNotify?.(t('environment.installedToast', { name: file.split(/[\\/]/).pop() || file }), 'success');
+    };
+
+    const doInstallSource = async () => {
+        const dir = await window.electronAPI.selectDirectory();
+        if (!dir) return;
+        const result = await window.electronAPI.installEnvSource(settings, { dir });
+        if (result.ok) onNotify?.(t('environment.installedToast', { name: dir.split(/[\\/]/).pop() || dir }), 'success');
+    };
+
+    const doUninstall = async () => {
+        if (!uninstallTarget) return;
+        const target = uninstallTarget;
+        setUninstallTarget(null);
+        const result = await window.electronAPI.uninstallEnvPackage(settings, { name: target.name });
+        if (result.ok) onNotify?.(t('environment.uninstalledToast', { name: target.name }), 'success');
+    };
+
+    const doCheck = async () => {
+        const result = await window.electronAPI.checkEnvConflicts(settings);
+        if (result.ok) {
+            onNotify?.(t('environment.conflictsNone'), 'success');
+        } else if (result.conflicts?.length) {
+            onNotify?.(t('environment.conflictsFound', { count: result.conflicts.length }), 'error');
+        }
+    };
+
+    const doExport = async () => {
+        const result = await window.electronAPI.exportEnvRequirements(settings);
+        if (result.ok) onNotify?.(t('environment.exported', { path: result.path || '' }), 'success');
+    };
+
+    const doImport = async () => {
+        const result = await window.electronAPI.importEnvRequirements(settings);
+        if (result.ok) onNotify?.(t('environment.importDone'), 'success');
+    };
+
     const layoutLabel = (() => {
         if (!layout) return '';
         const key = `settings.layout${layout === 'desktop' ? 'Desktop' : layout === 'portable' ? 'Portable' : layout === 'huishi' ? 'Huishi' : 'Unknown'}`;
@@ -107,16 +259,18 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({
         return text === key ? (failure.message || failure.code) : text;
     })();
 
+    const busy = Boolean(task);
+
     return (
         <div className="h-full flex flex-col px-6 pt-4 pb-6 overflow-hidden">
-            <div className="mb-3 flex items-center gap-3">
+            <div className="mb-2 flex items-center gap-3">
                 <div className="relative">
                     <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-500" />
                     <input
                         value={query}
                         onChange={event => setQuery(event.target.value)}
                         placeholder={t('environment.search')}
-                        className="ui-field w-64 pl-7"
+                        className="ui-field w-60 pl-7"
                     />
                 </div>
                 <span className="text-xs text-gray-400">
@@ -125,18 +279,27 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({
                         : t('environment.count', { count: filtered.length, total: packages.length })}
                 </span>
                 <div className="ml-auto flex items-center gap-2">
-                    <button onClick={loadPackages} disabled={loading} className="ui-btn-secondary px-3 py-1.5">
+                    <button onClick={loadPackages} disabled={loading || busy} className="ui-btn-secondary px-3 py-1.5">
                         <RefreshCw size={13} className={loading ? 'animate-spin' : ''} /> {t('environment.refresh')}
                     </button>
                 </div>
             </div>
 
+            <div className="mb-3 flex items-center gap-2 text-[11px] text-gray-500">
+                <span className="font-mono text-gray-400">{pythonVersion || '—'}</span>
+                {layoutLabel && <><span className="text-gray-600">·</span><span>{layoutLabel}</span></>}
+                <span className="text-gray-600">·</span>
+                <span>{packages.length} {t('environment.packages')}</span>
+                <span className="text-gray-600">·</span>
+                <span className="truncate font-mono" title={pythonPath}>{pythonPath || '—'}</span>
+            </div>
+
             <div className="flex min-h-0 flex-1 gap-4">
-                {/* Package list */}
                 <section className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-gray-700 bg-gray-800">
-                    <div className="grid shrink-0 grid-cols-[minmax(0,1fr)_160px] gap-3 border-b border-gray-700 bg-gray-900/50 px-4 py-2.5 text-xs font-bold text-gray-400">
+                    <div className="grid shrink-0 grid-cols-[minmax(0,1fr)_150px_40px] gap-3 border-b border-gray-700 bg-gray-900/50 px-4 py-2.5 text-xs font-bold text-gray-400">
                         <div>{t('environment.colName')}</div>
                         <div className="text-right">{t('environment.colVersion')}</div>
+                        <div />
                     </div>
 
                     {loading && packages.length === 0 && (
@@ -171,7 +334,7 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({
                         {filtered.map(pkg => (
                             <div
                                 key={pkg.name}
-                                className="grid grid-cols-[minmax(0,1fr)_160px] items-center gap-3 border-b border-gray-700/60 px-4 py-2 text-[13px] transition-colors duration-150 hover:bg-wash"
+                                className="group grid grid-cols-[minmax(0,1fr)_150px_40px] items-center gap-3 border-b border-gray-700/60 px-4 py-2 text-[13px] transition-colors duration-150 hover:bg-wash"
                             >
                                 <div className="flex min-w-0 items-center gap-2">
                                     <Package size={13} className="shrink-0 text-gray-500" />
@@ -185,45 +348,112 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({
                                 <div className="truncate text-right font-mono text-xs text-gray-400" title={pkg.version}>
                                     {pkg.version || '—'}
                                 </div>
+                                <div className="flex justify-end">
+                                    <button
+                                        onClick={() => setUninstallTarget(pkg)}
+                                        disabled={busy}
+                                        className="rounded p-1 text-gray-600 opacity-0 transition-opacity duration-150 hover:text-statusDanger group-hover:opacity-100 focus-visible:opacity-100"
+                                        title={t('environment.uninstall')}
+                                        aria-label={`${t('environment.uninstall')} ${pkg.name}`}
+                                    >
+                                        <Trash2 size={13} />
+                                    </button>
+                                </div>
                             </div>
                         ))}
                     </div>
                 </section>
 
-                {/* Side column */}
-                <aside className="flex w-[340px] shrink-0 flex-col gap-3">
-                    <div className="rounded-xl border border-gray-700 bg-gray-800 p-4">
-                        <div className="mb-3 text-sm font-semibold text-gray-100">{t('environment.infoTitle')}</div>
-                        <dl className="space-y-2 text-xs">
-                            <div className="flex items-baseline gap-2">
-                                <dt className="w-16 shrink-0 text-gray-400">{t('environment.python')}</dt>
-                                <dd className="min-w-0 truncate font-mono text-gray-200" title={pythonVersion}>
-                                    {pythonVersion || '—'}
-                                </dd>
-                            </div>
-                            <div className="flex items-baseline gap-2">
-                                <dt className="w-16 shrink-0 text-gray-400">{t('settings.layout')}</dt>
-                                <dd className="min-w-0 truncate text-gray-200">{layoutLabel || '—'}</dd>
-                            </div>
-                            <div className="flex items-baseline gap-2">
-                                <dt className="w-16 shrink-0 text-gray-400">{t('environment.packages')}</dt>
-                                <dd className="min-w-0 text-gray-200">{packages.length}</dd>
-                            </div>
-                            <div className="flex items-start gap-2">
-                                <dt className="w-16 shrink-0 text-gray-400">{t('environment.interpreter')}</dt>
-                                <dd className="min-w-0 break-all font-mono text-[11px] leading-5 text-gray-400" title={pythonPath}>
-                                    {pythonPath || '—'}
-                                </dd>
-                            </div>
-                        </dl>
+                <aside className="w-[340px] shrink-0 overflow-y-auto scrollbar-default pr-1">
+                    <div className="rounded-xl border border-gray-700 bg-gray-800">
+                    <div className="px-4 py-3">
+                        <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-gray-100">
+                            <Download size={14} className="text-brand" />
+                            {t('environment.installTitle')}
+                        </div>
+                        <div className="flex items-center gap-2">
+                            <input
+                                value={pkgName}
+                                onChange={event => setPkgName(event.target.value)}
+                                placeholder={t('environment.namePlaceholder')}
+                                className="ui-field flex-1 font-mono text-xs"
+                                aria-label={t('environment.namePlaceholder')}
+                            />
+                            <select
+                                value={selectedVersion}
+                                onChange={event => setSelectedVersion(event.target.value)}
+                                className="ui-field w-[128px] font-mono text-xs"
+                                aria-label={t('environment.version')}
+                            >
+                                {querying && <option value="">{t('environment.querying')}</option>}
+                                {!querying && versions.length === 0 && <option value="">—</option>}
+                                {versions.map(version => (
+                                    <option key={version} value={version}>{version}</option>
+                                ))}
+                            </select>
+                        </div>
+
+                        <div className="mt-2 flex gap-2">
+                            <button
+                                onClick={doInstall}
+                                disabled={!pkgName.trim() || busy}
+                                className="ui-btn-primary flex-1 px-3 py-2"
+                            >
+                                <Download size={13} />
+                                {installedVersion ? t('environment.upgrade') : t('environment.install')}
+                            </button>
+                        </div>
+                        <div className="mt-2 flex gap-2">
+                            <button onClick={doInstallWhl} disabled={busy} className="ui-btn-secondary flex-1 px-2 py-2 text-[11px]">
+                                <Upload size={12} /> {t('environment.installWhl')}
+                            </button>
+                            <button onClick={doInstallSource} disabled={busy} className="ui-btn-secondary flex-1 px-2 py-2 text-[11px]">
+                                <Upload size={12} /> {t('environment.installSource')}
+                            </button>
+                        </div>
+
+                        {(installedVersion || versions.length > 0) && (
+                            <p className="mt-2 text-[11px] leading-5 text-gray-500">
+                                {installedVersion
+                                    ? t('environment.installedHint', { version: installedVersion })
+                                    : t('environment.installHint')}
+                            </p>
+                        )}
                     </div>
 
-                    <div className="rounded-xl border border-gray-700 bg-gray-800 p-4">
+                    <div className="border-t border-gray-700/70 px-4 py-2.5">
+                        <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-gray-100">
+                            <Wrench size={14} className="text-brand" />
+                            {t('environment.toolsTitle')}
+                        </div>
+                        <div className="grid grid-cols-4 gap-2">
+                            <button onClick={doCheck} disabled={busy} className="ui-btn-secondary h-12 flex-col gap-0.5 px-1 text-[10px] leading-tight">
+                                <CheckCircle2 size={14} />
+                                {t('environment.checkConflicts')}
+                            </button>
+                            <button onClick={doExport} disabled={busy} className="ui-btn-secondary h-12 flex-col gap-0.5 px-1 text-[10px] leading-tight">
+                                <FileDown size={14} />
+                                {t('environment.exportList')}
+                            </button>
+                            <button onClick={doImport} disabled={busy} className="ui-btn-secondary h-12 flex-col gap-0.5 px-1 text-[10px] leading-tight">
+                                <FileUp size={14} />
+                                {t('environment.importList')}
+                            </button>
+                            <button
+                                onClick={() => window.electronAPI.openDirectory('ComfyUI')}
+                                className="ui-btn-secondary h-12 flex-col gap-0.5 px-1 text-[10px] leading-tight"
+                            >
+                                <Package size={14} />
+                                {t('environment.openDir')}
+                            </button>
+                        </div>
+                    </div>
+
+                    <div className="border-t border-gray-700/70 px-4 py-2.5">
                         <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-gray-100">
                             <Globe size={14} className="text-brand" />
                             {t('environment.mirrorTitle')}
                         </div>
-
                         <div className="flex items-center gap-2">
                             <select
                                 value={mirror}
@@ -275,11 +505,84 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({
                                 {t('environment.mirrorDisabled')}
                             </p>
                         )}
-
-                        <p className="mt-3 text-[11px] leading-5 text-gray-500">{t('environment.mirrorNote')}</p>
+                    </div>
                     </div>
                 </aside>
             </div>
+
+            {/* Task log */}
+            <div className="mt-3 shrink-0 rounded-xl border border-gray-700 bg-gray-800">
+                <div className="flex items-center gap-2 border-b border-gray-700/70 px-4 py-2">
+                    <span className="text-xs font-semibold text-gray-200">{t('environment.taskLog')}</span>
+                    <span className="flex items-center gap-1.5 text-[11px] text-gray-500">
+                        {task ? (
+                            <><Loader2 size={11} className="animate-spin" /> {task.label}</>
+                        ) : t('environment.taskIdle')}
+                    </span>
+                    <div className="ml-auto flex items-center gap-1.5">
+                        {task && (
+                            <button onClick={() => window.electronAPI.cancelEnvTask()} className="ui-btn-ghost px-2 py-1 text-[11px] text-statusDanger">
+                                <Ban size={12} /> {t('environment.cancel')}
+                            </button>
+                        )}
+                        <button
+                            onClick={() => navigator.clipboard.writeText(logs.map(line => line.text).join('\n'))}
+                            disabled={!logs.length}
+                            className="ui-btn-ghost px-2 py-1 text-[11px]"
+                        >
+                            <Copy size={12} /> {t('environment.copy')}
+                        </button>
+                        <button onClick={() => setLogs([])} disabled={!logs.length} className="ui-btn-ghost px-2 py-1 text-[11px]">
+                            <X size={12} /> {t('environment.clearLog')}
+                        </button>
+                    </div>
+                </div>
+                <div ref={logRef} className="h-[132px] overflow-y-auto scrollbar-default px-4 py-2 font-mono text-[11px] leading-5">
+                    {logs.length === 0 ? (
+                        <div className="text-gray-500">{t('environment.logEmpty')}</div>
+                    ) : logs.map(line => (
+                        <div
+                            key={line.id}
+                            className={`break-all ${line.tone === 'error' ? 'text-statusDanger' : line.tone === 'ok' ? 'text-statusSuccess' : 'text-gray-400'}`}
+                        >
+                            {line.text}
+                        </div>
+                    ))}
+                </div>
+            </div>
+
+            {uninstallTarget && (
+                <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label={t('environment.uninstallTitle')}
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 animate-backdrop-in"
+                    onClick={() => setUninstallTarget(null)}
+                >
+                    <div
+                        className="w-[440px] rounded-lg border border-gray-700 bg-gray-800 shadow-xl animate-modal-in"
+                        onClick={event => event.stopPropagation()}
+                    >
+                        <div className="flex items-center justify-between border-b border-gray-700 px-5 py-3">
+                            <div className="flex items-center gap-2 font-semibold text-gray-100">
+                                <Trash2 size={16} className="text-statusDanger" />
+                                {t('environment.uninstallTitle')}
+                            </div>
+                            <button onClick={() => setUninstallTarget(null)} className="text-gray-500 hover:text-gray-300" aria-label={t('common.cancel')}>
+                                <X size={16} />
+                            </button>
+                        </div>
+                        <div className="space-y-2 px-5 py-4 text-sm">
+                            <p className="text-gray-300">{t('environment.uninstallDesc', { name: uninstallTarget.name })}</p>
+                            <p className="text-xs text-gray-500">{t('environment.uninstallWarn')}</p>
+                        </div>
+                        <div className="flex justify-end gap-2 border-t border-gray-700 px-5 py-3">
+                            <button onClick={() => setUninstallTarget(null)} className="ui-btn-secondary px-4 py-1.5">{t('common.cancel')}</button>
+                            <button onClick={doUninstall} className="ui-btn-danger px-4 py-1.5" autoFocus>{t('environment.confirmUninstall')}</button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };

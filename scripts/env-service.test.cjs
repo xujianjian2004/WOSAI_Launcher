@@ -70,3 +70,48 @@ test('a missing interpreter is rejected up front', async () => {
   assert.equal(result.ok, false);
   assert.equal(result.code, 'MISSING_PYTHON');
 });
+
+test('package specs and names are validated before reaching pip', () => {
+  assert.equal(env.validateSpec('numpy'), 'numpy');
+  assert.equal(env.validateSpec('numpy==2.1.0'), 'numpy==2.1.0');
+  assert.equal(env.validateSpec('torch>=2.6,<3'), 'torch>=2.6,<3');
+  assert.equal(env.validateSpec('opencv-python[contrib]'), 'opencv-python[contrib]');
+  assert.equal(env.validateSpec('numpy; rm -rf /'), '');
+  assert.equal(env.validateSpec('numpy && calc'), '');
+  assert.equal(env.validateSpec(''), '');
+
+  assert.equal(env.validateName('numpy'), 'numpy');
+  assert.equal(env.validateName('../evil'), '');
+  assert.equal(env.validateName('a b'), '');
+});
+
+test('only https index urls are passed to pip', () => {
+  assert.deepEqual(env.indexArgs('https://mirrors.aliyun.com/pypi/simple/'), ['-i', 'https://mirrors.aliyun.com/pypi/simple/']);
+  assert.deepEqual(env.indexArgs('http://insecure.local/simple/'), []);
+  assert.deepEqual(env.indexArgs('javascript:alert(1)'), []);
+  assert.deepEqual(env.indexArgs(''), []);
+});
+
+test('pip arguments never repeat the interpreter', () => {
+  const args = env.pipArgs('install', ['numpy==2.1.0'], 'https://mirrors.aliyun.com/pypi/simple/');
+  assert.deepEqual(args, ['-m', 'pip', 'install', '--disable-pip-version-check', 'numpy==2.1.0', '-i', 'https://mirrors.aliyun.com/pypi/simple/']);
+  assert.equal(args.includes('python.exe'), false);
+});
+
+test('pip check output is parsed into conflict lines', () => {
+  assert.deepEqual(env.parseCheck('No broken requirements found.'), []);
+  const conflicts = env.parseCheck([
+    'qwen-tts 0.1.1 requires gradio, which is not installed.',
+    '',
+    'qwen-tts 0.1.1 has requirement accelerate==1.12.0, but you have accelerate 1.16.0.'
+  ].join('\n'));
+  assert.equal(conflicts.length, 2);
+  assert.match(conflicts[0], /gradio/);
+});
+
+test('versions are ordered newest first', () => {
+  const sorted = env.sortVersions(['2.0.0', '10.0.0', '2.1.0rc1', '1.9.9', '2.0.0.post1']);
+  assert.equal(sorted[0], '10.0.0');
+  assert.equal(sorted[sorted.length - 1], '1.9.9');
+  assert.ok(sorted.indexOf('2.1.0rc1') < sorted.indexOf('2.0.0'));
+});
