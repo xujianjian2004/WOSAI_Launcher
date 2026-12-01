@@ -110,14 +110,16 @@ export const HardwarePanel: React.FC = () => {
         ].filter(part => part.bytes > 0);
     })();
 
+    // Flex-1 fills the leftover column height so the panel bottom lines up with
+    // the announcement panel at every window size.
     return (
-        <section className="mt-3 flex min-h-0 flex-col">
+        <section className="mt-3 flex min-h-0 flex-1 flex-col">
             <h2 className="ui-section-title mb-3 flex items-center gap-2">
                 <CircuitBoard size={14} className="text-brand" />
                 {t('hardware.title')}
             </h2>
 
-            <div className="rounded-xl border border-gray-700 bg-gray-800 p-3">
+            <div className="flex flex-1 flex-col justify-center rounded-xl border border-gray-700 bg-gray-800 p-3">
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
                     <div className="grid grid-cols-2 gap-3">
                         <Tile
