@@ -1,4 +1,4 @@
-# WOSAI Wanxiang Launcher (V ComfyUI Launcher)
+# WOSAI Launcher (V ComfyUI Launcher)
 
 [English](README.md) | [中文](README_CN.md)
 
@@ -13,7 +13,7 @@
   <a href="https://space.bilibili.com/3546670109296710" target="_blank"><img src="https://img.shields.io/badge/Bilibili-AIGCTV-FF69B4?logo=bilibili&logoColor=white" alt="Bilibili"></a>
 </p>
 
-**WOSAI Wanxiang Launcher** — a ComfyUI launcher built for creators: one-click startup, visual version management, model sharing, and Photoshop workflow support for ComfyUI portable packages.
+**WOSAI Launcher** — a ComfyUI launcher built for creators: one-click startup, visual version management, model sharing, and Photoshop workflow support for ComfyUI portable packages.
 
 ## Highlights
 

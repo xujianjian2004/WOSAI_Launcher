@@ -16,8 +16,8 @@ exports.default = async function (context) {
 
     // A release must fail if its icon or Windows version metadata cannot be set.
     execFileSync(rceditPath, [exePath,
-        '--set-version-string', 'FileDescription', 'WOSAI Wanxiang Launcher',
-        '--set-version-string', 'ProductName', 'WOSAI Wanxiang Launcher',
+        '--set-version-string', 'FileDescription', 'WOSAI Launcher',
+        '--set-version-string', 'ProductName', 'WOSAI Launcher',
         '--set-version-string', 'CompanyName', 'AIGCTV',
         '--set-version-string', 'LegalCopyright', 'Copyright © 2026 AIGCTV',
         '--set-version-string', 'OriginalFilename', '',
