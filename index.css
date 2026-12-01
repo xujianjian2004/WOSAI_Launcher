@@ -1,0 +1,430 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ==========================================================================
+   Theme tokens
+   Palette and semantics follow the Wosai Canvas theme pack
+   (F:\wosai-canvas\web\src\styles\globals.css):
+     page  --background   card  --card        brand --canvas-brand
+     hover --canvas-ui-hover   active --canvas-ui-active   selected --canvas-ui-selected
+   Values are stored as raw RGB triplets so Tailwind opacity modifiers
+   (bg-gray-800/50) keep working.
+   ========================================================================== */
+
+:root {
+  /* dark is the default surface of the launcher */
+  --gray-950: 11 10 20;
+  --gray-900: 17 16 29;
+  --gray-850: 27 26 40;
+  --gray-800: 38 36 51;
+  --gray-750: 44 42 59;
+  --gray-700: 53 51 69;
+  --gray-600: 107 105 128;
+  --gray-500: 133 131 154;
+  --gray-400: 163 161 179;
+  --gray-300: 195 194 209;
+  --gray-200: 234 234 243;
+  --gray-100: 246 245 251;
+
+  /* brand ramp (terracotta) */
+  --blue-300: 239 171 141;
+  --blue-400: 232 139 100;
+  --blue-500: 221 111 74;
+  --blue-600: 194 86 47;
+  --blue-700: 161 68 31;
+
+  --purple-300: 239 171 141;
+  --purple-400: 232 139 100;
+  --purple-500: 221 111 74;
+  --purple-600: 194 86 47;
+
+  --green-300: 134 239 172;
+  --green-400: 74 222 128;
+  --green-500: 74 222 128;
+  --green-600: 34 197 94;
+
+  --red-300: 252 165 165;
+  --red-400: 248 113 113;
+  --red-500: 248 113 113;
+  --red-600: 220 38 38;
+
+  --amber-300: 253 230 138;
+  --amber-400: 251 191 36;
+  --amber-500: 245 158 11;
+  --amber-600: 217 119 6;
+
+  --yellow-300: 253 230 138;
+  --yellow-400: 250 204 21;
+  --yellow-500: 234 179 8;
+  --yellow-600: 202 138 4;
+
+  --cyan-300: 125 211 252;
+  --cyan-400: 56 189 248;
+  --cyan-500: 34 211 238;
+  --cyan-600: 14 165 233;
+
+  --indigo-300: 199 210 254;
+  --indigo-400: 138 184 255;
+  --indigo-500: 91 155 255;
+  --indigo-600: 79 70 229;
+
+  --orange-300: 253 186 116;
+  --orange-400: 251 146 60;
+  --orange-500: 249 115 22;
+  --orange-600: 234 88 12;
+
+  --pink-300: 249 168 212;
+  --pink-400: 244 114 182;
+  --pink-500: 236 72 153;
+  --pink-600: 219 39 119;
+
+  /* semantic surfaces */
+  --surface-page: rgb(var(--gray-900));
+  --surface-card: rgb(var(--gray-800));
+  --surface-inset: rgb(var(--gray-850));
+  --surface-raised: rgb(var(--gray-750));
+  --surface-hover: rgb(var(--gray-700));
+  --surface-active: rgb(var(--gray-600));
+
+  /* semantic text */
+  --text-primary: rgb(var(--gray-200));
+  --text-secondary: rgb(var(--gray-300));
+  --text-muted: rgb(var(--gray-400));
+  --text-faint: rgb(var(--gray-500));
+  --text-inverse: rgb(var(--gray-900));
+
+  /* lines */
+  --border-subtle: rgb(var(--gray-700));
+  --border-strong: rgb(var(--gray-600));
+
+  /* brand */
+  --brand: rgb(var(--blue-600));
+  --brand-hover: rgb(var(--blue-500));
+  --brand-active: rgb(var(--blue-700));
+  --brand-text: rgb(var(--blue-300));
+  --brand-soft: rgba(221, 111, 74, 0.16);
+  --brand-border: rgba(221, 111, 74, 0.42);
+
+  /* status */
+  --status-success: rgb(var(--green-400));
+  --status-warning: rgb(var(--amber-400));
+  --status-danger: rgb(var(--red-400));
+  --status-info: rgb(var(--cyan-400));
+
+  /* code / terminal surface */
+  --code-bg: rgb(var(--gray-950));
+  --code-fg: rgb(var(--gray-300));
+  --code-muted: rgb(var(--gray-500));
+
+  --scrollbar-track: rgb(var(--gray-850));
+  --scrollbar-thumb: rgb(var(--gray-600));
+  --scrollbar-thumb-hover: rgb(var(--gray-500));
+}
+
+html.light {
+  --gray-950: 236 234 231;
+  --gray-900: 246 245 243;
+  --gray-850: 240 239 236;
+  --gray-800: 255 255 255;
+  --gray-750: 242 240 238;
+  --gray-700: 216 213 209;
+  --gray-600: 182 178 173;
+  --gray-500: 125 122 118;
+  --gray-400: 107 105 102;
+  --gray-300: 74 72 69;
+  --gray-200: 51 50 49;
+  --gray-100: 31 30 29;
+
+  --blue-300: 194 112 79;
+  --blue-400: 161 68 31;
+  --blue-500: 176 78 43;
+  --blue-600: 194 86 47;
+  --blue-700: 124 51 24;
+
+  --purple-300: 194 112 79;
+  --purple-400: 161 68 31;
+  --purple-500: 176 78 43;
+  --purple-600: 194 86 47;
+
+  --green-300: 22 101 52;
+  --green-400: 21 128 61;
+  --green-500: 34 197 94;
+  --green-600: 21 128 61;
+
+  --red-300: 153 27 27;
+  --red-400: 185 28 28;
+  --red-500: 220 38 38;
+  --red-600: 185 28 28;
+
+  --amber-300: 146 64 14;
+  --amber-400: 146 64 14;
+  --amber-500: 217 119 6;
+  --amber-600: 180 83 9;
+
+  --yellow-300: 146 64 14;
+  --yellow-400: 161 98 7;
+  --yellow-500: 202 138 4;
+  --yellow-600: 161 98 7;
+
+  --cyan-300: 12 74 110;
+  --cyan-400: 14 116 144;
+  --cyan-500: 6 182 212;
+  --cyan-600: 8 145 178;
+
+  --indigo-300: 55 48 163;
+  --indigo-400: 67 56 202;
+  --indigo-500: 79 70 229;
+  --indigo-600: 55 48 163;
+
+  --orange-300: 154 52 18;
+  --orange-400: 194 65 12;
+  --orange-500: 234 88 12;
+  --orange-600: 194 65 12;
+
+  --pink-300: 157 23 77;
+  --pink-400: 190 24 93;
+  --pink-500: 219 39 119;
+  --pink-600: 190 24 93;
+
+  --surface-page: rgb(var(--gray-900));
+  --surface-card: rgb(var(--gray-800));
+  --surface-inset: rgb(var(--gray-850));
+  --surface-raised: rgb(var(--gray-750));
+  --surface-hover: rgb(var(--gray-700));
+  --surface-active: rgb(var(--gray-600));
+
+  --text-primary: rgb(var(--gray-200));
+  --text-secondary: rgb(var(--gray-300));
+  --text-muted: rgb(var(--gray-400));
+  --text-faint: rgb(var(--gray-500));
+  --text-inverse: rgb(var(--gray-100));
+
+  --border-subtle: rgb(var(--gray-700));
+  --border-strong: rgb(var(--gray-600));
+
+  --brand: rgb(var(--blue-600));
+  --brand-hover: rgb(var(--blue-700));
+  --brand-active: rgb(var(--blue-700));
+  --brand-text: rgb(var(--blue-400));
+  --brand-soft: rgba(194, 86, 47, 0.1);
+  --brand-border: rgba(194, 86, 47, 0.34);
+
+  --status-success: rgb(var(--green-400));
+  --status-warning: rgb(var(--amber-400));
+  --status-danger: rgb(var(--red-400));
+  --status-info: rgb(var(--cyan-400));
+
+  --code-bg: rgb(var(--gray-950));
+  --code-fg: rgb(var(--gray-300));
+  --code-muted: rgb(var(--gray-500));
+
+  --scrollbar-track: rgb(var(--gray-850));
+  --scrollbar-thumb: rgb(var(--gray-500));
+  --scrollbar-thumb-hover: rgb(var(--gray-400));
+}
+
+/* ==========================================================================
+   Motion tokens — same language as Wosai Canvas
+   ========================================================================== */
+:root {
+  --duration-instant: 1ms;
+  --duration-fast: 120ms;
+  --duration-selection: 200ms;
+  --duration-snap: 260ms;
+  --duration-standard: 340ms;
+  --duration-modal: 220ms;
+  --duration-exit: 140ms;
+
+  --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-selection: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-exit: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: var(--duration-instant);
+    --duration-selection: var(--duration-instant);
+    --duration-snap: var(--duration-instant);
+    --duration-standard: var(--duration-instant);
+    --duration-modal: var(--duration-instant);
+    --duration-exit: var(--duration-instant);
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: var(--duration-instant) !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: var(--duration-instant) !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ==========================================================================
+   Base
+   ========================================================================== */
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    background: var(--surface-page);
+    color: var(--text-primary);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* One focus ring for the whole app */
+  :is(button, [role="button"], [role="tab"], [role="option"], a[href], summary, input, select, textarea, [tabindex]:not([tabindex="-1"])):focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+}
+
+@layer components {
+  /* Shared control recipes — one language for every button in the app */
+  .ui-btn {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-md border text-xs font-medium select-none;
+    @apply transition-[background-color,border-color,color,opacity,transform] duration-150;
+    @apply active:scale-[0.98] disabled:opacity-45 disabled:cursor-not-allowed disabled:active:scale-100;
+  }
+
+  .ui-btn-primary {
+    @apply ui-btn bg-blue-600 border-blue-600 text-white hover:bg-blue-500 hover:border-blue-500;
+  }
+
+  .ui-btn-secondary {
+    @apply ui-btn bg-gray-800 border-gray-600 text-gray-300 hover:bg-gray-700 hover:text-white;
+  }
+
+  .ui-btn-ghost {
+    @apply ui-btn bg-transparent border-transparent text-gray-400 hover:bg-gray-800 hover:text-gray-100;
+  }
+
+  .ui-btn-danger {
+    @apply ui-btn bg-red-600/80 border-red-600/80 text-white hover:bg-red-600;
+  }
+
+  .ui-icon-btn {
+    @apply inline-flex items-center justify-center w-8 h-8 rounded-md border border-gray-600 bg-gray-800 text-gray-400;
+    @apply transition-[background-color,border-color,color,transform] duration-150 active:scale-95;
+    @apply hover:bg-gray-700 hover:text-white disabled:opacity-45 disabled:cursor-not-allowed disabled:active:scale-100;
+  }
+
+  .ui-input {
+    @apply w-full rounded-md border border-gray-600 bg-gray-800 px-3 py-2 text-sm text-gray-100;
+    @apply transition-[border-color,box-shadow] duration-150;
+  }
+
+  .ui-input:focus {
+    @apply border-blue-500 outline-none;
+    box-shadow: 0 0 0 3px var(--brand-soft);
+  }
+
+  .ui-card {
+    @apply rounded-lg border border-gray-700 bg-gray-800;
+  }
+
+  .ui-panel-title {
+    @apply text-sm font-semibold text-gray-100;
+  }
+
+  .ui-muted {
+    color: var(--text-muted);
+  }
+}
+
+/* ==========================================================================
+   Keyframes
+   ========================================================================== */
+@keyframes ui-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.955);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes ui-modal-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(6px) scale(0.965);
+  }
+}
+
+@keyframes ui-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes ui-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ui-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes ui-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes ui-progress {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(300%); }
+}
+
+.animate-modal-in { animation: ui-modal-in var(--duration-modal) var(--ease-standard); }
+.animate-modal-out { animation: ui-modal-out var(--duration-exit) var(--ease-exit); }
+.animate-backdrop-in { animation: ui-backdrop-in var(--duration-fast) var(--ease-standard); }
+.animate-fade-up { animation: ui-fade-up var(--duration-fast) var(--ease-standard); }
+.animate-fade-in { animation: ui-fade-in var(--duration-fast) var(--ease-standard); }
+.animate-pop { animation: ui-pop var(--duration-snap) var(--ease-selection); }
+
+/* Scrollbars */
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
+.scrollbar-default::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.scrollbar-default::-webkit-scrollbar-track {
+  background: var(--scrollbar-track);
+}
+
+.scrollbar-default::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: 4px;
+}
+
+.scrollbar-default::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
+}

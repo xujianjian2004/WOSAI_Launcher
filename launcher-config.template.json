@@ -1,0 +1,26 @@
+{
+  "banner": "https://cdn.jsdelivr.net/gh/AIGCTV/V-comfyui-launcher@main/docs/images/banner.png",
+  "announcement": {
+    "title": "Welcome to AIGCTV Launcher",
+    "title_zh": "欢迎使用 AIGCTV 启动器",
+    "title_en": "Welcome to AIGCTV Launcher",
+    "time": "2026-01-01"
+  },
+  "resources": [
+    {
+      "id": "comfyPack",
+      "url": "https://example.com/comfy-pack"
+    }
+  ],
+  "tutorials": {
+    "viewMoreUrl": "https://example.com/tutorials",
+    "list": [
+      {
+        "title": "Tutorial title",
+        "platform": "Platform",
+        "views": "0",
+        "url": "https://example.com/tutorial"
+      }
+    ]
+  }
+}

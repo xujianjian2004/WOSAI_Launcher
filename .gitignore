@@ -1,0 +1,93 @@
+# Ignore everything by default so the public repo stays source-only.
+*
+
+# Repository metadata and docs
+!.gitignore
+!.gitattributes
+!.github/
+!.github/**
+!.githooks/
+!.githooks/**
+!README.md
+!README_CN.md
+!SECURITY.md
+!CONTRIBUTING.md
+!ps-plugin-update-guide.md
+!NOTICE.md
+!LICENSE.txt
+!LICENSE.electron.txt
+
+# Documentation assets
+!docs/
+!docs/**
+
+# Agent workflow docs
+!.agent/
+!.agent/**
+
+# Application source
+!electron/
+!electron/**
+!components/
+!components/**
+!services/
+!services/**
+!i18n/
+!i18n/**
+!public/
+!public/**
+!scripts/
+!scripts/**
+!*.tsx
+!*.ts
+!*.cjs
+!*.js
+!*.json
+!*.html
+!*.css
+generate-build-info.js
+public/*副本*
+
+# Dependency and build outputs
+node_modules/
+dist/
+dist-electron/
+
+# Packaged Electron runtime files copied into the workspace root
+chrome_*.pak
+d3dcompiler_47.dll
+ffmpeg.dll
+icudtl.dat
+libEGL.dll
+libGLESv2.dll
+resources.pak
+snapshot_blob.bin
+v8_context_snapshot.bin
+vk_swiftshader.dll
+vk_swiftshader_icd.json
+vulkan-1.dll
+LICENSES.chromium.html
+locales/
+resources/
+
+# Local/private runtime state
+.env
+.env.*
+!.env.example
+launcher-settings.json
+rh-config.json
+**/rh-config.json
+**/launcher-settings.json
+**/.env
+**/.env.*
+!/.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Logs, caches, and temporary working copies
+*.log
+.cache/
+.vite/
+modified_files/

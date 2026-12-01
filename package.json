@@ -1,0 +1,129 @@
+{
+  "name": "comfyui-portable-launcher",
+  "productName": "VLauncher",
+  "version": "1.2.0",
+  "license": "GPL-3.0-only",
+  "main": "electron/main.cjs",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "test:encoding": "node --test scripts/encoding.test.cjs",
+    "test:environment": "node --test scripts/environment.test.cjs",
+    "test:ps-bridge": "node --test scripts/ps-bridge-service.test.cjs",
+    "build": "node generate-build-info.cjs && tsc && vite build",
+    "preview": "vite preview",
+    "electron": "wait-on --timeout 30000 http-get://127.0.0.1:5174/index.html && electron .",
+    "electron:dev": "concurrently -k \"cross-env BROWSER=none npm run dev\" \"npm run electron\"",
+    "electron:build": "npm run release:build",
+    "electron:build:portable": "npm run release:build",
+    "electron:build:dir": "npm run release:build",
+    "electron:build:zip": "npm run release:build",
+    "release:build": "node scripts/build-release.cjs",
+    "security:check": "node scripts/security-audit.cjs source",
+    "security:history": "node scripts/security-audit.cjs history",
+    "test:security": "node --test scripts/security-audit.test.cjs",
+    "security:install-hooks": "git config core.hooksPath .githooks",
+    "release:verify": "node scripts/verify-release.cjs",
+    "release:publish": "node scripts/publish-release.cjs"
+  },
+  "dependencies": {
+    "extract-zip": "^2.0.1",
+    "lucide-react": "^0.263.1",
+    "node-7z-archive": "^1.1.7",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "react-window": "^2.2.3",
+    "yauzl": "^2.10.0"
+  },
+  "devDependencies": {
+    "@types/react": "^18.2.15",
+    "@types/react-dom": "^18.2.7",
+    "@types/react-window": "^1.8.8",
+    "@vitejs/plugin-react": "^4.0.3",
+    "autoprefixer": "^10.4.20",
+    "concurrently": "^8.2.2",
+    "cross-env": "^7.0.3",
+    "electron": "^28.1.0",
+    "electron-builder": "^24.9.1",
+    "electron-packager": "^17.1.2",
+    "javascript-obfuscator": "^4.1.0",
+    "png-to-ico": "^3.0.1",
+    "rcedit": "^4.0.1",
+    "sharp": "^0.34.5",
+    "tailwindcss": "^3.4.17",
+    "terser": "^5.44.1",
+    "to-ico": "^1.1.5",
+    "typescript": "^5.0.2",
+    "vite": "^4.4.5",
+    "wait-on": "^7.2.0"
+  },
+  "build": {
+    "appId": "com.aigctv.launcher",
+    "productName": "VLauncher",
+    "executableName": "VLauncher",
+    "copyright": "Copyright (c) 2026 AIGCTV",
+    "afterPack": "./scripts/afterPack.cjs",
+    "directories": {
+      "output": "dist-electron"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "public/**/*",
+      "node_modules/**/*",
+      "!node_modules/**/README*",
+      "!node_modules/**/test/**",
+      "!node_modules/**/*.map",
+      "build-info.json",
+      "!**/.env*",
+      "!**/rh-config.json",
+      "!**/launcher-settings.json",
+      "!**/*.pem",
+      "!**/*.key",
+      "!**/*.p12",
+      "!**/*.pfx",
+      "!**/*.log",
+      "!**/*.map",
+      "!**/fixtures/**",
+      "!**/testdata/**",
+      "!public/*副本*",
+      "!node_modules/when/scripts/**"
+    ],
+    "asar": true,
+    "asarUnpack": [
+      "**/node_modules/node-7z-archive/binaries/**/*",
+      "**/electron/ps-bridge-probe.py"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "dir",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "public/icon.ico",
+      "requestedExecutionLevel": "asInvoker",
+      "signAndEditExecutable": false,
+      "sign": null
+    },
+    "portable": {
+      "artifactName": "V_comfyui_launcher_${version}.${ext}"
+    },
+    "beforePack": "./scripts/beforePack.cjs"
+  },
+  "allowScripts": {
+    "electron": true,
+    "esbuild": true,
+    "node-7z-archive@1.1.7": true,
+    "node-unar@1.0.8": true,
+    "sharp@0.34.5": true
+  }
+}

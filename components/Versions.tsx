@@ -1,0 +1,340 @@
+import React, { useEffect, useState } from 'react';
+import { RefreshCw, CheckCircle2, ExternalLink, Loader2, Globe, X, AlertTriangle } from 'lucide-react';
+import { AppSettings, VersionInfo } from '../types';
+import { fetchAllVersions, getRepoInfo, commitUrl, RepoInfo } from '../services/githubService';
+import { useTranslation } from '../i18n';
+
+interface VersionsProps {
+    onUpdate: (version: VersionInfo) => void;
+    currentVersionId: string;
+    isUpdating: boolean;
+    useProxy: boolean;
+    onProxyToggle: (enabled: boolean) => void;
+    localVersion?: { hash: string, fullHash: string, date: string };
+    settings: AppSettings;
+    comfyRunning?: boolean;
+}
+
+// The dev list can hold thousands of commits. Rendering every row made the
+// whole table re-render on each state change (switching, log entries), which
+// froze the UI, so rows are rendered in pages and memoised.
+const PAGE_SIZE = 200;
+
+const VersionRow = React.memo(function VersionRow({
+    ver,
+    isCurrent,
+    repoInfo,
+    onUpdate,
+    disabled,
+    switching
+}: {
+    ver: VersionInfo;
+    isCurrent: boolean;
+    repoInfo: RepoInfo | null;
+    onUpdate: (version: VersionInfo) => void;
+    disabled: boolean;
+    switching: boolean;
+}) {
+    const { t } = useTranslation();
+    const isLinkable = !!ver.fullId && ver.id !== 'Error';
+
+    return (
+        <tr className={`border-b border-gray-800 transition-colors text-sm group ${isCurrent ? 'bg-green-900/20 hover:bg-green-900/30' : 'hover:bg-gray-700/40'}`}>
+            <td className="py-3 pl-4 col-span-2 w-[16%] font-mono">
+                {isLinkable ? (
+                    <a href={commitUrl(repoInfo, ver.fullId || ver.id)} target="_blank" rel="noreferrer" className={`flex items-center gap-1 hover:underline ${isCurrent ? 'text-green-400 font-bold' : 'text-blue-400'}`}>
+                        {ver.id} <ExternalLink size={10} className="opacity-0 group-hover:opacity-100 transition-opacity" />
+                    </a>
+                ) : (
+                    <span className="flex items-center gap-2 text-red-400">{ver.id}</span>
+                )}
+            </td>
+            <td className={`py-3 pr-4 max-w-[400px] ${isCurrent ? 'text-green-300' : 'text-gray-300'}`}>
+                <div className="truncate" title={ver.message}>{ver.message}</div>
+            </td>
+            <td className={`py-3 w-[25%] font-mono text-xs ${isCurrent ? 'text-green-400/70' : 'text-gray-400'}`}>{ver.date}</td>
+            <td className="py-3 w-[9%] text-center pr-2">
+                {isCurrent ? <CheckCircle2 size={18} className="text-green-500 mx-auto" /> : switching ? (
+                    <span className="inline-flex items-center gap-1 text-xs text-yellow-400 animate-fade-in">
+                        <Loader2 size={13} className="animate-spin" /> {t('versions.switching')}
+                    </span>
+                ) : (
+                    <button
+                        onClick={() => onUpdate(ver)}
+                        disabled={disabled || !isLinkable}
+                        className={`px-3 py-1 border rounded text-xs mx-auto w-16 transition-[background-color,border-color,color,transform] duration-150 active:scale-95 ${(disabled || !isLinkable)
+                            ? 'border-gray-700 text-gray-600 cursor-not-allowed'
+                            : 'border-gray-600 text-gray-400 hover:text-white hover:bg-gray-700'
+                            }`}
+                    >
+                        {t('versions.switch')}
+                    </button>
+                )}
+            </td>
+        </tr>
+    );
+});
+
+export const Versions: React.FC<VersionsProps> = ({ onUpdate, currentVersionId, isUpdating, useProxy, onProxyToggle, localVersion, settings, comfyRunning }) => {
+    const { t } = useTranslation();
+    const [activeTab, setActiveTab] = useState<'stable' | 'dev'>('stable');
+    const [stableVersions, setStableVersions] = useState<VersionInfo[]>([]);
+    const [devVersions, setDevVersions] = useState<VersionInfo[]>([]);
+    const [loading, setLoading] = useState(false);
+    const [repoInfo, setRepoInfo] = useState<RepoInfo | null>(null);
+    const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+    const [pendingSwitch, setPendingSwitch] = useState<VersionInfo | null>(null);
+    const [switchingId, setSwitchingId] = useState<string | null>(null);
+
+    // Get current display list based on active tab
+    const versions = activeTab === 'stable' ? stableVersions : devVersions;
+    const visibleVersions = versions.slice(0, visibleCount);
+
+    // Reset the paging window whenever the shown list changes
+    useEffect(() => {
+        setVisibleCount(PAGE_SIZE);
+    }, [activeTab, stableVersions, devVersions]);
+
+    // Unified refresh - fetches both lists at once
+    const refreshAll = async (force = false) => {
+        console.log(`[Versions] refreshAll called, force=${force}`);
+        setLoading(true);
+        try {
+            const { stable, dev } = await fetchAllVersions(force, settings);
+            console.log(`[Versions] Got stable: ${stable.length}, dev: ${dev.length}`);
+            setStableVersions(stable);
+            setDevVersions(dev);
+        } catch (error) {
+            console.error('[Versions] Error in refreshAll:', error);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    // Load from cache on mount
+    useEffect(() => {
+        console.log('[Versions] Initial load from cache');
+        refreshAll(false);
+        getRepoInfo(settings).then(setRepoInfo).catch(error => console.error('[Versions] Repo info failed:', error));
+    }, []);
+
+    // Track which row is being switched so the row itself shows progress.
+    useEffect(() => {
+        if (!isUpdating) {
+            setSwitchingId(null);
+            return;
+        }
+        if (pendingSwitch) setSwitchingId(pendingSwitch.id);
+    }, [isUpdating, pendingSwitch]);
+
+    const requestSwitch = (version: VersionInfo) => {
+        if (isUpdating) return;
+        setPendingSwitch(version);
+    };
+
+    const confirmSwitch = () => {
+        if (!pendingSwitch) return;
+        const target = pendingSwitch;
+        setPendingSwitch(null);
+        onUpdate(target);
+    };
+
+    const listFailed = versions.length === 1 && versions[0].id === 'Error';
+
+    return (
+        <div className="h-full flex flex-col bg-gray-900 text-gray-100 overflow-hidden">
+
+            {/* Header Section */}
+            <div className="p-6 pb-2">
+                <div className="flex justify-between items-start mb-4">
+                    <div>
+                        <div className="flex items-center gap-2 mb-1">
+                            <span className="text-gray-400 text-sm">{t('versions.remoteUrl')}:</span>
+                            <a href={repoInfo?.url ? commitUrl(repoInfo, '').replace(/\/commit\/$/, '') : 'https://github.com/comfyanonymous/ComfyUI'} target="_blank" rel="noreferrer" className="font-mono text-sm text-blue-400 hover:underline flex items-center gap-1">
+                                {repoInfo?.url || 'https://github.com/comfyanonymous/ComfyUI'} <ExternalLink size={10} />
+                            </a>
+                        </div>
+                        <div className="flex items-center gap-2 mb-1">
+                            <span className="text-gray-400 text-sm">{t('versions.currentBranch')}:</span>
+                            <span className="font-mono text-sm text-gray-200">{repoInfo?.branch || 'master'}</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                            <span className="text-gray-400 text-sm">{t('versions.currentVersion')}:</span>
+                            <span
+                                className={`font-mono text-sm transition-colors duration-150 ${isUpdating ? 'text-yellow-400' : 'text-green-400'}`}
+                                title={localVersion?.fullHash || currentVersionId}
+                            >
+                                {localVersion?.hash || currentVersionId}
+                            </span>
+                            {localVersion?.date && (
+                                <span className={`text-sm transition-colors duration-150 ${isUpdating ? 'text-yellow-400' : 'text-green-400'}`}>
+                                    {localVersion.date}
+                                </span>
+                            )}
+                            {isUpdating && <span className="text-yellow-400 text-sm animate-fade-in">({t('versions.updating')})</span>}
+                        </div>
+                    </div>
+
+                    <div className="flex gap-2 items-center">
+                        {/* GitHub proxy — the remedy for slow version lists */}
+                        <button
+                            onClick={() => onProxyToggle(!useProxy)}
+                            className={`px-3 py-1.5 border rounded text-xs flex items-center gap-1.5 transition-[background-color,border-color,color] duration-150 ${useProxy
+                                ? 'bg-blue-600/15 border-blue-600/50 text-blue-300'
+                                : 'bg-gray-800 hover:bg-gray-700 border-gray-600 text-gray-400'
+                                }`}
+                            title={useProxy ? t('versions.proxyOnTip') : t('versions.proxyOffTip')}
+                            aria-pressed={useProxy}
+                        >
+                            <Globe size={13} />
+                            {useProxy ? t('versions.proxyOn') : t('versions.proxyOff')}
+                        </button>
+
+                        <button
+                            onClick={() => refreshAll(true)}
+                            disabled={loading}
+                            className="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 border border-gray-600 rounded text-xs flex items-center gap-2 transition-[background-color,border-color,color,transform] duration-150 active:scale-95 disabled:opacity-45"
+                        >
+                            <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> {t('versions.refresh')}
+                        </button>
+                    </div>
+                </div>
+
+                {/* Tab Switcher */}
+                <div className="flex items-end gap-1 border-b border-gray-700">
+                    <button
+                        onClick={() => setActiveTab('stable')}
+                        aria-selected={activeTab === 'stable'}
+                        role="tab"
+                        className={`px-6 py-2 text-sm font-medium rounded-t-lg transition-[background-color,color] duration-150 relative top-[1px] ${activeTab === 'stable'
+                            ? 'bg-gray-800 text-white border-t border-l border-r border-gray-700'
+                            : 'bg-transparent text-gray-500 hover:text-gray-300'
+                            }`}
+                    >
+                        {t('versions.stable')}
+                    </button>
+                    <button
+                        onClick={() => setActiveTab('dev')}
+                        aria-selected={activeTab === 'dev'}
+                        role="tab"
+                        className={`px-6 py-2 text-sm font-medium rounded-t-lg transition-[background-color,color] duration-150 relative top-[1px] ${activeTab === 'dev'
+                            ? 'bg-gray-800 text-white border-t border-l border-r border-gray-700'
+                            : 'bg-transparent text-gray-500 hover:text-gray-300'
+                            }`}
+                    >
+                        {t('versions.dev')}
+                    </button>
+                </div>
+            </div>
+
+            {/* Table Data Grid */}
+            <div className="flex-1 px-6 pb-6 overflow-hidden flex flex-col">
+                <div className="bg-gray-800 border border-gray-700 rounded-b-lg rounded-tr-lg flex flex-col h-full shadow-inner overflow-hidden">
+                    <div className="grid grid-cols-12 bg-gray-900/50 p-3 text-xs font-bold text-gray-400 border-b border-gray-700">
+                        <div className="col-span-2 pl-2">{t('versions.colId')}</div>
+                        <div className="col-span-6">{t('versions.colContent')}</div>
+                        <div className="col-span-3">{t('versions.colDate')}</div>
+                        <div className="col-span-1 text-center">{t('versions.colAction')}</div>
+                    </div>
+                    {/* Refresh progress: the list stays readable while it updates */}
+                    {loading && (
+                        <div className="h-0.5 w-full overflow-hidden bg-gray-700/40">
+                            <div className="h-full w-1/3 bg-blue-500" style={{ animation: 'ui-progress 1.1s var(--ease-standard) infinite' }} />
+                        </div>
+                    )}
+                    <div className="overflow-x-auto overflow-y-auto flex-1 scrollbar-default bg-gray-850">
+                        {listFailed ? (
+                            <div className="flex flex-col items-center justify-center h-full gap-3 text-gray-400 animate-fade-up">
+                                <AlertTriangle size={22} className="text-amber-400" />
+                                <p className="text-sm">{t('versions.loadFailed')}</p>
+                                <button onClick={() => refreshAll(true)} className="ui-btn-secondary px-4 py-1.5">{t('versions.retry')}</button>
+                            </div>
+                        ) : versions.length === 0 && !loading ? (
+                            <div className="flex items-center justify-center h-full text-gray-500 text-sm">{t('versions.empty')}</div>
+                        ) : (
+                            <table className="w-full border-collapse min-w-[900px]">
+                                <tbody>
+                                    {visibleVersions.map((ver) => {
+                                        // Match by short hash (7 chars) or full hash
+                                        const isCurrent = !!(ver.id === currentVersionId ||
+                                            (localVersion?.fullHash && ver.fullId === localVersion.fullHash) ||
+                                            (localVersion?.hash && ver.id === localVersion.hash));
+
+                                        return (
+                                            <VersionRow
+                                                key={ver.id + ver.date}
+                                                ver={ver}
+                                                isCurrent={isCurrent}
+                                                repoInfo={repoInfo}
+                                                onUpdate={requestSwitch}
+                                                disabled={isUpdating}
+                                                switching={switchingId === ver.id}
+                                            />
+                                        );
+                                    })}
+                                </tbody>
+                            </table>
+                        )}
+                        {!loading && !listFailed && versions.length > visibleVersions.length && (
+                            <div className="flex justify-center py-3">
+                                <button
+                                    onClick={() => setVisibleCount(count => count + PAGE_SIZE)}
+                                    className="px-4 py-1.5 bg-gray-800 hover:bg-gray-700 border border-gray-600 rounded text-xs text-gray-300 transition-[background-color,border-color,color] duration-150"
+                                >
+                                    {t('versions.loadMore')} ({visibleVersions.length}/{versions.length})
+                                </button>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            </div>
+
+            {/* Switch confirmation */}
+            {pendingSwitch && (
+                <div
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 animate-backdrop-in"
+                    onClick={() => setPendingSwitch(null)}
+                >
+                    <div
+                        role="dialog"
+                        aria-modal="true"
+                        aria-label={t('versions.switchTitle')}
+                        className="w-[460px] rounded-lg border border-gray-700 bg-gray-800 shadow-xl animate-modal-in"
+                        onClick={event => event.stopPropagation()}
+                    >
+                        <div className="flex items-center justify-between px-5 py-3 border-b border-gray-700">
+                            <div className="flex items-center gap-2 text-gray-100 font-semibold">
+                                <RefreshCw size={16} className="text-blue-500" />
+                                {t('versions.switchTitle')}
+                            </div>
+                            <button onClick={() => setPendingSwitch(null)} className="text-gray-500 hover:text-gray-300 transition-colors" aria-label={t('common.cancel')}>
+                                <X size={16} />
+                            </button>
+                        </div>
+
+                        <div className="px-5 py-4 space-y-2 text-sm">
+                            <p className="text-gray-300">{t('versions.switchDesc', { id: pendingSwitch.id })}</p>
+                            <p className="text-gray-400 text-xs truncate" title={pendingSwitch.message}>{pendingSwitch.message}</p>
+                            {comfyRunning && (
+                                <p className="flex items-start gap-1.5 text-xs text-amber-400">
+                                    <AlertTriangle size={13} className="mt-0.5 shrink-0" />
+                                    {t('versions.switchRunningWarning')}
+                                </p>
+                            )}
+                            <p className="text-gray-500 text-xs">{t('versions.switchDepsHint')}</p>
+                        </div>
+
+                        <div className="flex justify-end gap-2 px-5 py-3 border-t border-gray-700">
+                            <button onClick={() => setPendingSwitch(null)} className="ui-btn-secondary px-4 py-1.5">
+                                {t('common.cancel')}
+                            </button>
+                            <button onClick={confirmSwitch} autoFocus className="ui-btn-primary px-4 py-1.5">
+                                {t('versions.switchConfirm')}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+};
