@@ -222,6 +222,14 @@ async function list({ comfyRoot, gitExe }) {
   return { ok: true, dir: root, items };
 }
 
+/** Split git output into real entries, dropping advisory noise. */
+function gitLines(text) {
+  return String(text || '')
+    .split(/\r?\n/)
+    .map(line => line.trim())
+    .filter(line => line && !/^warning:/i.test(line) && !/^hint:/i.test(line));
+}
+
 /** Resolve a node directory from an untrusted name without escaping custom_nodes. */
 function resolveNode(root, dirName) {
   if (typeof dirName !== 'string' || !dirName || dirName.includes('/') || dirName.includes('\\') || dirName === '.' || dirName === '..') {
@@ -447,10 +455,19 @@ async function update({ comfyRoot, gitExe, pythonExe, settings, dirName, onLog =
   const target = resolveNode(root, dirName);
   if (!fs.existsSync(path.join(target, '.git'))) fail('NOT_GIT', 'This extension is not a git repository');
 
-  const dirty = (await run(gitExe, ['-C', target, 'status', '--porcelain'], { timeoutMs: 60000 }))
-    .split(/\r?\n/).filter(Boolean);
+  // `git status` also reports stale stat entries and untracked scratch files
+  // (__pycache__, generated dirs). Neither can be damaged by a fast-forward, yet
+  // both used to block every update, so only real edits against HEAD count now.
+  try {
+    await run(gitExe, ['-C', target, 'update-index', '--refresh'], { timeoutMs: 60000 });
+  } catch (_error) {
+    /* refresh is best effort */
+  }
+
+  const dirty = gitLines(await run(gitExe, ['-C', target, 'diff', 'HEAD', '--ignore-cr-at-eol', '--name-only'], { timeoutMs: 60000 }));
   if (dirty.length) {
-    fail('LOCAL_CHANGES', `Local changes found in ${dirty.length} file(s). Commit or discard them before updating.`);
+    const sample = dirty.slice(0, 3).join(', ');
+    fail('LOCAL_CHANGES', `${dirty.length} file(s) have local edits (${sample}${dirty.length > 3 ? ', …' : ''}). Commit or discard them before updating.`);
   }
 
   const before = await readGitInfo(target, gitExe);
