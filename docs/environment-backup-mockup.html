@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<title>维护页设计稿 · 环境 / 备份</title>
+<style>
+  :root {
+    --page: #11101d;
+    --rail: #1b1a28;
+    --card: #262633;
+    --inset: #1b1a28;
+    --line: #353345;
+    --line-soft: rgba(53, 51, 69, .7);
+    --text: #f6f5fb;
+    --text-2: #c3c2d1;
+    --text-3: #a3a1b3;
+    --text-4: #858399;
+    --brand: #c2562f;
+    --brand-hi: #dd6f4a;
+    --brand-soft: rgba(221, 111, 74, .16);
+    --ok: #4ade80;
+    --warn: #fbbf24;
+    --danger: #f87171;
+    --wash: rgba(235, 235, 245, .08);
+    --field: #1b1a28;
+  }
+  html[data-theme="light"] {
+    --page: #f6f5f3;
+    --rail: #f0efec;
+    --card: #ffffff;
+    --inset: #f0efec;
+    --line: #d8d5d1;
+    --line-soft: rgba(216, 213, 209, .8);
+    --text: #1f1e1d;
+    --text-2: #4a4845;
+    --text-3: #555352;
+    --text-4: #767370;
+    --brand: #c2562f;
+    --brand-hi: #b04e2b;
+    --brand-soft: rgba(194, 86, 47, .10);
+    --ok: #15803d;
+    --warn: #92400e;
+    --danger: #b91c1c;
+    --wash: rgba(39, 38, 37, .05);
+    --field: #ffffff;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: #0b0a14;
+    font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+    color: var(--text);
+    display: flex;
+    justify-content: center;
+    padding: 28px 16px 48px;
+  }
+
+  /* ── 应用外壳 ───────────────────────────────────────────── */
+  .app {
+    width: 1280px;
+    height: 860px;
+    background: var(--page);
+    border-radius: 10px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, .45);
+    border: 1px solid rgba(255, 255, 255, .06);
+  }
+  .titlebar {
+    height: 64px;
+    background: var(--rail);
+    border-bottom: 1px solid var(--line-soft);
+    display: flex;
+    align-items: center;
+    padding: 0 24px;
+    gap: 12px;
+    flex: 0 0 auto;
+  }
+  .brand { font-size: 17px; font-weight: 600; letter-spacing: .3px; }
+  .chip {
+    font: 11px ui-monospace, Consolas, monospace;
+    color: var(--text-3);
+    border: 1px solid var(--line);
+    background: var(--card);
+    padding: 1px 8px;
+    border-radius: 6px;
+  }
+  .winbtns { margin-left: auto; display: flex; gap: 4px; }
+  .winbtn {
+    width: 40px; height: 36px; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text-3); font-size: 13px; cursor: default;
+  }
+  .winbtn:hover { background: var(--wash); color: var(--text); }
+
+  .body { flex: 1; display: flex; min-height: 0; }
+
+  /* ── 侧栏 ──────────────────────────────────────────────── */
+  .rail {
+    width: 88px;
+    background: var(--rail);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-top: 8px;
+    gap: 2px;
+    flex: 0 0 auto;
+  }
+  .nav {
+    width: 72px; height: 72px; border-radius: 8px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 4px; color: var(--text-3); font-size: 13px; cursor: default;
+  }
+  .nav:hover { background: var(--wash); color: var(--text-2); }
+  .nav.active { background: var(--brand-soft); color: var(--brand-hi); border: 1px solid rgba(221, 111, 74, .3); }
+  html[data-theme="light"] .nav.active { color: var(--brand); border-color: rgba(194, 86, 47, .28); }
+  .nav .ico { font-size: 18px; line-height: 1; }
+  .rail .spacer { flex: 1; }
+
+  /* ── 内容 ──────────────────────────────────────────────── */
+  .content { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 16px 24px 0; }
+
+  .tabs {
+    display: inline-flex; gap: 2px; padding: 3px;
+    border: 1px solid var(--line); border-radius: 10px;
+    background: var(--inset); align-self: flex-start;
+  }
+  .tab {
+    padding: 6px 16px; border-radius: 8px; font-size: 13px; font-weight: 500;
+    color: var(--text-3); cursor: pointer; border: 0; background: transparent;
+    font-family: inherit;
+  }
+  .tab:hover { color: var(--text-2); }
+  .tab.active { background: var(--brand); color: #fff; }
+
+  .page { display: none; flex: 1; min-height: 0; flex-direction: column; padding-top: 14px; }
+  .page.active { display: flex; }
+
+  .topline { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .field {
+    height: 34px; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--field); color: var(--text); padding: 0 10px 0 30px;
+    font-size: 13px; width: 280px; outline: none;
+  }
+  .field:focus { border-color: var(--brand); }
+  .search { position: relative; }
+  .search::before {
+    content: "⌕"; position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+    color: var(--text-4); font-size: 15px;
+  }
+  .meta { font-size: 12px; color: var(--text-3); }
+  .meta b { color: var(--text-2); font-weight: 600; }
+
+  .btn {
+    height: 32px; padding: 0 12px; border-radius: 8px; font-size: 12px; font-weight: 500;
+    border: 1px solid var(--line); background: var(--card); color: var(--text-2);
+    display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-family: inherit;
+  }
+  .btn:hover { background: var(--wash); color: var(--text); }
+  .btn.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .btn.primary:hover { background: var(--brand-hi); border-color: var(--brand-hi); }
+  .btn.ghost { background: transparent; border-color: transparent; color: var(--text-3); }
+  .btn.ghost:hover { background: var(--wash); color: var(--text); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn.sm { height: 26px; padding: 0 9px; font-size: 11px; }
+
+  .cols { display: flex; gap: 16px; flex: 1; min-height: 0; }
+  .left { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .right { width: 420px; flex: 0 0 auto; display: flex; flex-direction: column; gap: 12px; }
+
+  .panel {
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    overflow: hidden; display: flex; flex-direction: column; min-height: 0;
+  }
+  .panel.pad { padding: 14px; gap: 12px; }
+  .panel-head {
+    display: flex; align-items: center; gap: 8px;
+    padding: 12px 14px 10px; border-bottom: 1px solid var(--line-soft);
+  }
+  .panel-title { font-size: 13px; font-weight: 600; color: var(--text); }
+  .panel-title .hint { font-weight: 400; color: var(--text-4); margin-left: 6px; font-size: 11px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead th {
+    position: sticky; top: 0; background: var(--card);
+    text-align: left; font-size: 11px; font-weight: 700; color: var(--text-4);
+    padding: 8px 14px; border-bottom: 1px solid var(--line-soft);
+  }
+  tbody td { padding: 7px 14px; border-bottom: 1px solid var(--line-soft); color: var(--text-2); }
+  tbody tr:hover { background: var(--wash); }
+  td.ver, th.ver { text-align: right; font-family: ui-monospace, Consolas, monospace; font-size: 12px; width: 120px; }
+  td.act { width: 70px; text-align: right; }
+  .link { color: var(--text-3); cursor: pointer; font-size: 11px; }
+  .link:hover { color: var(--danger); }
+  .tablewrap { flex: 1; overflow: auto; min-height: 0; }
+
+  .row { display: flex; align-items: center; gap: 8px; }
+  .label { font-size: 12px; color: var(--text-3); width: 72px; flex: 0 0 auto; }
+  .select, .input {
+    height: 32px; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--field); color: var(--text); font-size: 12px; padding: 0 10px;
+    outline: none; font-family: inherit; min-width: 0;
+  }
+  .select:focus, .input:focus { border-color: var(--brand); }
+  .grow { flex: 1; min-width: 0; }
+
+  .latency { font-size: 11px; color: var(--text-4); display: flex; flex-wrap: wrap; gap: 10px; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; margin-right: 4px; }
+
+  .tools { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+  /* 日志 */
+  .logbar { margin-top: 14px; border-top: 1px solid var(--line-soft); padding: 10px 0 12px; flex: 0 0 auto; }
+  .loghead { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .logtitle { font-size: 13px; font-weight: 600; }
+  .loghead .meta { flex: 1; }
+  .log {
+    height: 132px; overflow: auto; background: var(--inset); border: 1px solid var(--line);
+    border-radius: 10px; padding: 10px 12px;
+    font: 12px/1.7 ui-monospace, Consolas, monospace; color: var(--text-3);
+  }
+  .log .ok { color: var(--ok); }
+  .log .brand { color: var(--brand-hi); }
+  html[data-theme="light"] .log .brand { color: var(--brand); }
+
+  /* 备份页 */
+  .modecard { padding: 16px; display: flex; gap: 40px; }
+  .mode { display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 13px; color: var(--text-3); }
+  .mode input { display: none; }
+  .radio { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--line); }
+  .mode.on { color: var(--text); }
+  .mode.on .radio { border-color: var(--brand); background: var(--brand); box-shadow: inset 0 0 0 3px var(--card); }
+  .pathrow { display: flex; align-items: center; gap: 10px; padding: 10px 0; }
+  .pathrow + .pathrow { border-top: 1px solid var(--line-soft); }
+  .pathlabel { width: 150px; font-size: 13px; color: var(--text-2); }
+  .input.mono { font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+
+  .precheck { display: flex; flex-wrap: wrap; gap: 16px; font-size: 12px; color: var(--text-3); }
+  .precheck b { color: var(--text); font-family: ui-monospace, Consolas, monospace; }
+  .banner {
+    display: flex; align-items: flex-start; gap: 8px; font-size: 12px;
+    border-radius: 8px; padding: 8px 10px; border: 1px solid;
+  }
+  .banner.ok { color: var(--ok); border-color: rgba(74, 222, 128, .35); background: rgba(74, 222, 128, .08); }
+  .banner.warn { color: var(--warn); border-color: rgba(251, 191, 36, .35); background: rgba(251, 191, 36, .08); }
+
+  .progresswrap { display: flex; align-items: center; gap: 12px; margin-top: 4px; }
+  .track { flex: 1; height: 8px; border-radius: 999px; background: var(--line); overflow: hidden; }
+  .fill { height: 100%; width: 0%; background: var(--brand); border-radius: 999px; transition: width .25s ease-out; }
+  .pct { font: 12px ui-monospace, Consolas, monospace; color: var(--text-3); width: 130px; text-align: right; }
+
+  .legend { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line-soft); font-size: 12px; color: var(--text-4); line-height: 1.9; }
+  .legend b { color: var(--text-2); }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- 标题栏 -->
+  <div class="titlebar">
+    <div class="brand">WOSAI 启动器</div>
+    <div class="chip">V1.2.0</div>
+    <div class="winbtns">
+      <div class="winbtn">—</div>
+      <div class="winbtn">▢</div>
+      <div class="winbtn">✕</div>
+    </div>
+  </div>
+
+  <div class="body">
+    <!-- 侧栏 -->
+    <div class="rail">
+      <div class="nav"><div class="ico">▶</div>启动</div>
+      <div class="nav"><div class="ico">⌘</div>控制台</div>
+      <div class="nav"><div class="ico">≣</div>版本</div>
+      <div class="nav active"><div class="ico">✦</div>维护</div>
+      <div class="nav"><div class="ico">⚙</div>设置</div>
+      <div class="nav"><div class="ico">▤</div>教程</div>
+      <div class="spacer"></div>
+      <div class="nav" id="themeBtn"><div class="ico">☀</div>主题</div>
+    </div>
+
+    <div class="content">
+      <!-- 分段 -->
+      <div class="tabs">
+        <button class="tab active" data-page="env">环境</button>
+        <button class="tab" data-page="backup">备份</button>
+      </div>
+
+      <!-- ══════════ 环境页 ══════════ -->
+      <div class="page active" id="page-env">
+        <div class="topline">
+          <div class="search"><input class="field" id="filter" placeholder="搜索已安装包…" /></div>
+          <span class="meta">共 <b id="pkgCount">128</b> 个包 · Python <b>3.13.15</b> · 镜像 <b>阿里云</b></span>
+          <div style="margin-left:auto; display:flex; gap:8px;">
+            <button class="btn">⟳ 刷新已装包</button>
+            <button class="btn primary">＋ 安装新包</button>
+          </div>
+        </div>
+
+        <div class="cols">
+          <div class="left">
+            <div class="panel">
+              <div class="panel-head"><span class="panel-title">已安装包<span class="hint">来自 pip freeze</span></span></div>
+              <div class="tablewrap">
+                <table>
+                  <thead><tr><th>包名</th><th class="ver">版本</th><th class="act">操作</th></tr></thead>
+                  <tbody id="pkgs"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="right">
+            <div class="panel pad">
+              <div class="panel-title">镜像源</div>
+              <div class="row">
+                <span class="label">当前镜像</span>
+                <select class="select grow" id="mirror">
+                  <option>阿里云</option><option>清华大学</option><option>中科大</option>
+                  <option>华为云</option><option>腾讯云</option><option>官方源</option>
+                </select>
+                <button class="btn" id="testMirror">测速</button>
+                <button class="btn primary">选用</button>
+              </div>
+              <div class="latency" id="latency">点击「测速」查看各源延迟</div>
+            </div>
+
+            <div class="panel pad">
+              <div class="panel-title">安装 / 升级</div>
+              <div class="row">
+                <span class="label">库名</span>
+                <input class="input grow" id="pkgName" placeholder="如 numpy" />
+                <span class="label" style="width:36px">版本</span>
+                <select class="select" style="width:150px" id="version"><option>查询后选择…</option></select>
+              </div>
+              <div class="row">
+                <button class="btn primary">安装</button>
+                <button class="btn">安装 .whl</button>
+                <button class="btn">源码安装</button>
+              </div>
+              <div class="meta" id="installHint">输入库名后自动查询可用版本，已装的包默认选中当前版本。</div>
+            </div>
+
+            <div class="panel pad">
+              <div class="panel-title">工具</div>
+              <div class="tools">
+                <button class="btn">冲突检测（pip check）</button>
+                <button class="btn">导出库列表</button>
+                <button class="btn">还原库列表</button>
+                <button class="btn">打开环境目录</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="logbar">
+          <div class="loghead">
+            <span class="logtitle">任务日志</span>
+            <span class="meta">所有 pip 任务的输出都会显示在这里</span>
+            <button class="btn sm">复制</button>
+            <button class="btn sm">清空</button>
+            <button class="btn sm">导出</button>
+          </div>
+          <div class="log" id="logEnv">
+            <div>[env] python -m pip freeze → 128 packages</div>
+            <div>[mirror] 阿里云 31ms · 清华大学 48ms · 中科大 62ms</div>
+            <div class="ok">[ok] 未发现依赖冲突（pip check 通过）</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════════ 备份页 ══════════ -->
+      <div class="page" id="page-backup">
+        <div class="panel" style="margin-bottom:12px">
+          <div class="panel-head"><span class="panel-title">操作模式</span></div>
+          <div class="modecard">
+            <label class="mode on" data-mode="backup"><span class="radio"></span>备份（环境 → 备份目录）</label>
+            <label class="mode" data-mode="restore"><span class="radio"></span>还原（备份 → 环境）</label>
+            <label class="mode" data-mode="migrate"><span class="radio"></span>迁移（环境 → 新位置）</label>
+          </div>
+        </div>
+
+        <div class="panel" style="margin-bottom:12px">
+          <div class="panel-head"><span class="panel-title">路径</span></div>
+          <div style="padding: 6px 16px 14px">
+            <div class="pathrow">
+              <span class="pathlabel" id="srcLabel">源（环境 python 目录）</span>
+              <input class="input mono grow" id="srcPath" value="D:\Comfy-Desktop\ComfyUI-Installs\ComfyUI\ComfyUI\.venv\Scripts" />
+              <button class="btn">浏览…</button>
+            </div>
+            <div class="pathrow">
+              <span class="pathlabel" id="dstLabel">目标（备份目录）</span>
+              <input class="input mono grow" id="dstPath" placeholder="选择一个目录…" />
+              <button class="btn">浏览…</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel pad" style="margin-bottom:12px">
+          <div class="panel-title">预检</div>
+          <div class="precheck">
+            <span>环境大小 <b>24.8 GB</b></span>
+            <span>目标盘剩余 <b>322 GB</b></span>
+            <span>预计文件数 <b>158 026</b></span>
+          </div>
+          <div class="banner ok" id="spaceBanner">✅ 空间充足（剩余为目标大小的 13 倍）</div>
+          <div class="banner warn" id="restoreBanner" style="display:none">⚠ 还原会覆盖目标目录中的同名文件，建议先关闭 ComfyUI；已勾选「还原前自动备份当前环境」。</div>
+        </div>
+
+        <div class="panel pad">
+          <div class="row">
+            <button class="btn primary" id="startBtn">开始备份</button>
+            <span class="meta" id="startHint">过程可取消，已复制的文件会保留在目标目录</span>
+          </div>
+          <div class="progresswrap" id="progressWrap" style="display:none">
+            <div class="track"><div class="fill" id="fill"></div></div>
+            <span class="pct" id="pct">0% · 0 / 158 026</span>
+            <button class="btn" id="cancelBtn">取消</button>
+          </div>
+        </div>
+
+        <div style="flex:1"></div>
+
+        <div class="logbar">
+          <div class="loghead">
+            <span class="logtitle">任务日志</span>
+            <span class="meta">robocopy 输出会被逐行解析成进度</span>
+            <button class="btn sm">复制</button>
+            <button class="btn sm">清空</button>
+            <button class="btn sm">导出</button>
+          </div>
+          <div class="log" id="logBackup">
+            <div>[precheck] 扫描源目录：158 026 个文件 · 24.8 GB</div>
+            <div>[precheck] 目标盘剩余 322 GB → 空间充足</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="legend">
+        <b>设计稿说明</b>：① 左栏为可滚动包表（真实实现用 200 行分页 + 行 memo，沿用版本页做法）；
+        ② 右栏三段固定 420px，窄窗下沉；③ 任务日志与 ComfyUI 控制台分离，避免刷屏；
+        ④ 备份页三模式共用一套路径卡，仅切换标签与提示；⑤ 配色、圆角、间距取自启动器现有令牌（陶土色 #C2562F / 卡片与发丝线）。
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // 主题切换
+  const themeBtn = document.getElementById('themeBtn');
+  themeBtn.addEventListener('click', () => {
+    const html = document.documentElement;
+    const next = html.dataset.theme === 'dark' ? 'light' : 'dark';
+    html.dataset.theme = next;
+    themeBtn.querySelector('.ico').textContent = next === 'dark' ? '☀' : '☾';
+  });
+
+  // 分段切换
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t === tab));
+      document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + tab.dataset.page));
+    });
+  });
+
+  // 已装包（示例数据，取真实环境里靠前的包名）
+  const PACKAGES = [
+    ['antlr4-python3-runtime', '4.9.3'], ['anyio', '4.15.1'], ['argostranslate', '1.11.0'],
+    ['attrs', '26.1.0'], ['av', '17.0.2'], ['blake3', '1.0.11'], ['blend_modes', '2.2.0'],
+    ['blis', '1.3.4'], ['certifi', '2026.1.31'], ['charset-normalizer', '3.4.1'],
+    ['click', '8.1.8'], ['colorama', '0.4.6'], ['comfyui-frontend-package', '1.36.11'],
+    ['contourpy', '1.3.3'], ['cuda-bindings', '13.0.2'], ['cycler', '0.12.1'],
+    ['diffusers', '0.36.0'], ['einops', '0.8.1'], ['filelock', '3.19.1'], ['fonttools', '4.59.0'],
+    ['fsspec', '2026.1.0'], ['huggingface-hub', '1.1.4'], ['idna', '3.11'], ['jinja2', '3.1.6'],
+    ['kornia', '0.8.1'], ['llvmlite', '0.45.0'], ['markupsafe', '3.0.3'], ['networkx', '3.5'],
+    ['numba', '0.62.0'], ['numpy', '2.1.0'], ['nvidia-cublas-cu12', '12.8.4.1'],
+    ['opencv-python', '4.12.0.88'], ['packaging', '25.0'], ['pillow', '11.3.0'],
+    ['psutil', '7.0.0'], ['pydantic', '2.12.3'], ['requests', '2.33.1'], ['safetensors', '0.6.2'],
+    ['scipy', '1.16.2'], ['sentencepiece', '0.2.1'], ['soundfile', '0.13.1'],
+    ['tokenizers', '0.22.1'], ['torch', '2.8.0'], ['torchaudio', '2.8.0'], ['torchvision', '0.23.0'],
+    ['tqdm', '4.67.1'], ['transformers', '4.57.1'], ['triton-windows', '3.4.0'],
+    ['typing-extensions', '4.15.0'], ['urllib3', '2.6.2'], ['xformers', '0.0.32.post2']
+  ];
+  const tbody = document.getElementById('pkgs');
+  const render = filter => {
+    const q = (filter || '').trim().toLowerCase();
+    const rows = PACKAGES.filter(([n, v]) => !q || n.toLowerCase().includes(q) || v.includes(q));
+    tbody.innerHTML = rows.map(([n, v]) => (
+      '<tr><td>' + n + '</td><td class="ver">' + v + '</td>' +
+      '<td class="act"><span class="link">卸载</span></td></tr>'
+    )).join('');
+    document.getElementById('pkgCount').textContent = rows.length ? 128 : 0;
+  };
+  render('');
+  document.getElementById('filter').addEventListener('input', e => render(e.target.value));
+
+  // 镜像测速（演示数据）
+  document.getElementById('testMirror').addEventListener('click', () => {
+    const list = [['阿里云', 31], ['清华大学', 48], ['中科大', 62], ['华为云', 88], ['腾讯云', 96], ['官方源', null]];
+    document.getElementById('latency').innerHTML = list.map(([n, ms]) => {
+      const color = ms === null ? 'var(--danger)' : ms < 60 ? 'var(--ok)' : 'var(--warn)';
+      return '<span><span class="dot" style="background:' + color + '"></span>' + n + ' ' + (ms === null ? '超时' : ms + ' ms') + '</span>';
+    }).join('');
+  });
+
+  // 库名 → 版本（演示）
+  const VERSIONS = {
+    numpy: ['2.3.4', '2.2.1', '2.1.0', '2.0.2', '1.26.4'],
+    torch: ['2.9.0+cu128', '2.8.0+cu128', '2.7.1+cu126'],
+    pillow: ['11.3.0', '11.2.1', '11.0.0'],
+    requests: ['2.33.1', '2.32.5', '2.32.3']
+  };
+  document.getElementById('pkgName').addEventListener('input', e => {
+    const name = e.target.value.trim().toLowerCase();
+    const versions = VERSIONS[name] || [];
+    const select = document.getElementById('version');
+    select.innerHTML = versions.length
+      ? versions.map(v => '<option>' + v + '</option>').join('')
+      : '<option>查询后选择…</option>';
+    const hint = document.getElementById('installHint');
+    const installed = PACKAGES.find(([n]) => n === name);
+    hint.textContent = installed
+      ? '已安装 ' + installed[1] + '，可选择其它版本后升级。'
+      : (versions.length ? '查询到 ' + versions.length + ' 个可用版本。' : '输入库名后自动查询可用版本。');
+  });
+
+  // 备份模式切换
+  document.querySelectorAll('.mode').forEach(mode => {
+    mode.addEventListener('click', () => {
+      document.querySelectorAll('.mode').forEach(m => m.classList.toggle('on', m === mode));
+      const m = mode.dataset.mode;
+      const srcLabel = document.getElementById('srcLabel');
+      const dstLabel = document.getElementById('dstLabel');
+      const startBtn = document.getElementById('startBtn');
+      const restoreBanner = document.getElementById('restoreBanner');
+      if (m === 'backup') {
+        srcLabel.textContent = '源（环境 python 目录）';
+        dstLabel.textContent = '目标（备份目录）';
+        startBtn.textContent = '开始备份';
+        restoreBanner.style.display = 'none';
+      } else if (m === 'restore') {
+        srcLabel.textContent = '源（备份目录）';
+        dstLabel.textContent = '目标（环境 python 目录）';
+        startBtn.textContent = '开始还原';
+        restoreBanner.style.display = 'flex';
+      } else {
+        srcLabel.textContent = '源（环境 python 目录）';
+        dstLabel.textContent = '目标（新位置）';
+        startBtn.textContent = '开始迁移';
+        restoreBanner.style.display = 'none';
+      }
+    });
+  });
+
+  // 备份进度演示
+  let timer = null;
+  document.getElementById('startBtn').addEventListener('click', () => {
+    const wrap = document.getElementById('progressWrap');
+    const fill = document.getElementById('fill');
+    const pct = document.getElementById('pct');
+    const log = document.getElementById('logBackup');
+    const startBtn = document.getElementById('startBtn');
+    if (timer) return;
+    wrap.style.display = 'flex';
+    startBtn.disabled = true;
+    let done = 0;
+    const total = 158026;
+    log.innerHTML += '<div>[robocopy] 开始复制 /MT:16 …</div>';
+    timer = setInterval(() => {
+      done = Math.min(total, done + 7200);
+      const ratio = done / total;
+      fill.style.width = (ratio * 100).toFixed(1) + '%';
+      pct.textContent = Math.round(ratio * 100) + '% · ' + done.toLocaleString() + ' / ' + total.toLocaleString();
+      if (done % 21600 === 0) log.innerHTML += '<div>[robocopy] ' + done.toLocaleString() + ' Copied</div>';
+      log.scrollTop = log.scrollHeight;
+      if (done >= total) {
+        clearInterval(timer); timer = null;
+        startBtn.disabled = false;
+        log.innerHTML += '<div class="ok">[ok] 备份完成（24.8 GB）</div>';
+      }
+    }, 320);
+  });
+  document.getElementById('cancelBtn').addEventListener('click', () => {
+    const log = document.getElementById('logBackup');
+    if (timer) { clearInterval(timer); timer = null; }
+    document.getElementById('startBtn').disabled = false;
+    log.innerHTML += '<div>[cancel] 已取消，已复制的文件保留在目标目录</div>';
+  });
+</script>
+</body>
+</html>
