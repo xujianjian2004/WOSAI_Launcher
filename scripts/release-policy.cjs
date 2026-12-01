@@ -10,7 +10,14 @@ function git(args) {
 function sourceSnapshot() {
     const files = [...new Set(git(['ls-files', '--cached', '--others', '--exclude-standard', '-z']).split('\0').filter(Boolean))].sort();
     const hash = crypto.createHash('sha256');
-    for (const name of files) hash.update(name).update('\0').update(fs.readFileSync(path.join(root, name))).update('\0');
+    for (const name of files) {
+        // Files deleted from the working tree are still listed by --cached; they
+        // contribute their deletion, not content, to the snapshot.
+        const full = path.join(root, name);
+        hash.update(name).update('\0');
+        if (fs.existsSync(full)) hash.update(fs.readFileSync(full));
+        hash.update('\0');
+    }
     return hash.digest('hex');
 }
 function assertNewVersion(version, tags) {

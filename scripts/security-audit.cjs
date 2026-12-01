@@ -45,8 +45,12 @@ function scanSource({ staged = false, cwd = root } = {}) {
     const args = staged ? ['ls-files', '-z'] : ['ls-files', '--cached', '--others', '--exclude-standard', '-z'];
     const files = [...new Set(git(args, cwd).split('\0').filter(Boolean))];
     return files.flatMap(name => {
-        const data = staged ? git(['show', `:${name}`], cwd, null) : fs.readFileSync(path.join(cwd, name));
-        return scanFile(name, data);
+        if (staged) return scanFile(name, git(['show', `:${name}`], cwd, null));
+        // A tracked file that was deleted from the working tree (but not yet
+        // committed) has nothing to scan; reading it would abort the audit.
+        const full = path.join(cwd, name);
+        if (!fs.existsSync(full)) return [];
+        return scanFile(name, fs.readFileSync(full));
     });
 }
 
