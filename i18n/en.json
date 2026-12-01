@@ -323,11 +323,6 @@
     "storeFailed": "Could not load the extension list. Check your network and retry.",
     "installed": "Installed",
     "install": "Install",
-    "installTitle": "Install extension",
-    "installDesc": "{{name}} will be cloned from its repository and its dependencies installed.",
-    "installRuntime": "Extensions come from third parties; restart ComfyUI to load them.",
-    "confirmInstall": "Install",
-    "installing": "Installing...",
     "installUrlHint": "Paste a repository URL, e.g. https://github.com/owner/repo",
     "installedToast": "Installed {{name}}",
     "errors": {
@@ -347,7 +342,8 @@
       "NO_CUSTOM_NODES_DIR": "custom_nodes folder not found.",
       "EPERM": "Files are in use or access was denied. Stop ComfyUI and retry.",
       "EACCES": "Access denied. Run as administrator or check folder permissions.",
-      "ENOENT": "Folder or file not found."
+      "ENOENT": "Folder or file not found.",
+      "CLONE_FAILED": "Could not clone the repository: both GitHub and the accelerators failed. Check your network and retry."
     },
     "listFailed": "Could not read installed extensions.",
     "latest": "Up to date",

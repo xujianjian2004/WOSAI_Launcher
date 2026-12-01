@@ -590,11 +590,12 @@ const App: React.FC = () => {
         </div>
       )}
 
-      {/* Transient feedback for actions that happen in the background */}
+      {/* Transient feedback for actions that happen in the background. Sits
+          below the 64px title bar so it never covers the window buttons. */}
       {notice && (
-        <div className="absolute top-4 right-6 z-50 animate-fade-up">
+        <div className="absolute top-20 right-6 z-50 animate-fade-up">
           <div
-            className={`flex items-center gap-2 rounded-lg border px-4 py-2 text-sm shadow-lg ${
+            className={`flex items-start gap-2 rounded-lg border px-4 py-2 text-sm shadow-lg ${
               notice.tone === 'error'
                 ? 'border-red-600/40 bg-gray-800 text-red-300'
                 : notice.tone === 'success'
@@ -602,9 +603,9 @@ const App: React.FC = () => {
                   : 'border-gray-700 bg-gray-800 text-gray-200'
             }`}
           >
-            {notice.tone === 'error' ? <AlertCircle size={15} /> : notice.tone === 'success' ? <CheckCircle2 size={15} /> : <Info size={15} />}
-            <span className="max-w-[420px] truncate" title={notice.text}>{notice.text}</span>
-            <button onClick={() => setNotice(null)} className="ml-1 text-gray-500 hover:text-gray-300 transition-colors" aria-label={t('common.cancel')}>
+            {notice.tone === 'error' ? <AlertCircle size={15} className="mt-0.5 shrink-0" /> : notice.tone === 'success' ? <CheckCircle2 size={15} className="mt-0.5 shrink-0" /> : <Info size={15} className="mt-0.5 shrink-0" />}
+            <span className="max-w-[420px] break-words leading-5" title={notice.text}>{notice.text}</span>
+            <button onClick={() => setNotice(null)} className="ml-1 shrink-0 text-gray-500 hover:text-gray-300 transition-colors" aria-label={t('common.cancel')}>
               <X size={14} />
             </button>
           </div>

@@ -617,8 +617,20 @@ export const ExtensionStore: React.FC<{
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [manualUrl, setManualUrl] = useState('');
-    const [pending, setPending] = useState<{ url: string; name: string } | null>(null);
-    const [installing, setInstalling] = useState(false);
+    // Installing runs straight from the button: it becomes a spinner that
+    // reports the percentage coming from the main process, so there is no
+    // modal to dismiss and no chance of an early confirm.
+    const [installJob, setInstallJob] = useState<{ url: string; percent: number } | null>(null);
+    const [installFailure, setInstallFailure] = useState<{ url: string; text: string } | null>(null);
+
+    useEffect(() => {
+        const unsubscribe = window.electronAPI.onExtensionInstallProgress(progress => {
+            setInstallJob(current =>
+                current && current.url === progress.url ? { url: current.url, percent: progress.percent } : current
+            );
+        });
+        return unsubscribe;
+    }, []);
 
     const installedFolders = useMemo(
         () => new Set(nodes.map(node => node.dirName.toLowerCase().replace(/\.disabled$/, ''))),
@@ -658,23 +670,29 @@ export const ExtensionStore: React.FC<{
         installedFolders.has(repoFolderName(extension.repository)) ||
         installedFolders.has((extension.id || '').toLowerCase());
 
-    const performInstall = async () => {
-        if (!pending) return;
-        setInstalling(true);
+    const startInstall = async (url: string, name: string) => {
+        if (!url || installJob) return;
+        setInstallFailure(null);
+        setInstallJob({ url, percent: 2 });
         try {
-            const result = await window.electronAPI.installCustomNode(settings, pending.url);
-            setPending(null);
+            const result = await window.electronAPI.installCustomNode(settings, url);
             if (!result.ok) {
                 const key = `extensions.errors.${result.code || 'FAILED'}`;
                 const text = t(key);
-                onNotify(text === key ? (result.message || 'failed') : text, 'error');
+                const message = text === key ? (result.message || result.code || 'failed') : text;
+                setInstallFailure({ url, text: message });
+                onNotify(message, 'error');
                 return;
             }
             setManualUrl('');
-            onNotify(t('extensions.installedToast', { name: result.name || pending.name }), 'success');
+            onNotify(t('extensions.installedToast', { name: result.name || name }), 'success');
             onRefresh();
+        } catch (error: any) {
+            const message = String(error?.message || error);
+            setInstallFailure({ url, text: message });
+            onNotify(message, 'error');
         } finally {
-            setInstalling(false);
+            setInstallJob(null);
         }
     };
 
@@ -767,11 +785,16 @@ export const ExtensionStore: React.FC<{
                                             <span className="flex items-center gap-1 text-[11px] text-statusSuccess">
                                                 <CheckCircle2 size={12} /> {t('extensions.installed')}
                                             </span>
+                                        ) : installJob && installJob.url === extension.repository ? (
+                                            <button disabled className="ui-btn-secondary px-3 py-1 text-[11px] tabular-nums">
+                                                <Loader2 size={12} className="animate-spin" /> {installJob.percent}%
+                                            </button>
                                         ) : (
                                             <button
-                                                onClick={() => setPending({ url: extension.repository, name: extension.name })}
-                                                disabled={!extension.repository || installing}
+                                                onClick={() => startInstall(extension.repository, extension.name)}
+                                                disabled={!extension.repository || !!installJob}
                                                 className="ui-btn-secondary px-3 py-1 text-[11px]"
+                                                title={installFailure && installFailure.url === extension.repository ? installFailure.text : undefined}
                                             >
                                                 {t('extensions.install')}
                                             </button>
@@ -812,40 +835,32 @@ export const ExtensionStore: React.FC<{
                     className="ui-field flex-1 font-mono text-xs"
                     onKeyDown={event => {
                         if (event.key === 'Enter' && manualUrl.trim()) {
-                            setPending({ url: manualUrl.trim(), name: repoFolderName(manualUrl) });
+                            startInstall(manualUrl.trim(), repoFolderName(manualUrl));
                         }
                     }}
                 />
                 <button
-                    onClick={() => manualUrl.trim() && setPending({ url: manualUrl.trim(), name: repoFolderName(manualUrl) })}
-                    disabled={!manualUrl.trim() || installing}
-                    className="ui-btn-primary px-4 py-1.5"
+                    onClick={() => manualUrl.trim() && startInstall(manualUrl.trim(), repoFolderName(manualUrl))}
+                    disabled={!manualUrl.trim() || !!installJob}
+                    className="ui-btn-primary px-4 py-1.5 tabular-nums"
                 >
-                    <Upload size={13} /> {t('extensions.install')}
+                    {installJob && installJob.url === manualUrl.trim() ? (
+                        <>
+                            <Loader2 size={13} className="animate-spin" /> {installJob.percent}%
+                        </>
+                    ) : (
+                        <>
+                            <Upload size={13} /> {t('extensions.install')}
+                        </>
+                    )}
                 </button>
             </div>
 
-            {pending && (
-                <Dialog
-                    title={t('extensions.installTitle')}
-                    icon={<Upload size={16} className="text-brandInk" />}
-                    onClose={() => !installing && setPending(null)}
-                    footer={
-                        <>
-                            <button onClick={() => setPending(null)} disabled={installing} className="ui-btn-secondary px-4 py-1.5">
-                                {t('common.cancel')}
-                            </button>
-                            <button onClick={performInstall} disabled={installing} className="ui-btn-primary px-4 py-1.5" autoFocus>
-                                {installing ? <Loader2 size={13} className="animate-spin" /> : null}
-                                {installing ? t('extensions.installing') : t('extensions.confirmInstall')}
-                            </button>
-                        </>
-                    }
-                >
-                    <p className="text-gray-300">{t('extensions.installDesc', { name: pending.name })}</p>
-                    <p className="text-xs font-mono text-gray-400 break-all">{pending.url}</p>
-                    <p className="text-xs text-gray-500">{t('extensions.installRuntime')}</p>
-                </Dialog>
+            {installFailure && (
+                <p className="mt-2 flex items-start gap-1.5 text-xs text-statusDanger">
+                    <AlertTriangle size={12} className="mt-0.5 shrink-0" />
+                    <span className="min-w-0 break-words">{installFailure.text}</span>
+                </p>
             )}
         </div>
     );

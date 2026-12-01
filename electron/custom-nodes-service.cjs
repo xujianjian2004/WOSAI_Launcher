@@ -53,7 +53,7 @@ function renameWithRetry(from, to, attempts = 6) {
   throw lastError;
 }
 
-function run(exe, args, { cwd, timeoutMs = 120000, onLog = () => {} } = {}) {
+function run(exe, args, { cwd, timeoutMs = 120000, idleTimeoutMs = 0, onLog = () => {} } = {}) {
   return new Promise((resolve, reject) => {
     if (!exe) {
       reject(Object.assign(new Error('missing executable'), { code: 'MISSING_EXECUTABLE' }));
@@ -76,19 +76,30 @@ function run(exe, args, { cwd, timeoutMs = 120000, onLog = () => {} } = {}) {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
+      if (idle) clearInterval(idle);
       if (error) reject(error);
       else resolve(value);
     };
-    const timer = setTimeout(() => {
+    let lastOutput = Date.now();
+    const abort = code => {
       timedOut = true;
       child.kill();
-      const error = new Error((output || '').trim() || 'PROCESS_TIMEOUT');
-      error.code = 'PROCESS_TIMEOUT';
+      const error = new Error((output || '').trim() || code);
+      error.code = code;
       finish(error);
-    }, timeoutMs);
+    };
+    const timer = setTimeout(() => abort('PROCESS_TIMEOUT'), timeoutMs);
+    // A clone that stops printing for a while is dead, not slow: git reports
+    // progress continuously while it transfers.
+    const idle = idleTimeoutMs
+      ? setInterval(() => {
+          if (Date.now() - lastOutput > idleTimeoutMs) abort('IDLE_TIMEOUT');
+        }, 5000)
+      : null;
     for (const stream of [child.stdout, child.stderr]) {
       const decoder = createLineDecoder();
       const append = line => {
+        lastOutput = Date.now();
         output = (output + line + '\n').slice(-65536);
         onLog(line);
       };
@@ -281,11 +292,52 @@ function withMirror(url, settings) {
   return `${mirror}/${url}`;
 }
 
-async function clone(gitExe, url, target, onLog) {
-  await run(gitExe, ['clone', '--depth', '1', url, target], { timeoutMs: 600000, onLog });
+// GitHub is unreachable from some networks and a single accelerator can be
+// stale or flaky, so a clone walks through several of them before giving up.
+const ACCELERATOR_HOSTS = ['https://ghfast.top/', 'https://gh-proxy.com/'];
+
+function firstLine(text) {
+  return String(text || '').split(/\r?\n/).find(line => line.trim()) || '';
 }
 
-async function install({ comfyRoot, gitExe, pythonExe, settings, url, onLog = () => {} }) {
+/** Ordered list of URLs to try for a clone: user preference first, direct last. */
+function cloneCandidates(repo, settings) {
+  const isGithub = /^https?:\/\/github\.com\//i.test(repo);
+  if (!isGithub) return [repo];
+
+  const accelerated = [];
+  const configured = withMirror(repo, settings);
+  if (configured) accelerated.push(configured);
+  for (const host of ACCELERATOR_HOSTS) {
+    const url = `${host.replace(/\/$/, '')}/${repo}`;
+    if (!accelerated.includes(url)) accelerated.push(url);
+  }
+  const useMirror = settings && (settings.useGithubMirror || settings.useGitHubProxy);
+  return useMirror ? [...accelerated, repo] : [repo, ...accelerated];
+}
+
+async function removeDirQuiet(dir) {
+  for (let attempt = 0; attempt < 10; attempt += 1) {
+    try {
+      fs.rmSync(dir, { recursive: true, force: true });
+    } catch (_error) {
+      /* still locked, retry below */
+    }
+    if (!fs.existsSync(dir)) return true;
+    await new Promise(resolve => setTimeout(resolve, 400));
+  }
+  return !fs.existsSync(dir);
+}
+
+async function clone(gitExe, url, target, onLog, idleTimeoutMs = 90000) {
+  await run(gitExe, ['clone', '--progress', '--depth', '1', url, target], {
+    timeoutMs: 900000,
+    idleTimeoutMs,
+    onLog
+  });
+}
+
+async function install({ comfyRoot, gitExe, pythonExe, settings, url, onLog = () => {}, onProgress = () => {} }) {
   if (!gitExe) fail('MISSING_GIT', 'Git is required to install extensions');
   const repo = normalizeRepoUrl(url);
   const dirName = dirNameFromUrl(repo);
@@ -294,24 +346,76 @@ async function install({ comfyRoot, gitExe, pythonExe, settings, url, onLog = ()
   const target = path.join(root, dirName);
   if (fs.existsSync(target)) fail('ALREADY_EXISTS', `${dirName} is already installed`);
 
-  const mirrored = withMirror(repo, settings);
-  if (mirrored) {
-    onLog(`[Extensions] Cloning via mirror: ${mirrored}`);
-    try {
-      await clone(gitExe, mirrored, target, onLog);
-    } catch (error) {
-      // A broken mirror must not block the install; retry against the source.
-      onLog(`[Extensions] Mirror failed (${error.message.split('\n')[0]}), retrying directly`);
-      if (fs.existsSync(target)) fs.rmSync(target, { recursive: true, force: true });
-      await clone(gitExe, repo, target, onLog);
-    }
-  } else {
-    onLog(`[Extensions] Cloning: ${repo}`);
-    await clone(gitExe, repo, target, onLog);
-  }
+  const candidates = cloneCandidates(repo, settings);
 
-  const deps = await installDependencies({ dir: target, pythonExe, settings, onLog });
-  return { ok: true, name: dirName, dirName, dependenciesInstalled: deps.installed };
+  // Clone owns 3..55%, dependency installation 55..95%, and the final stretch
+  // is the post-checkout bookkeeping. Git prints its own percentages for the
+  // heavy steps, but the number is also nudged forward on every output line and
+  // on a timer so it keeps moving while a candidate silently times out.
+  let percent = 3;
+  let stage = 'clone';
+  let lastReported = 0;
+  const report = (nextStage, next, force = false) => {
+    const ceiling = nextStage === 'clone' ? 50 : 92;
+    stage = nextStage;
+    percent = Math.max(percent, Math.min(next, ceiling));
+    if (!force && Date.now() - lastReported < 900 && percent < ceiling) return;
+    lastReported = Date.now();
+    onProgress({ stage, percent });
+  };
+  onProgress({ stage, percent });
+  const creep = setInterval(() => report(stage, percent + 1, true), 1500);
+
+  const progressNoise = /^(remote:\s*)?(Enumerating|Counting|Compressing|Receiving|Resolving|Updating files|Checking out files|Total)/;
+  const cloneLog = line => {
+    if (!progressNoise.test(String(line).trim())) onLog(line.slice(0, 500));
+    const hits = [...String(line).matchAll(/(?:Receiving objects|Resolving deltas|Updating files|Checking out files):\s+(\d+)%/g)];
+    if (hits.length) {
+      const gitPercent = Math.max(...hits.map(hit => Number(hit[1])));
+      report('clone', 5 + Math.round(gitPercent * 0.5));
+    } else if (String(line).trim()) {
+      report('clone', percent + 1);
+    }
+  };
+
+  try {
+    let lastError = null;
+    let cloned = false;
+    for (let index = 0; index < candidates.length && !cloned; index += 1) {
+      const candidate = candidates[index];
+      const label = index === 0 ? 'Cloning' : 'Retrying clone';
+      onLog(`[Extensions] ${label} (${index + 1}/${candidates.length}): ${candidate}`);
+      try {
+        // A blocked direct connection stays silent, a healthy one streams
+        // progress; the idle timeout tells them apart in about a minute.
+        const idleTimeout = /^https?:\/\/(www\.)?github\.com\//i.test(candidate) ? 60000 : 90000;
+        await clone(gitExe, candidate, target, cloneLog, idleTimeout);
+        cloned = true;
+      } catch (error) {
+        lastError = error;
+        onLog(`[Extensions] Attempt failed: ${firstLine(error.message)}`);
+        if (fs.existsSync(target) && !(await removeDirQuiet(target))) {
+          fail('TARGET_LOCKED', `Could not clear ${dirName}; close any program using it and try again`);
+        }
+      }
+    }
+    if (!cloned) {
+      fail('CLONE_FAILED', lastError ? firstLine(lastError.message) : 'clone failed');
+    }
+
+    report('deps', 55, true);
+    const depsLog = line => {
+      onLog(line);
+      if (/^(Collecting|Downloading|Installing collected packages|Building wheel)/.test(String(line).trim())) {
+        report('deps', percent + 2, true);
+      }
+    };
+    const deps = await installDependencies({ dir: target, pythonExe, settings, onLog: depsLog });
+    onProgress({ stage: 'done', percent: 100 });
+    return { ok: true, name: dirName, dirName, dependenciesInstalled: deps.installed };
+  } finally {
+    clearInterval(creep);
+  }
 }
 
 async function update({ comfyRoot, gitExe, pythonExe, settings, dirName, onLog = () => {} }) {
@@ -332,7 +436,8 @@ async function update({ comfyRoot, gitExe, pythonExe, settings, dirName, onLog =
   // Fast-forward from the configured mirror when one is enabled; when it is
   // not, still fall back to it if the direct connection fails (GitHub is not
   // reachable from every network).
-  const mirrored = withMirror(readRemoteUrl(target), settings);
+  // Try the user's mirror first, then the accelerators, then the origin.
+  const repoUrl = readRemoteUrl(target);
   const pullFrom = async url => {
     if (url && branch) {
       await run(gitExe, ['-C', target, 'fetch', '--no-tags', url, branch], { timeoutMs: 600000, onLog });
@@ -342,14 +447,21 @@ async function update({ comfyRoot, gitExe, pythonExe, settings, dirName, onLog =
     await run(gitExe, ['-C', target, 'pull', '--ff-only'], { timeoutMs: 600000, onLog });
   };
 
-  try {
-    await pullFrom(mirrored);
-  } catch (error) {
-    const fallback = mirrored ? '' : withMirror(readRemoteUrl(target), { useGithubMirror: true, githubMirrorUrl: settings && settings.githubMirrorUrl });
-    if (!fallback || !branch) throw error;
-    onLog(`[Extensions] Direct pull failed (${error.message.split('\n')[0]}), retrying via mirror`);
-    await pullFrom(fallback);
+  const candidates = branch ? cloneCandidates(repoUrl, settings) : [''];
+  let pulled = false;
+  let lastError = null;
+  for (const candidate of candidates) {
+    try {
+      if (candidate) onLog(`[Extensions] Fetching from ${candidate}`);
+      await pullFrom(candidate);
+      pulled = true;
+      break;
+    } catch (error) {
+      lastError = error;
+      onLog(`[Extensions] Fetch failed: ${firstLine(error.message)}`);
+    }
   }
+  if (!pulled) throw lastError || new Error('fetch failed');
 
   const after = await readGitInfo(target, gitExe);
   const changed = Boolean(before && after && before.hash !== after.hash);

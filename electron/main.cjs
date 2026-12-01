@@ -1824,7 +1824,10 @@ ipcMain.handle('custom-node-install', (event, settings, url) => runExtensionTask
     pythonExe: ctx.pythonExe,
     settings: ctx.settings,
     url,
-    onLog: line => sendLog(`[Extensions] ${line}`, 'info')
+    onLog: line => sendLog(`[Extensions] ${line}`, 'info'),
+    onProgress: progress => {
+      if (!event.sender.isDestroyed()) event.sender.send('extension-install-progress', { url, ...progress });
+    }
   });
   sendLog(`[Extensions] Installed ${result.name}${result.dependenciesInstalled ? ' (dependencies installed)' : ''}`, 'system');
   return result;

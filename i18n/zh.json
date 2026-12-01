@@ -323,11 +323,6 @@
     "storeFailed": "获取插件列表失败，请检查网络后重试。",
     "installed": "已安装",
     "install": "安装",
-    "installTitle": "安装插件",
-    "installDesc": "将从仓库克隆 {{name}} 并安装其依赖。",
-    "installRuntime": "插件由第三方提供，安装后需重启 ComfyUI 才会加载。",
-    "confirmInstall": "确认安装",
-    "installing": "安装中...",
     "installUrlHint": "粘贴插件仓库地址，例如 https://github.com/owner/repo",
     "installedToast": "已安装 {{name}}",
     "errors": {
@@ -347,7 +342,8 @@
       "NO_CUSTOM_NODES_DIR": "未找到 custom_nodes 目录。",
       "EPERM": "文件被占用或无权限，请先停止 ComfyUI 再试。",
       "EACCES": "没有访问权限，请以管理员身份运行或检查目录权限。",
-      "ENOENT": "目录或文件不存在。"
+      "ENOENT": "目录或文件不存在。",
+      "CLONE_FAILED": "无法克隆仓库：直连 GitHub 和加速镜像都失败了，请检查网络或稍后重试。"
     },
     "listFailed": "读取已安装插件失败。",
     "latest": "最新",
