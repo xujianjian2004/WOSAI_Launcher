@@ -1128,7 +1128,7 @@ function killTaskTree(child) {
 }
 
 async function runPipTask(event, settings, { label, buildArgs, timeoutMs = 1800000 }) {
-  if (envTask) return { ok: false, code: 'BUSY' };
+  if (envTask || backupTask) return { ok: false, code: 'BUSY' };
   const { pythonExe, pythonReady } = resolvePythonForSettings(settings);
   if (!pythonReady) return { ok: false, code: 'MISSING_PYTHON' };
 
@@ -1267,6 +1267,123 @@ ipcMain.handle('env-task-cancel', () => {
   if (!envTask) return { ok: false, code: 'NO_TASK' };
   envTask.cancelled = true;
   killTaskTree(envTask.child);
+  return { ok: true };
+});
+
+// ── Backup / restore / migrate (P2) ─────────────────────────────────────────
+const backupService = require('./backup-service.cjs');
+let backupTask = null;
+
+function sendBackupEvent(event, payload) {
+  if (!event || !event.sender || event.sender.isDestroyed()) return;
+  event.sender.send('backup-task', payload);
+}
+
+function backupContext(settings) {
+  const { pythonExe, pythonReady } = resolvePythonForSettings(settings);
+  const envRoot = pythonReady ? backupService.resolveEnvRoot(pythonExe) : '';
+  return {
+    envRoot,
+    envName: envRoot ? path.basename(envRoot) : '',
+    pythonReady
+  };
+}
+
+function isInside(child, parent) {
+  const relative = path.relative(path.resolve(parent), path.resolve(child));
+  return Boolean(relative) && !relative.startsWith('..') && !path.isAbsolute(relative);
+}
+
+ipcMain.handle('backup-precheck', async (event, settings, payload) => {
+  if (backupTask) return { ok: false, code: 'BUSY' };
+  const fs = require('fs');
+  const { envRoot, envName } = backupContext(settings);
+  if (!envRoot || !fs.existsSync(envRoot)) return { ok: false, code: 'MISSING_ENV' };
+
+  sendBackupEvent(event, { type: 'scan-start' });
+  const stats = await backupService.dirStats(envRoot, {
+    onTick: progress => sendBackupEvent(event, { type: 'scan', files: progress.files, bytes: progress.bytes })
+  });
+  const target = String((payload && payload.target) || '');
+  const free = target ? await backupService.freeSpace(target) : 0;
+  sendBackupEvent(event, { type: 'scan-done', files: stats.files, bytes: stats.bytes });
+  return { ok: true, envRoot, envName, bytes: stats.bytes, files: stats.files, free };
+});
+
+ipcMain.handle('backup-run', async (event, settings, payload) => {
+  if (backupTask || envTask) return { ok: false, code: 'BUSY' };
+  const fs = require('fs');
+  const mode = String((payload && payload.mode) || 'backup');
+  const target = String((payload && payload.target) || '').trim();
+  const safetyBackup = Boolean(payload && payload.safetyBackup);
+  const { envRoot, envName } = backupContext(settings);
+  if (!envRoot || !fs.existsSync(envRoot)) return { ok: false, code: 'MISSING_ENV' };
+  if (!target) return { ok: false, code: 'MISSING_TARGET' };
+
+  // Source and destination of a copy must not contain each other.
+  if (isInside(target, envRoot) || isInside(envRoot, target)) return { ok: false, code: 'PATH_OVERLAP' };
+
+  let source = envRoot;
+  let destination = target;
+  if (mode === 'restore') {
+    source = target;
+    destination = envRoot;
+    if (!fs.existsSync(source) || !backupService.isEnvRoot(source)) return { ok: false, code: 'NOT_AN_ENV' };
+  } else if (!(await backupService.isEmptyDir(destination))) {
+    return { ok: false, code: 'TARGET_NOT_EMPTY' };
+  }
+
+  const taskId = `backup-${Date.now().toString(36)}`;
+  const task = { id: taskId, child: null, cancelled: false };
+  backupTask = task;
+  const started = Date.now();
+  let safetyPath = '';
+
+  try {
+    if (mode === 'restore' && safetyBackup) {
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+      safetyPath = `${envRoot}.bak-${stamp}`;
+      sendBackupEvent(event, { type: 'stage', stage: 'safety', label: `备份当前环境 → ${path.basename(safetyPath)}` });
+      const guard = await backupService.runRobocopy({
+        source: envRoot,
+        target: safetyPath,
+        onSpawn: child => { task.child = child; if (task.cancelled) backupService.killTree(child); },
+        onLine: line => sendBackupEvent(event, { type: 'log', line })
+      });
+      if (guard.code >= 8 || task.cancelled) {
+        const code = task.cancelled ? 'CANCELLED' : 'SAFETY_BACKUP_FAILED';
+        sendBackupEvent(event, { type: 'done', ok: false, code, copied: guard.copied });
+        return { ok: false, code, safetyPath };
+      }
+    }
+
+    const totalFiles = mode === 'restore' ? 0 : (await backupService.dirStats(source)).files;
+    sendBackupEvent(event, { type: 'stage', stage: 'copy', label: mode === 'restore' ? '还原环境' : (mode === 'migrate' ? '迁移环境' : '备份环境'), totalFiles });
+
+    const result = await backupService.runRobocopy({
+      source,
+      target: destination,
+      totalFiles,
+      onSpawn: child => { task.child = child; if (task.cancelled) backupService.killTree(child); },
+      onFile: (copied, bytes) => sendBackupEvent(event, { type: 'progress', copied, bytes, totalFiles }),
+      onLine: line => sendBackupEvent(event, { type: 'log', line })
+    });
+
+    const cancelled = task.cancelled;
+    const ok = !cancelled && result.code >= 0 && result.code <= 7;
+    const code = cancelled ? 'CANCELLED' : (ok ? 'OK' : `ROBOCOPY_${result.code}`);
+    sendLog(`[Backup] ${mode} → ${destination}: ${ok ? 'ok' : code} (${result.copied} files)`, ok ? 'system' : 'error');
+    sendBackupEvent(event, { type: 'done', ok, code, copied: result.copied, bytes: result.bytes, seconds: Math.round((Date.now() - started) / 1000) });
+    return { ok, code, copied: result.copied, bytes: result.bytes, target: destination, safetyPath, seconds: Math.round((Date.now() - started) / 1000) };
+  } finally {
+    backupTask = null;
+  }
+});
+
+ipcMain.handle('backup-cancel', () => {
+  if (!backupTask) return { ok: false, code: 'NO_TASK' };
+  backupTask.cancelled = true;
+  backupService.killTree(backupTask.child);
   return { ok: true };
 });
 

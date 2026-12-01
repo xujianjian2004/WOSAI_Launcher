@@ -145,6 +145,42 @@ export interface EnvActionResult {
   path?: string;
 }
 
+export type BackupMode = 'backup' | 'restore' | 'migrate';
+
+export interface BackupCheck {
+  ok: boolean;
+  code?: string;
+  envRoot?: string;
+  envName?: string;
+  bytes?: number;
+  files?: number;
+  free?: number;
+}
+
+export interface BackupRunResult {
+  ok: boolean;
+  code?: string;
+  copied?: number;
+  bytes?: number;
+  seconds?: number;
+  target?: string;
+  safetyPath?: string;
+}
+
+export interface BackupTaskEvent {
+  type: 'scan-start' | 'scan' | 'scan-done' | 'stage' | 'progress' | 'log' | 'done';
+  stage?: string;
+  label?: string;
+  files?: number;
+  bytes?: number;
+  copied?: number;
+  totalFiles?: number;
+  ok?: boolean;
+  code?: string;
+  seconds?: number;
+  line?: string;
+}
+
 export interface HardwareTile {
   name: string;
   ghz: number;
@@ -253,6 +289,10 @@ declare global {
       importEnvRequirements: (settings: AppSettings) => Promise<EnvActionResult>;
       cancelEnvTask: () => Promise<{ ok: boolean; code?: string }>;
       onEnvTask: (callback: (event: EnvTaskEvent) => void) => () => void;
+      backupPrecheck: (settings: AppSettings, payload: { target?: string }) => Promise<BackupCheck>;
+      runBackup: (settings: AppSettings, payload: { mode: BackupMode; target: string; safetyBackup: boolean }) => Promise<BackupRunResult>;
+      cancelBackup: () => Promise<{ ok: boolean; code?: string }>;
+      onBackupTask: (callback: (event: BackupTaskEvent) => void) => () => void;
       testMirrors: (urls: string[]) => Promise<{ ok: boolean; message?: string; latency: Record<string, number | null> }>;
       getLauncherVersion: () => Promise<{ version: string; buildDate: string }>;
       onLog: (callback: (event: any, log: { message: string, type: 'info' | 'error' | 'system' }) => void) => void;

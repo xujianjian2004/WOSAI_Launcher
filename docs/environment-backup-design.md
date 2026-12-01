@@ -255,8 +255,10 @@
 |---|---|---|
 | P0 | ✅ 已实现 | 侧栏拆成「环境」「备份」两个独立入口；环境页只读：223 个包（`pip freeze`，约 0.35s）、实时搜索、Python 版本/解释器/环境类型、镜像测速（6 个源并发 HEAD）与「选用」（写入现有 `pypiMirrorUrl`）；备份页为占位页，明确标注未开放 |
 | P1 | ✅ 已实现 | 安装 / 升级（版本下拉自动查询，走镜像 simple 页面）/ .whl / 源码（自动识别 requirements.txt）/ 卸载（二次确认）/ pip check（冲突行高亮）/ 清单导出与还原（系统对话框）；所有 pip 操作串行流式输出到页内任务日志，支持取消（taskkill /T），完成自动刷新包列表 |
-| P2 | 待排期 | 备份 / 还原 / 迁移 + 预检 + 进度 + 取消 |
+| P2 | ✅ 已实现 | 备份 / 还原 / 迁移三种模式；预检（环境体积 + 文件数 + 目标盘剩余，三档空间提示）；robocopy /MT:16 复制并按文件行推进进度；可取消（taskkill /T）；还原前自动备份 `<环境>.bak-<时间戳>` 且默认开启；源/目标互相包含与空目录校验 |
 | P3 | 待排期 | 依赖体检、备份历史 |
+
+实现文件（P2 追加）：`electron/backup-service.cjs`（环境根解析、目录扫描、robocopy 行解析与取消）、`components/BackupPage.tsx`、IPC `backup-precheck` / `backup-run` / `backup-cancel` + `backup-task` 事件流。
 
 实现文件（P1 追加）：`electron/main.cjs`（`env-install` / `env-install-whl` / `env-install-source` / `env-uninstall` / `env-check` / `env-export` / `env-import` / `env-task-cancel` + `env-task` 事件流）、`env-service.cjs`（spec/name 白名单、`runStreaming`、`pipArgs`、`parseCheck`、`queryVersions`）。
 

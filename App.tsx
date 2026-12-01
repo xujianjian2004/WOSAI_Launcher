@@ -425,7 +425,12 @@ const App: React.FC = () => {
           />
         );
       case 'backup':
-        return <BackupPage />;
+        return (
+          <BackupPage
+            settings={settings}
+            onNotify={(text, tone) => setNotice({ text, tone: tone || 'info' })}
+          />
+        );
       case 'settings':
         return <Settings settings={settings} onSave={(s) => {
           // Keep the previous object identity when nothing changed, otherwise
