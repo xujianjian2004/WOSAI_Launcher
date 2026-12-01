@@ -1,4 +1,4 @@
-# V ComfyUI Launcher
+# WOSAI 万象启动器（V ComfyUI Launcher）
 
 [English](README.md) | [中文](README_CN.md)
 
@@ -13,7 +13,7 @@
   <a href="https://space.bilibili.com/3546670109296710" target="_blank"><img src="https://img.shields.io/badge/Bilibili-AIGCTV-FF69B4?logo=bilibili&logoColor=white" alt="Bilibili"></a>
 </p>
 
-**面向创作者的 ComfyUI 启动器**：支持一键启动、可视化版本管理、模型共享，以及面向 Photoshop 工作流的 ComfyUI 辅助能力。
+**WOSAI 万象启动器**：面向创作者的 ComfyUI 启动器：支持一键启动、可视化版本管理、模型共享，以及面向 Photoshop 工作流的 ComfyUI 辅助能力。
 
 ## 核心亮点
 

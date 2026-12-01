@@ -1,6 +1,6 @@
 {
   "app": {
-    "title": "WOSAI 启动器",
+    "title": "WOSAI 万象启动器",
     "comfyCrashed": "ComfyUI 已意外退出",
     "restart": "重新启动",
     "viewLogs": "查看日志"
@@ -41,7 +41,7 @@
     "stopping": "停止中",
     "dismiss": "关闭公告",
     "versionUnknown": "未检测到",
-    "heroTitle": "WOSAI 启动器",
+    "heroTitle": "WOSAI 万象启动器",
     "heroDesc": "让 AI 与你一同创作，让灵感随心所欲",
     "folders": "文件夹",
     "announcementTitle": "公告",

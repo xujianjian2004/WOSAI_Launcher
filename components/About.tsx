@@ -96,7 +96,7 @@ export const About: React.FC = () => {
                     </div>
 
                     <div>
-                        <h1 className="text-2xl font-bold text-gray-100 tracking-wide mb-1">WOSAI</h1>
+                        <h1 className="text-2xl font-bold text-gray-100 tracking-wide mb-1">WOSAI 万象</h1>
                         <p className="text-sm text-gray-300">
                             {t('about.desc')}
                         </p>

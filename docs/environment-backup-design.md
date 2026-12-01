@@ -1,7 +1,7 @@
 # 环境维护 / 备份迁移 · 迁移方案文档
 
 > 源项目：`D:\comfyui_envtools`（ComfyUI 环境维护小工具 v3.0.3，PySide6 桌面程序）
-> 目标项目：`D:\V-comfyui-launcher`（WOSAI 启动器，Electron + React）
+> 目标项目：`D:\V-comfyui-launcher`（WOSAI 万象启动器，Electron + React）
 > 本文只做**能力盘点与迁移设计**，附高保真设计稿 `environment-backup-mockup.html`。实现阶段按第 11 节分批落地。
 
 ---

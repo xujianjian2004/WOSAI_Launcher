@@ -124,7 +124,7 @@ function createWindow() {
       preload: path.join(__dirname, 'preload.cjs')
     },
     icon: path.join(__dirname, '../public/icon.ico'),
-    title: 'WOSAI 启动器'
+    title: 'WOSAI 万象启动器'
   });
 
   // Load the app

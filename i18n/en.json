@@ -1,6 +1,6 @@
 {
   "app": {
-    "title": "WOSAI Launcher",
+    "title": "WOSAI Wanxiang Launcher",
     "comfyCrashed": "ComfyUI exited unexpectedly",
     "restart": "Restart",
     "viewLogs": "View logs"
@@ -41,7 +41,7 @@
     "stopping": "Stopping",
     "dismiss": "Dismiss announcement",
     "versionUnknown": "not detected",
-    "heroTitle": "WOSAI Launcher",
+    "heroTitle": "WOSAI Wanxiang Launcher",
     "heroDesc": "Create with AI, let every idea take shape",
     "folders": "Folders",
     "announcementTitle": "Announcement",
