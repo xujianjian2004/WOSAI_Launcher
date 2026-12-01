@@ -86,6 +86,9 @@
   --surface-raised: rgb(var(--gray-750));
   --surface-hover: rgb(var(--gray-700));
   --surface-active: rgb(var(--gray-600));
+  /* hover / pressed washes: a 4-8% text mix, not a solid grey block */
+  --wash: rgba(235, 235, 245, 0.08);
+  --wash-strong: rgba(235, 235, 245, 0.14);
 
   /* semantic text */
   --text-primary: rgb(var(--gray-200));
@@ -193,6 +196,8 @@ html.light {
   --surface-raised: rgb(var(--gray-750));
   --surface-hover: rgb(var(--gray-700));
   --surface-active: rgb(var(--gray-600));
+  --wash: rgba(39, 38, 37, 0.05);
+  --wash-strong: rgba(39, 38, 37, 0.1);
 
   --text-primary: rgb(var(--gray-200));
   --text-secondary: rgb(var(--gray-300));
@@ -297,11 +302,11 @@ html.light {
   }
 
   .ui-btn-secondary {
-    @apply ui-btn bg-gray-800 border-gray-600 text-gray-300 hover:bg-gray-700 hover:text-white;
+    @apply ui-btn bg-gray-800 border-gray-600 text-gray-300 hover:bg-wash hover:text-gray-100;
   }
 
   .ui-btn-ghost {
-    @apply ui-btn bg-transparent border-transparent text-gray-400 hover:bg-gray-800 hover:text-gray-100;
+    @apply ui-btn bg-transparent border-transparent text-gray-400 hover:bg-wash hover:text-gray-100;
   }
 
   .ui-btn-danger {
@@ -311,7 +316,7 @@ html.light {
   .ui-icon-btn {
     @apply inline-flex items-center justify-center w-8 h-8 rounded-md border border-gray-600 bg-gray-800 text-gray-400;
     @apply transition-[background-color,border-color,color,transform] duration-150 active:scale-95;
-    @apply hover:bg-gray-700 hover:text-white disabled:opacity-45 disabled:cursor-not-allowed disabled:active:scale-100;
+    @apply hover:bg-wash hover:text-gray-100 disabled:opacity-45 disabled:cursor-not-allowed disabled:active:scale-100;
   }
 
   .ui-input {

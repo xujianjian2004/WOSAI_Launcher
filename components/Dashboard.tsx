@@ -139,7 +139,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                                 <button
                                     key={dir.labelKey}
                                     onClick={() => handleOpenDirectory(dir.path)}
-                                    className="flex items-center gap-2 px-4 py-2 bg-gray-800 hover:bg-gray-700 border border-gray-700 hover:border-blue-500/50 rounded-lg transition-[background-color,border-color,transform] duration-150 active:scale-[0.98] group"
+                                    className="flex items-center gap-2 px-4 py-2 bg-gray-800 hover:bg-wash border border-gray-700 hover:border-blue-500/50 rounded-lg transition-[background-color,border-color,transform] duration-150 active:scale-[0.98] group"
                                     title={dir.path || 'ComfyUI'}
                                 >
                                     <Icon size={16} className="text-blue-400 transition-colors duration-150 group-hover:text-blue-300" />

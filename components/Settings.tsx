@@ -173,7 +173,7 @@ export const Settings: React.FC<SettingsProps> = ({ settings, onSave, onViewLogs
                                     type="button"
                                     onClick={handleCreateSymlink}
                                     disabled={!formData.modelsPath}
-                                    className="px-3 py-2 bg-blue-600 hover:bg-blue-500 disabled:bg-gray-700 disabled:cursor-not-allowed text-white text-sm font-medium rounded-lg flex items-center gap-1.5 transition-all whitespace-nowrap"
+                                    className="px-3 py-2 bg-blue-600 hover:bg-blue-500 disabled:bg-gray-700 disabled:text-gray-500 disabled:cursor-not-allowed text-white text-sm font-medium rounded-lg flex items-center gap-1.5 transition-all whitespace-nowrap"
                                     title={t('settings.symlink')}
                                 >
                                     <Link size={14} />

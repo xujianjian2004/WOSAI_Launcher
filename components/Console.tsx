@@ -124,7 +124,7 @@ export const Console: React.FC<ConsoleProps> = ({
             onClick={() => setShowExport(true)}
             disabled={!logs.length}
             className={`flex items-center gap-1.5 h-8 px-3 rounded-md border text-xs transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.98] ${logs.length
-              ? 'bg-gray-800 border-gray-600 text-gray-300 hover:bg-gray-700 hover:text-gray-100'
+              ? 'bg-gray-800 border-gray-600 text-gray-300 hover:bg-wash hover:text-gray-100'
               : 'bg-gray-800 border-gray-700 text-gray-600 cursor-not-allowed'
               }`}
             title={t('console.exportTip')}
@@ -177,7 +177,7 @@ export const Console: React.FC<ConsoleProps> = ({
           <button
             onClick={() => setShowClearConfirm(true)}
             disabled={!logs.length}
-            className="p-1.5 rounded-md text-gray-500 hover:text-gray-200 hover:bg-gray-800 transition-[background-color,color] duration-150 disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-transparent"
+            className="p-1.5 rounded-md text-gray-500 hover:text-gray-200 hover:bg-wash transition-[background-color,color] duration-150 disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-transparent"
             title={t('console.clearTip')}
             aria-label={t('console.clear')}
           >
@@ -208,7 +208,7 @@ export const Console: React.FC<ConsoleProps> = ({
       {!autoScroll && hiddenCount > 0 && (
         <button
           onClick={jumpToLatest}
-          className="absolute bottom-6 left-1/2 -translate-x-1/2 z-40 flex items-center gap-1.5 rounded-full border border-gray-600 bg-gray-800 px-3 py-1.5 text-xs text-gray-200 shadow-lg animate-fade-up hover:bg-gray-700 transition-colors"
+          className="absolute bottom-6 left-1/2 -translate-x-1/2 z-40 flex items-center gap-1.5 rounded-full border border-gray-600 bg-gray-800 px-3 py-1.5 text-xs text-gray-200 shadow-lg animate-fade-up hover:bg-wash transition-colors"
         >
           <ArrowDown size={13} />
           {t('console.newLogs', { count: hiddenCount })}

@@ -438,7 +438,7 @@ const App: React.FC = () => {
                 (window.electronAPI as any).minimizeWindow();
               }
             }}
-            className="w-8 h-6 hover:bg-gray-700 rounded flex items-center justify-center text-gray-400 hover:text-gray-100 transition-colors"
+            className="w-8 h-6 hover:bg-wash rounded flex items-center justify-center text-gray-400 hover:text-gray-100 transition-colors"
             title={t('window.minimize')}
             aria-label={t('window.minimize')}
           >
@@ -450,7 +450,7 @@ const App: React.FC = () => {
                 (window.electronAPI as any).maximizeWindow();
               }
             }}
-            className="w-8 h-6 hover:bg-gray-700 rounded flex items-center justify-center text-gray-400 hover:text-gray-100 transition-colors"
+            className="w-8 h-6 hover:bg-wash rounded flex items-center justify-center text-gray-400 hover:text-gray-100 transition-colors"
             title={t('window.maximize')}
             aria-label={t('window.maximize')}
           >
@@ -629,7 +629,7 @@ const NavItem: React.FC<{
         transition-[background-color,border-color,color,transform] duration-150 active:scale-95
         ${active
           ? 'bg-purple-600/20 text-purple-400 border border-purple-500/30'
-          : 'text-gray-400 border border-transparent hover:bg-gray-700/50 hover:text-gray-200'
+          : 'text-gray-400 border border-transparent hover:bg-wash hover:text-gray-200'
         }
       `}
     >

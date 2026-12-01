@@ -39,7 +39,7 @@ const VersionRow = React.memo(function VersionRow({
     const isLinkable = !!ver.fullId && ver.id !== 'Error';
 
     return (
-        <tr className={`border-b border-gray-800 transition-colors text-sm group ${isCurrent ? 'bg-green-900/20 hover:bg-green-900/30' : 'hover:bg-gray-700/40'}`}>
+        <tr className={`border-b border-gray-800 transition-colors text-sm group ${isCurrent ? 'bg-green-900/20 hover:bg-green-900/30' : 'hover:bg-wash'}`}>
             <td className="py-3 pl-4 col-span-2 w-[16%] font-mono">
                 {isLinkable ? (
                     <a href={commitUrl(repoInfo, ver.fullId || ver.id)} target="_blank" rel="noreferrer" className={`flex items-center gap-1 hover:underline ${isCurrent ? 'text-green-400 font-bold' : 'text-blue-400'}`}>
@@ -64,7 +64,7 @@ const VersionRow = React.memo(function VersionRow({
                         disabled={disabled || !isLinkable}
                         className={`px-3 py-1 border rounded text-xs mx-auto w-16 transition-[background-color,border-color,color,transform] duration-150 active:scale-95 ${(disabled || !isLinkable)
                             ? 'border-gray-700 text-gray-600 cursor-not-allowed'
-                            : 'border-gray-600 text-gray-400 hover:text-gray-100 hover:bg-gray-700'
+                            : 'border-gray-600 text-gray-400 hover:text-gray-100 hover:bg-wash'
                             }`}
                     >
                         {t('versions.switch')}
@@ -181,7 +181,7 @@ export const Versions: React.FC<VersionsProps> = ({ onUpdate, currentVersionId, 
                             onClick={() => onProxyToggle(!useProxy)}
                             className={`px-3 py-1.5 border rounded text-xs flex items-center gap-1.5 transition-[background-color,border-color,color] duration-150 ${useProxy
                                 ? 'bg-blue-600/15 border-blue-600/50 text-blue-300'
-                                : 'bg-gray-800 hover:bg-gray-700 border-gray-600 text-gray-400'
+                                : 'bg-gray-800 hover:bg-wash border-gray-600 text-gray-400'
                                 }`}
                             title={useProxy ? t('versions.proxyOnTip') : t('versions.proxyOffTip')}
                             aria-pressed={useProxy}
@@ -193,7 +193,7 @@ export const Versions: React.FC<VersionsProps> = ({ onUpdate, currentVersionId, 
                         <button
                             onClick={() => refreshAll(true)}
                             disabled={loading}
-                            className="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 border border-gray-600 rounded text-xs flex items-center gap-2 transition-[background-color,border-color,color,transform] duration-150 active:scale-95 disabled:opacity-45"
+                            className="px-3 py-1.5 bg-gray-800 hover:bg-wash border border-gray-600 rounded text-xs flex items-center gap-2 transition-[background-color,border-color,color,transform] duration-150 active:scale-95 disabled:opacity-45"
                         >
                             <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> {t('versions.refresh')}
                         </button>
@@ -207,8 +207,8 @@ export const Versions: React.FC<VersionsProps> = ({ onUpdate, currentVersionId, 
                         aria-selected={activeTab === 'stable'}
                         role="tab"
                         className={`px-6 py-2 text-sm font-medium rounded-t-lg transition-[background-color,color] duration-150 relative top-[1px] ${activeTab === 'stable'
-                            ? 'bg-gray-800 text-gray-100 border-t border-l border-r border-gray-700'
-                            : 'bg-transparent text-gray-500 hover:text-gray-300'
+                            ? 'bg-gray-800 text-gray-100 font-semibold border-t border-l border-r border-gray-600'
+                            : 'bg-transparent text-gray-500 hover:text-gray-200'
                             }`}
                     >
                         {t('versions.stable')}
@@ -218,8 +218,8 @@ export const Versions: React.FC<VersionsProps> = ({ onUpdate, currentVersionId, 
                         aria-selected={activeTab === 'dev'}
                         role="tab"
                         className={`px-6 py-2 text-sm font-medium rounded-t-lg transition-[background-color,color] duration-150 relative top-[1px] ${activeTab === 'dev'
-                            ? 'bg-gray-800 text-gray-100 border-t border-l border-r border-gray-700'
-                            : 'bg-transparent text-gray-500 hover:text-gray-300'
+                            ? 'bg-gray-800 text-gray-100 font-semibold border-t border-l border-r border-gray-600'
+                            : 'bg-transparent text-gray-500 hover:text-gray-200'
                             }`}
                     >
                         {t('versions.dev')}
@@ -279,7 +279,7 @@ export const Versions: React.FC<VersionsProps> = ({ onUpdate, currentVersionId, 
                             <div className="flex justify-center py-3">
                                 <button
                                     onClick={() => setVisibleCount(count => count + PAGE_SIZE)}
-                                    className="px-4 py-1.5 bg-gray-800 hover:bg-gray-700 border border-gray-600 rounded text-xs text-gray-300 transition-[background-color,border-color,color] duration-150"
+                                    className="px-4 py-1.5 bg-gray-800 hover:bg-wash border border-gray-600 rounded text-xs text-gray-300 transition-[background-color,border-color,color] duration-150"
                                 >
                                     {t('versions.loadMore')} ({visibleVersions.length}/{versions.length})
                                 </button>

@@ -119,7 +119,7 @@ export const About: React.FC = () => {
                                     onClick={() => !item.tooltip && openLink(item.url)}
                                     onMouseEnter={() => setHoveredSocial(item.name)}
                                     onMouseLeave={() => setHoveredSocial(null)}
-                                    className={`bg-gray-800 border border-gray-700 rounded-lg p-3 flex flex-col items-center justify-center gap-2 cursor-pointer transition-[background-color,border-color,transform] duration-200 hover:bg-gray-750 hover:-translate-y-1 hover:shadow-lg group ${item.color}`}
+                                    className={`bg-gray-800 border border-gray-700 rounded-lg p-3 flex flex-col items-center justify-center gap-2 cursor-pointer hover:bg-wash transition-[background-color,border-color,transform] duration-200 hover:bg-gray-750 hover:-translate-y-1 hover:shadow-lg group ${item.color}`}
                                 >
                                     <div className="text-gray-400 transition-colors group-hover:text-inherit">
                                         {item.icon}
@@ -150,7 +150,7 @@ export const About: React.FC = () => {
                             <div
                                 key={item.id || idx}
                                 onClick={() => openLink(item.url)}
-                                className={`bg-gray-800 border border-gray-700 rounded-lg p-3 flex flex-col items-center justify-center gap-2 cursor-pointer transition-[background-color,border-color,transform] duration-200 hover:bg-gray-750 hover:-translate-y-1 hover:shadow-lg group ${item.color}`}
+                                className={`bg-gray-800 border border-gray-700 rounded-lg p-3 flex flex-col items-center justify-center gap-2 cursor-pointer hover:bg-wash transition-[background-color,border-color,transform] duration-200 hover:bg-gray-750 hover:-translate-y-1 hover:shadow-lg group ${item.color}`}
                             >
                                 <div className="text-gray-400 transition-colors group-hover:text-inherit">
                                     {item.icon}
@@ -180,7 +180,7 @@ export const About: React.FC = () => {
                         {tutorials.list.map((tutorial, i) => (
                             <div
                                 key={i}
-                                className="p-4 flex items-center justify-between border-b border-gray-700/50 hover:bg-gray-700/30 transition-colors cursor-pointer group"
+                                className="p-4 flex items-center justify-between border-b border-gray-700/50 hover:bg-wash transition-colors cursor-pointer group"
                                 onClick={() => openLink(tutorial.url)}
                             >
                                 <div className="flex items-center gap-4">

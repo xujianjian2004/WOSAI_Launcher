@@ -9,6 +9,9 @@ module.exports = {
   theme: {
     extend: {
       colors: {
+        // Subtle hover / pressed washes (a text mix, not a solid grey block)
+        wash: 'var(--wash)',
+        washStrong: 'var(--wash-strong)',
         // Every colour is driven by the CSS variables defined in index.css,
         // so a single theme switch re-skins the whole app (light + dark).
         gray: {

@@ -112,7 +112,7 @@ export const PSBridgeSettings: React.FC<{ settings: AppSettings, onViewLogs?: ()
                         {busy ? t('settings.bridge.working') : version ? t('settings.bridge.update') : t('settings.bridge.install')}
                     </button>
                     <button type="button" onClick={refresh} disabled={!available || busy}
-                        className="px-3 py-2 border border-gray-700 rounded-lg text-gray-300 hover:bg-gray-800 disabled:opacity-50 text-sm">{t('settings.bridge.refresh')}</button>
+                        className="px-3 py-2 border border-gray-700 rounded-lg text-gray-300 hover:bg-wash disabled:opacity-50 text-sm">{t('settings.bridge.refresh')}</button>
                 </div>
                 {!busy && !error && status?.state === 'notInstalled' && <p role="status" className="text-sm text-cyan-400">{t('settings.bridge.installHint')}</p>}
                 {!available && <p className="text-sm text-gray-400">{t('settings.messages.electronRequired')}</p>}
@@ -134,7 +134,7 @@ export const PSBridgeSettings: React.FC<{ settings: AppSettings, onViewLogs?: ()
                             {t('settings.bridge.retry')}
                         </button>
                         <button type="button" onClick={onViewLogs}
-                            className="px-3 py-1.5 rounded-md border border-gray-600 text-gray-300 hover:bg-gray-800 text-xs transition-colors">
+                            className="px-3 py-1.5 rounded-md border border-gray-600 text-gray-300 hover:bg-wash text-xs transition-colors">
                             {t('settings.bridge.viewLogs')}
                         </button>
                     </div>
