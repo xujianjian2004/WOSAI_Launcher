@@ -3,6 +3,7 @@ import { Play, Square, Cpu, Zap, Folder, FolderInput, FolderOutput, FileJson, Bo
 import buildInfo from '../build-info.json';
 import { AppStatus, RunMode } from '../types';
 import { useTranslation } from '../i18n';
+import { HardwarePanel } from './HardwarePanel';
 import {
     loadConfig,
     getCachedConfig,
@@ -113,16 +114,16 @@ export const Dashboard: React.FC<DashboardProps> = ({
             <div className="flex-1 flex gap-6 px-8 py-6 overflow-hidden min-h-0">
 
                 {/* Folders */}
-                <section className="flex-1 min-w-0 flex flex-col">
+                <section className="flex-1 min-w-0 flex flex-col overflow-y-auto scrollbar-default pr-1">
                     <h2 className="ui-section-title mb-3">{t('dashboard.folders')}</h2>
-                    <div className="grid grid-cols-2 xl:grid-cols-3 gap-3 content-start">
+                    <div className="grid grid-cols-3 gap-3 content-start">
                         {DIRECTORY_SHORTCUTS.map((dir) => {
                             const Icon = dir.icon;
                             return (
                                 <button
                                     key={dir.labelKey}
                                     onClick={() => handleOpenDirectory(dir.path)}
-                                    className="group flex items-center gap-3 rounded-lg border border-gray-700 bg-gray-800 px-4 py-3 text-left transition-[background-color,border-color] duration-150 hover:bg-wash hover:border-brand"
+                                    className="group flex items-center gap-3 rounded-lg border border-gray-700 bg-gray-800 px-4 py-2.5 text-left transition-[background-color,border-color] duration-150 hover:bg-wash hover:border-brand"
                                     title={dir.path || 'ComfyUI'}
                                 >
                                     <Icon size={18} className="shrink-0 text-gray-400 transition-colors duration-150 group-hover:text-brand" />
@@ -139,6 +140,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
                             );
                         })}
                     </div>
+
+                    <HardwarePanel />
                 </section>
 
                 {/* Announcement */}
@@ -224,27 +227,27 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
                     <div className="h-8 w-px bg-gray-700" />
 
-                    <div className="text-right">
-                        <div className="text-xs text-gray-400 uppercase tracking-wider font-semibold">{t('dashboard.status')}</div>
-                        <div className={`font-bold transition-colors duration-150 ${status === AppStatus.RUNNING ? 'text-green-400' :
+                    <div
+                        className={`text-sm font-bold leading-none transition-colors duration-150 ${status === AppStatus.RUNNING ? 'text-green-400' :
                             status === AppStatus.STARTING ? 'text-yellow-400' : status === AppStatus.STOPPING ? 'text-yellow-400' : 'text-gray-500'
-                            }`}>
-                            {status === AppStatus.RUNNING ? t('dashboard.running') :
-                                status === AppStatus.STARTING ? t('dashboard.starting') :
-                                status === AppStatus.STOPPING ? t('dashboard.stopping') : t('dashboard.stopped')}
-                        </div>
+                            }`}
+                        aria-live="polite"
+                    >
+                        {status === AppStatus.RUNNING ? t('dashboard.running') :
+                            status === AppStatus.STARTING ? t('dashboard.starting') :
+                            status === AppStatus.STOPPING ? t('dashboard.stopping') : t('dashboard.stopped')}
                     </div>
 
                     <button
                         onClick={isRunning ? onStop : onStart}
                         title={isRunning ? t('dashboard.stop') : t('dashboard.start')}
                         aria-label={isRunning ? t('dashboard.stop') : t('dashboard.start')}
-                        className={`w-14 h-14 rounded-full flex items-center justify-center shadow-lg transition-[background-color,transform] duration-150 hover:scale-105 active:scale-95 ${isRunning
+                        className={`w-12 h-12 rounded-full flex items-center justify-center shadow-lg transition-[background-color,transform] duration-150 hover:scale-105 active:scale-95 ${isRunning
                             ? 'bg-red-500 hover:bg-red-600 text-white shadow-red-500/30'
                             : 'bg-green-500 hover:bg-green-600 text-white shadow-green-500/30'
                             }`}
                     >
-                        {isRunning ? <Square fill="currentColor" size={20} /> : <Play fill="currentColor" size={22} className="ml-0.5" />}
+                        {isRunning ? <Square fill="currentColor" size={18} /> : <Play fill="currentColor" size={20} className="ml-0.5" />}
                     </button>
                 </div>
             </div>

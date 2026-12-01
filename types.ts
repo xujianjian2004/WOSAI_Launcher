@@ -109,6 +109,46 @@ export interface CustomNodeRefs {
 
 export type TabView = 'dashboard' | 'console' | 'versions' | 'settings' | 'about';
 
+export interface HardwareTile {
+  name: string;
+  ghz: number;
+}
+
+export interface HardwareMemory {
+  used: number;
+  total: number;
+  percent: number;
+}
+
+export interface HardwareDisk {
+  path: string;
+  used: number;
+  total: number;
+  percent: number;
+}
+
+export interface HardwareGpu {
+  name: string;
+  shortName: string;
+  used: number;
+  total: number;
+  percent: number;
+  temperature: number | null;
+  power: number | null;
+  driver: string;
+}
+
+export interface HardwareStats {
+  ok: boolean;
+  message?: string;
+  at?: string;
+  cpu?: HardwareTile;
+  memory?: HardwareMemory;
+  disk?: HardwareDisk | null;
+  gpu?: HardwareGpu | null;
+  pytorch?: { reserved: number; total: number } | null;
+}
+
 export interface EnvironmentInfo {
   comfyDir: string;
   layout: 'desktop' | 'portable' | 'huishi' | 'unknown';
@@ -165,6 +205,7 @@ declare global {
       loadSettings: () => Promise<AppSettings | null>;
       saveSettings: (settings: AppSettings) => Promise<boolean>;
       getEnvironmentInfo: (settings: AppSettings) => Promise<EnvironmentInfo>;
+      getHardwareStats: () => Promise<HardwareStats>;
       getLauncherVersion: () => Promise<{ version: string; buildDate: string }>;
       onLog: (callback: (event: any, log: { message: string, type: 'info' | 'error' | 'system' }) => void) => void;
       removeLogListener: (callback: (event: any, log: { message: string, type: 'info' | 'error' | 'system' }) => void) => void;

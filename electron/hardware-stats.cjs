@@ -1,0 +1,153 @@
+'use strict';
+
+/**
+ * Hardware metrics for the dashboard panel.
+ *
+ * Mirrors what the WOSAI-ComfyUI device panel shows, but sampled from the
+ * launcher process instead of ComfyUI's Python runtime: CPU/RAM come from Node,
+ * the disk from statfs, the GPU from nvidia-smi, and the PyTorch reservation
+ * from ComfyUI's own /system_stats when it happens to be running.
+ */
+
+const os = require('os');
+const path = require('path');
+const { execFile } = require('child_process');
+const fsp = require('fs').promises;
+
+const MIB = 1024 * 1024;
+
+function run(exe, args, timeoutMs = 4000) {
+  return new Promise(resolve => {
+    execFile(exe, args, { timeout: timeoutMs, windowsHide: true, maxBuffer: 1 << 20 }, (error, stdout) => {
+      resolve(error ? null : String(stdout || '').trim());
+    });
+  });
+}
+
+function cpuInfo() {
+  const cpu = os.cpus()[0];
+  if (!cpu) return { name: '', ghz: 0 };
+  return {
+    name: String(cpu.model || '').replace(/\s+/g, ' ').trim(),
+    ghz: cpu.speed ? Math.round(cpu.speed) / 1000 : 0
+  };
+}
+
+function memoryInfo() {
+  const total = os.totalmem();
+  const free = os.freemem();
+  const used = Math.max(total - free, 0);
+  return {
+    used,
+    total,
+    percent: total ? Number(((used / total) * 100).toFixed(1)) : 0
+  };
+}
+
+async function diskInfo(target) {
+  const drive = (path.parse(target || process.cwd()).root || 'C:\\');
+  try {
+    const stats = await fsp.statfs(drive);
+    const total = Number(stats.bsize) * Number(stats.blocks);
+    const free = Number(stats.bsize) * Number(stats.bfree);
+    const used = Math.max(total - free, 0);
+    return {
+      path: drive.replace(/\\$/, ''),
+      used,
+      total,
+      percent: total ? Number(((used / total) * 100).toFixed(1)) : 0
+    };
+  } catch (_error) {
+    return null;
+  }
+}
+
+let smiPath = '';
+
+async function resolveSmi() {
+  if (smiPath) return smiPath;
+  const candidate = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'nvidia-smi.exe');
+  const output = await run(candidate, ['--query-gpu=name', '--format=csv,noheader'], 2500);
+  if (output) {
+    smiPath = candidate;
+    return smiPath;
+  }
+  const onPath = await run('nvidia-smi', ['--query-gpu=name', '--format=csv,noheader'], 2500);
+  if (onPath) {
+    smiPath = 'nvidia-smi';
+    return smiPath;
+  }
+  return '';
+}
+
+function shortGpuName(name) {
+  return String(name || '')
+    .replace(/^(NVIDIA|AMD|Intel)\s+(GeForce|Radeon|Arc)?\s*/i, '')
+    .trim();
+}
+
+async function gpuInfo() {
+  const exe = await resolveSmi();
+  if (!exe) return null;
+  const output = await run(exe, [
+    '--query-gpu=name,memory.used,memory.total,temperature.gpu,power.draw,driver_version',
+    '--format=csv,noheader,nounits'
+  ], 4000);
+  if (!output) return null;
+
+  const first = output.split(/\r?\n/)[0] || '';
+  const [name, used, total, temperature, power, driver] = first.split(',').map(part => part.trim());
+  const totalMiB = Number(total);
+  const usedMiB = Number(used);
+  if (!Number.isFinite(totalMiB) || totalMiB <= 0 || !Number.isFinite(usedMiB)) return null;
+
+  const percent = Number(((usedMiB / totalMiB) * 100).toFixed(1));
+  return {
+    name,
+    shortName: shortGpuName(name),
+    used: usedMiB * MIB,
+    total: totalMiB * MIB,
+    percent,
+    temperature: Number.isFinite(Number(temperature)) ? Number(temperature) : null,
+    power: Number.isFinite(Number(power)) ? Number(power) : null,
+    driver: driver && driver !== '[N/A]' ? driver : ''
+  };
+}
+
+/** PyTorch's reservation is only visible from inside ComfyUI. */
+async function pytorchInfo(port) {
+  if (!port) return null;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 900);
+  try {
+    const response = await fetch(`http://127.0.0.1:${port}/system_stats`, { signal: controller.signal });
+    if (!response.ok) return null;
+    const payload = await response.json();
+    const device = (payload.devices || [])[0];
+    if (!device || !device.torch_vram_total) return null;
+    return { reserved: Number(device.torch_vram_total) || 0, total: Number(device.vram_total) || 0 };
+  } catch (_error) {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function collect({ comfyDir, port, comfyRunning } = {}) {
+  const [gpu, disk] = await Promise.all([
+    gpuInfo(),
+    diskInfo(comfyDir)
+  ]);
+  const pytorch = comfyRunning ? await pytorchInfo(port) : null;
+  return {
+    ok: true,
+    at: new Date().toISOString(),
+    cpu: cpuInfo(),
+    memory: memoryInfo(),
+    disk,
+    gpu,
+    pytorch
+  };
+}
+
+module.exports = { collect, cpuInfo, memoryInfo, diskInfo, gpuInfo, pytorchInfo };

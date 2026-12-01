@@ -135,8 +135,10 @@ function createWindow() {
   console.log('[Main] __dirname:', __dirname);
 
   if (isDev) {
-    // Development mode: load from Vite dev server
-    const devServerUrl = 'http://127.0.0.1:5174';
+    // Development mode: load from Vite dev server. The explicit /index.html is
+    // required because the config uses a relative base ('./'), for which the
+    // dev server answers "/" with 404.
+    const devServerUrl = 'http://127.0.0.1:5174/index.html';
 
     mainWindow.loadURL(devServerUrl).catch(err => {
       console.error('Failed to load dev server:', err);
@@ -1029,6 +1031,30 @@ ipcMain.handle('get-environment-info', async (event, settings) => {
     gitSource: info.git.source,
     venv: info.python.venv
   };
+});
+
+// Hardware panel: CPU / RAM / disk / GPU, plus the PyTorch reservation that is
+// only visible from a running ComfyUI.
+const hardwareStats = require('./hardware-stats.cjs');
+
+function resolveComfyPort(settings) {
+  const args = String((settings && settings.customArgs) || '');
+  const match = args.match(/--port(?:[=\s]+)(\d{2,5})/);
+  return match ? Number(match[1]) : 8188;
+}
+
+ipcMain.handle('hardware-stats', async (event, settings) => {
+  try {
+    const effectiveSettings = mergeWithSavedSettings(settings);
+    return await hardwareStats.collect({
+      comfyDir: getComfyDir(effectiveSettings),
+      port: resolveComfyPort(effectiveSettings),
+      comfyRunning: Boolean(comfyProcess)
+    });
+  } catch (error) {
+    console.error('[Hardware] collect failed:', error);
+    return { ok: false, message: error.message };
+  }
 });
 
 // Install the requirements of the freshly checked-out ComfyUI version.

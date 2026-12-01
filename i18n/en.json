@@ -348,5 +348,22 @@
       "ENOENT": "Folder or file not found."
     },
     "listFailed": "Could not read installed extensions."
+  },
+  "hardware": {
+    "title": "Hardware",
+    "processor": "Processor",
+    "vram": "VRAM",
+    "memory": "RAM",
+    "disk": "Disk",
+    "gpu": "GPU",
+    "total": "VRAM total",
+    "temperature": "Temp",
+    "power": "Power",
+    "driver": "Driver",
+    "torch": "PyTorch reserved",
+    "other": "Other used",
+    "free": "Free",
+    "unavailable": "Unavailable",
+    "noGpu": "No discrete GPU detected"
   }
 }

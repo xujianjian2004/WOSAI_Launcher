@@ -14,6 +14,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     loadSettings: () => ipcRenderer.invoke('load-settings'),
     saveSettings: (settings) => ipcRenderer.invoke('save-settings', settings),
     getEnvironmentInfo: (settings) => ipcRenderer.invoke('get-environment-info', settings),
+    getHardwareStats: () => ipcRenderer.invoke('hardware-stats'),
     getLauncherVersion: () => ipcRenderer.invoke('get-launcher-version'),
     onLog: (callback) => ipcRenderer.on('log', callback),
     removeLogListener: (callback) => ipcRenderer.removeListener('log', callback),

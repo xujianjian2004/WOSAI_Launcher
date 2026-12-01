@@ -348,5 +348,22 @@
       "ENOENT": "目录或文件不存在。"
     },
     "listFailed": "读取已安装插件失败。"
+  },
+  "hardware": {
+    "title": "硬件资源",
+    "processor": "处理器",
+    "vram": "显存",
+    "memory": "内存",
+    "disk": "磁盘",
+    "gpu": "GPU",
+    "total": "显存总量",
+    "temperature": "温度",
+    "power": "功耗",
+    "driver": "驱动版本",
+    "torch": "PyTorch 已保留",
+    "other": "其他占用",
+    "free": "可用",
+    "unavailable": "无法获取",
+    "noGpu": "未检测到独立显卡"
   }
 }
