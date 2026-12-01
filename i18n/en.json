@@ -361,7 +361,17 @@
     "bulkSkip": "Extensions with local changes are skipped; progress and results are logged to the console.",
     "confirmBulk": "Update",
     "bulkDone": "Updated {{count}} extensions",
-    "bulkFailed": "{{count}} extensions failed to update; see the console"
+    "bulkFailed": "{{count}} extensions failed to update; see the console",
+    "depsCheck": "Check deps",
+    "depsTip": "Compare each plugin requirements.txt with the current environment",
+    "depsTitle": "Dependency health",
+    "depsSummary": "{{nodes}} plugins are missing packages; {{count}} packages can be installed in one go.",
+    "depsClean": "Checked {{checked}} plugins; nothing is missing.",
+    "depsFailed": "The check failed. Make sure the Python environment is usable.",
+    "depsMissingCount": "{{count}} missing",
+    "depsInstall": "Install {{count}} packages",
+    "depsInstalling": "Installing; watch the task log on the Environment page…",
+    "depsInstalled": "Installed {{count}} dependencies"
   },
   "hardware": {
     "title": "Hardware",
@@ -512,6 +522,11 @@
       "BUSY": "Another task is still running.",
       "CANCELLED": "Cancelled.",
       "FAILED": "The operation failed."
-    }
+    },
+    "historyTitle": "History",
+    "historyHint": "Recent backup / restore / migrate runs",
+    "historyEmpty": "No runs yet",
+    "historyClear": "Clear history",
+    "historyOpen": "Open target folder"
   }
 }

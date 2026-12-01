@@ -181,6 +181,32 @@ export interface BackupTaskEvent {
   line?: string;
 }
 
+export interface BackupHistoryItem {
+  at: string;
+  mode: BackupMode;
+  target: string;
+  bytes: number;
+  files: number;
+  seconds: number;
+  safetyPath?: string;
+}
+
+export interface DependencyIssue {
+  name: string;
+  spec: string;
+}
+
+export interface DependencyReport {
+  ok: boolean;
+  code?: string;
+  message?: string;
+  installed?: number;
+  checked?: number;
+  missingNodes?: number;
+  uniqueSpecs?: string[];
+  nodes: { name: string; dirName: string; required: number; missing: DependencyIssue[] }[];
+}
+
 export interface HardwareTile {
   name: string;
   ghz: number;
@@ -290,6 +316,11 @@ declare global {
       cancelEnvTask: () => Promise<{ ok: boolean; code?: string }>;
       onEnvTask: (callback: (event: EnvTaskEvent) => void) => () => void;
       backupPrecheck: (settings: AppSettings, payload: { target?: string }) => Promise<BackupCheck>;
+      getDepsReport: (settings: AppSettings) => Promise<DependencyReport>;
+      installEnvSpecs: (settings: AppSettings, payload: { specs: string[] }) => Promise<EnvActionResult>;
+      getBackupHistory: () => Promise<{ ok: boolean; items: BackupHistoryItem[] }>;
+      clearBackupHistory: () => Promise<{ ok: boolean }>;
+      revealPath: (target: string) => Promise<{ ok: boolean; code?: string; message?: string }>;
       runBackup: (settings: AppSettings, payload: { mode: BackupMode; target: string; safetyBackup: boolean }) => Promise<BackupRunResult>;
       cancelBackup: () => Promise<{ ok: boolean; code?: string }>;
       onBackupTask: (callback: (event: BackupTaskEvent) => void) => () => void;

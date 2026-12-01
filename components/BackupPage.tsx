@@ -3,7 +3,7 @@ import {
     Archive, HardDriveDownload, HardDriveUpload, FolderSymlink, ShieldCheck,
     FolderOpen, Loader2, Play, Ban, CheckCircle2, AlertTriangle, X, FileText
 } from 'lucide-react';
-import { AppSettings, BackupCheck, BackupMode, BackupRunResult, BackupTaskEvent } from '../types';
+import { AppSettings, BackupCheck, BackupHistoryItem, BackupMode, BackupRunResult, BackupTaskEvent } from '../types';
 import { useTranslation } from '../i18n';
 
 const GB = 1073741824;
@@ -12,6 +12,13 @@ const MB = 1048576;
 const bytes = (value?: number | null) => {
     if (!value) return '0 GB';
     return value >= GB ? `${(value / GB).toFixed(2)} GB` : `${(value / MB).toFixed(1)} MB`;
+};
+
+const formatTime = (iso: string) => {
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return iso;
+    const pad = (value: number) => String(value).padStart(2, '0');
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 };
 
 const MODES: { id: BackupMode; icon: React.ReactNode; titleKey: string; descKey: string }[] = [
@@ -36,7 +43,19 @@ export const BackupPage: React.FC<{
     const [result, setResult] = useState<BackupRunResult | null>(null);
     const [safetyBackup, setSafetyBackup] = useState(true);
     const [confirmOpen, setConfirmOpen] = useState(false);
+    const [logTab, setLogTab] = useState<'log' | 'history'>('log');
+    const [history, setHistory] = useState<BackupHistoryItem[]>([]);
     const logRef = useRef<HTMLDivElement>(null);
+
+    const loadHistory = useCallback(async () => {
+        if (!window.electronAPI?.getBackupHistory) return;
+        const result = await window.electronAPI.getBackupHistory();
+        if (result.ok) setHistory(result.items || []);
+    }, []);
+
+    useEffect(() => {
+        loadHistory();
+    }, [loadHistory]);
 
     const appendLog = useCallback((line: string) => {
         const text = String(line || '').trim();
@@ -119,6 +138,7 @@ export const BackupPage: React.FC<{
             setResult(outcome);
             if (outcome.ok) {
                 onNotify?.(t('backup.doneToast', { mode: t(`backup.mode${mode === 'backup' ? 'Backup' : mode === 'restore' ? 'Restore' : 'Migrate'}`) }), 'success');
+                loadHistory();
             } else if (outcome.code !== 'CANCELLED') {
                 onNotify?.(t(`backup.errors.${outcome.code || 'FAILED'}`) === `backup.errors.${outcome.code || 'FAILED'}`
                     ? (outcome.code || 'failed')
@@ -312,34 +332,91 @@ export const BackupPage: React.FC<{
                 )}
             </div>
 
-            {/* Log */}
+            {/* Log / history */}
             <div className="mt-3 flex min-h-0 flex-1 flex-col rounded-xl border border-gray-700 bg-gray-800">
                 <div className="flex items-center gap-2 border-b border-gray-700/70 px-4 py-2">
                     <FileText size={13} className="text-gray-500" />
-                    <span className="text-xs font-semibold text-gray-200">{t('backup.logTitle')}</span>
-                    <span className="text-[11px] text-gray-500">{t('backup.logHint')}</span>
+                    <button
+                        onClick={() => setLogTab('log')}
+                        className={`text-xs font-semibold transition-colors ${logTab === 'log' ? 'text-gray-100' : 'text-gray-500 hover:text-gray-300'}`}
+                    >
+                        {t('backup.logTitle')}
+                    </button>
+                    <button
+                        onClick={() => setLogTab('history')}
+                        className={`text-xs font-semibold transition-colors ${logTab === 'history' ? 'text-gray-100' : 'text-gray-500 hover:text-gray-300'}`}
+                    >
+                        {t('backup.historyTitle')}{history.length ? ` (${history.length})` : ''}
+                    </button>
+                    <span className="text-[11px] text-gray-500">
+                        {logTab === 'log' ? t('backup.logHint') : t('backup.historyHint')}
+                    </span>
                     <div className="ml-auto flex gap-1.5">
-                        <button
-                            onClick={() => navigator.clipboard.writeText(logs.join('\n'))}
-                            disabled={!logs.length}
-                            className="ui-btn-ghost px-2 py-1 text-[11px]"
-                        >
-                            {t('environment.copy')}
-                        </button>
-                        <button onClick={() => setLogs([])} disabled={!logs.length} className="ui-btn-ghost px-2 py-1 text-[11px]">
-                            <X size={12} /> {t('environment.clearLog')}
-                        </button>
+                        {logTab === 'log' ? (
+                            <>
+                                <button
+                                    onClick={() => navigator.clipboard.writeText(logs.join('\n'))}
+                                    disabled={!logs.length}
+                                    className="ui-btn-ghost px-2 py-1 text-[11px]"
+                                >
+                                    {t('environment.copy')}
+                                </button>
+                                <button onClick={() => setLogs([])} disabled={!logs.length} className="ui-btn-ghost px-2 py-1 text-[11px]">
+                                    <X size={12} /> {t('environment.clearLog')}
+                                </button>
+                            </>
+                        ) : (
+                            <button
+                                onClick={async () => {
+                                    await window.electronAPI.clearBackupHistory();
+                                    setHistory([]);
+                                }}
+                                disabled={!history.length}
+                                className="ui-btn-ghost px-2 py-1 text-[11px]"
+                            >
+                                <X size={12} /> {t('backup.historyClear')}
+                            </button>
+                        )}
                     </div>
                 </div>
-                <div ref={logRef} className="flex-1 overflow-y-auto scrollbar-default px-4 py-2 font-mono text-[11px] leading-5">
-                    {logs.length === 0
-                        ? <div className="text-gray-500">{t('backup.logEmpty')}</div>
-                        : logs.map((line, index) => (
-                            <div key={index} className={`break-all ${/error|failed|拒绝访问/i.test(line) ? 'text-statusDanger' : 'text-gray-400'}`}>
-                                {line}
+
+                {logTab === 'log' ? (
+                    <div ref={logRef} className="flex-1 overflow-y-auto scrollbar-default px-4 py-2 font-mono text-[11px] leading-5">
+                        {logs.length === 0
+                            ? <div className="text-gray-500">{t('backup.logEmpty')}</div>
+                            : logs.map((line, index) => (
+                                <div key={index} className={`break-all ${/error|failed|拒绝访问/i.test(line) ? 'text-statusDanger' : 'text-gray-400'}`}>
+                                    {line}
+                                </div>
+                            ))}
+                    </div>
+                ) : (
+                    <div className="flex-1 overflow-y-auto scrollbar-default">
+                        {history.length === 0 ? (
+                            <div className="px-4 py-3 text-[11px] text-gray-500">{t('backup.historyEmpty')}</div>
+                        ) : history.map((item, index) => (
+                            <div
+                                key={`${item.at}-${index}`}
+                                className="flex items-center gap-3 border-b border-gray-700/60 px-4 py-2 text-[11px] last:border-b-0"
+                            >
+                                <span className="w-[132px] shrink-0 font-mono text-gray-400">{formatTime(item.at)}</span>
+                                <span className="w-[68px] shrink-0 text-gray-300">
+                                    {t(`backup.mode${item.mode === 'backup' ? 'Backup' : item.mode === 'restore' ? 'Restore' : 'Migrate'}`)}
+                                </span>
+                                <span className="min-w-0 flex-1 truncate font-mono text-gray-500" title={item.target}>{item.target}</span>
+                                <span className="shrink-0 font-mono text-gray-400">{bytes(item.bytes)}</span>
+                                <span className="w-[52px] shrink-0 text-right font-mono text-gray-500">{item.seconds}s</span>
+                                <button
+                                    onClick={() => window.electronAPI.revealPath(item.target)}
+                                    className="ui-btn-ghost shrink-0 px-2 py-0.5 text-[11px]"
+                                    title={t('backup.historyOpen')}
+                                >
+                                    <FolderOpen size={12} />
+                                </button>
                             </div>
                         ))}
-                </div>
+                    </div>
+                )}
             </div>
 
             {confirmOpen && (

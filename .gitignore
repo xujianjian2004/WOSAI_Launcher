@@ -91,3 +91,6 @@ rh-config.json
 .cache/
 .vite/
 modified_files/
+
+# Runtime data (backup history, caches)
+launcher-data/

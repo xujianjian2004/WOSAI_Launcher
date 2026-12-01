@@ -361,7 +361,17 @@
     "bulkSkip": "有本地改动的插件会自动跳过，过程与结果见控制台日志。",
     "confirmBulk": "开始更新",
     "bulkDone": "已更新 {{count}} 个插件",
-    "bulkFailed": "{{count}} 个插件更新失败，详情见控制台"
+    "bulkFailed": "{{count}} 个插件更新失败，详情见控制台",
+    "depsCheck": "依赖体检",
+    "depsTip": "按各插件的 requirements.txt 比对当前环境，找出缺失的包",
+    "depsTitle": "依赖体检",
+    "depsSummary": "{{nodes}} 个插件缺少依赖，共 {{count}} 个包可以一键补装。",
+    "depsClean": "已检查 {{checked}} 个插件，没有发现缺失依赖。",
+    "depsFailed": "体检失败，请确认 Python 环境可用。",
+    "depsMissingCount": "缺 {{count}} 个",
+    "depsInstall": "补装 {{count}} 个包",
+    "depsInstalling": "正在安装，过程输出可在「环境」页的任务日志查看…",
+    "depsInstalled": "已补装 {{count}} 个依赖"
   },
   "hardware": {
     "title": "硬件资源",
@@ -512,6 +522,11 @@
       "BUSY": "已有任务在执行，请等待完成。",
       "CANCELLED": "已取消。",
       "FAILED": "操作失败。"
-    }
+    },
+    "historyTitle": "历史记录",
+    "historyHint": "最近的备份 / 还原 / 迁移",
+    "historyEmpty": "还没有记录",
+    "historyClear": "清空记录",
+    "historyOpen": "打开目标目录"
   }
 }

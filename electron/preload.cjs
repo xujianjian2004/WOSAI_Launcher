@@ -26,6 +26,11 @@ contextBridge.exposeInMainWorld('electronAPI', {
     importEnvRequirements: (settings) => ipcRenderer.invoke('env-import', settings),
     cancelEnvTask: () => ipcRenderer.invoke('env-task-cancel'),
     backupPrecheck: (settings, payload) => ipcRenderer.invoke('backup-precheck', settings, payload),
+    getDepsReport: (settings) => ipcRenderer.invoke('env-deps-report', settings),
+    installEnvSpecs: (settings, payload) => ipcRenderer.invoke('env-install-specs', settings, payload),
+    getBackupHistory: () => ipcRenderer.invoke('backup-history'),
+    clearBackupHistory: () => ipcRenderer.invoke('backup-history-clear'),
+    revealPath: (target) => ipcRenderer.invoke('backup-reveal', target),
     runBackup: (settings, payload) => ipcRenderer.invoke('backup-run', settings, payload),
     cancelBackup: () => ipcRenderer.invoke('backup-cancel'),
     onBackupTask: (callback) => {

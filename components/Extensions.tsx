@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
     AlertTriangle, CheckCircle2, ExternalLink, FolderOpen, Loader2,
-    RefreshCw, Search, Trash2, Upload, X, ArrowUpCircle
+    RefreshCw, Search, Trash2, Upload, X, ArrowUpCircle, ShieldCheck, PackagePlus
 } from 'lucide-react';
-import { AppSettings, CustomNodeInfo, ExtensionAction, RegistryExtension } from '../types';
+import { AppSettings, CustomNodeInfo, DependencyReport, ExtensionAction, RegistryExtension } from '../types';
 import { useTranslation } from '../i18n';
 
 type Notify = (text: string, tone?: 'info' | 'error' | 'success') => void;
@@ -64,6 +64,10 @@ export const InstalledExtensions: React.FC<{
     const [updates, setUpdates] = useState<Record<string, 'behind' | 'current' | 'unknown'>>({});
     const [checking, setChecking] = useState(false);
     const [bulkOpen, setBulkOpen] = useState(false);
+    const [depsOpen, setDepsOpen] = useState(false);
+    const [depsLoading, setDepsLoading] = useState(false);
+    const [depsInstalling, setDepsInstalling] = useState(false);
+    const [depsReport, setDepsReport] = useState<DependencyReport | null>(null);
     const [uninstallTarget, setUninstallTarget] = useState<CustomNodeInfo | null>(null);
     const [versionTarget, setVersionTarget] = useState<CustomNodeInfo | null>(null);
     const [tags, setTags] = useState<string[]>([]);
@@ -147,6 +151,36 @@ export const InstalledExtensions: React.FC<{
             onRefresh();
         } finally {
             setBusy('');
+        }
+    };
+
+    const openDepsReport = async () => {
+        if (!window.electronAPI?.getDepsReport) return;
+        setDepsLoading(true);
+        try {
+            const report = await window.electronAPI.getDepsReport(settings);
+            setDepsReport(report);
+            setDepsOpen(true);
+        } finally {
+            setDepsLoading(false);
+        }
+    };
+
+    const installMissingDeps = async () => {
+        const specs = depsReport?.uniqueSpecs || [];
+        if (!specs.length) return;
+        setDepsInstalling(true);
+        try {
+            const result = await window.electronAPI.installEnvSpecs(settings, { specs });
+            if (result.ok) {
+                onNotify(t('extensions.depsInstalled', { count: specs.length }), 'success');
+                const report = await window.electronAPI.getDepsReport(settings);
+                setDepsReport(report);
+            } else {
+                onNotify(describe(result), 'error');
+            }
+        } finally {
+            setDepsInstalling(false);
         }
     };
 
@@ -249,6 +283,15 @@ export const InstalledExtensions: React.FC<{
                     )}
                     <button onClick={() => window.electronAPI.openDirectory('ComfyUI/custom_nodes')} className="ui-btn-secondary px-3 py-1.5">
                         <FolderOpen size={13} /> {t('extensions.openDir')}
+                    </button>
+                    <button
+                        onClick={openDepsReport}
+                        disabled={Boolean(busy) || depsLoading}
+                        className="ui-btn-secondary px-3 py-1.5"
+                        title={t('extensions.depsTip')}
+                    >
+                        {depsLoading ? <Loader2 size={13} className="animate-spin" /> : <ShieldCheck size={13} />}
+                        {t('extensions.depsCheck')}
                     </button>
                     <button onClick={onRefresh} disabled={loading} className="ui-btn-secondary px-3 py-1.5">
                         <RefreshCw size={13} className={loading ? 'animate-spin' : ''} /> {t('extensions.refresh')}
@@ -407,6 +450,72 @@ export const InstalledExtensions: React.FC<{
                     })}
                 </div>
             </div>
+
+            {depsOpen && depsReport && (
+                <Dialog
+                    title={t('extensions.depsTitle')}
+                    icon={<ShieldCheck size={16} className="text-brandInk" />}
+                    onClose={() => !depsInstalling && setDepsOpen(false)}
+                    footer={
+                        <>
+                            <button onClick={() => setDepsOpen(false)} disabled={depsInstalling} className="ui-btn-secondary px-4 py-1.5">
+                                {t('common.cancel')}
+                            </button>
+                            <button
+                                onClick={installMissingDeps}
+                                disabled={depsInstalling || !(depsReport.uniqueSpecs || []).length}
+                                className="ui-btn-primary px-4 py-1.5"
+                                autoFocus
+                            >
+                                {depsInstalling ? <Loader2 size={13} className="animate-spin" /> : <PackagePlus size={13} />}
+                                {t('extensions.depsInstall', { count: (depsReport.uniqueSpecs || []).length })}
+                            </button>
+                        </>
+                    }
+                >
+                    {!depsReport.ok ? (
+                        <p className="text-sm text-statusDanger">{t('extensions.depsFailed')}</p>
+                    ) : depsReport.nodes.length === 0 ? (
+                        <p className="text-sm text-gray-300">{t('extensions.depsClean', { checked: depsReport.checked || 0 })}</p>
+                    ) : (
+                        <p className="text-sm text-gray-300">
+                            {t('extensions.depsSummary', {
+                                nodes: depsReport.nodes.length,
+                                count: (depsReport.uniqueSpecs || []).length
+                            })}
+                        </p>
+                    )}
+                    {depsReport.ok && depsReport.nodes.length > 0 && (
+                        <div className="max-h-64 divide-y divide-gray-700/70 overflow-y-auto scrollbar-default rounded-md border border-gray-700">
+                            {depsReport.nodes.slice(0, 40).map(node => (
+                                <div key={node.dirName} className="px-3 py-2">
+                                    <div className="flex items-center gap-2 text-xs text-gray-200">
+                                        <span className="truncate">{node.name}</span>
+                                        <span className="shrink-0 text-[11px] text-gray-500">
+                                            {t('extensions.depsMissingCount', { count: node.missing.length })}
+                                        </span>
+                                    </div>
+                                    <div className="mt-1 flex flex-wrap gap-1">
+                                        {node.missing.slice(0, 8).map(item => (
+                                            <span key={item.name} className="rounded bg-gray-900/60 px-1.5 py-0.5 font-mono text-[10px] text-gray-400">
+                                                {item.spec || item.name}
+                                            </span>
+                                        ))}
+                                        {node.missing.length > 8 && (
+                                            <span className="text-[10px] text-gray-500">+{node.missing.length - 8}</span>
+                                        )}
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                    {depsInstalling && (
+                        <p className="flex items-center gap-2 text-[11px] text-gray-400">
+                            <Loader2 size={12} className="animate-spin" /> {t('extensions.depsInstalling')}
+                        </p>
+                    )}
+                </Dialog>
+            )}
 
             {bulkOpen && (
                 <Dialog

@@ -108,3 +108,44 @@ test('a missing custom_nodes folder is reported instead of throwing', async t =>
   assert.equal(result.code, 'NO_CUSTOM_NODES_DIR');
   assert.deepEqual(result.items, []);
 });
+
+test('requirements.txt is parsed into comparable package names', () => {
+  const parsed = nodes.parseRequirements([
+    '# everything below is optional',
+    'numpy>=1.26',
+    'pandas ',
+    '-r other.txt',
+    '--index-url https://example.invalid/simple',
+    'foo[extra]==1.0 ; python_version>"3"',
+    'bar @ https://example.invalid/bar-1.0-py3-none-any.whl',
+    '-e .',
+    'torch'
+  ].join('\n'));
+
+  assert.deepEqual(parsed.map(item => item.name), ['numpy', 'pandas', 'foo', 'bar', 'torch']);
+  assert.equal(parsed[0].spec, 'numpy>=1.26');
+  assert.equal(parsed[2].spec, 'foo==1.0');
+  assert.equal(parsed[3].spec, '');
+});
+
+test('dependency check reports only packages that are not installed', async t => {
+  const base = fsSync.mkdtempSync(path.join(os.tmpdir(), 'vlauncher-deps-'));
+  t.after(() => { try { fsSync.rmSync(base, { recursive: true, force: true }); } catch (_e) { /* ignore */ } });
+  const nodesDir = path.join(base, 'ComfyUI', 'custom_nodes');
+  fsSync.mkdirSync(path.join(nodesDir, 'NodeA'), { recursive: true });
+  fsSync.writeFileSync(path.join(nodesDir, 'NodeA', 'requirements.txt'), 'numpy\nmissingpkg>=1.0\n');
+  fsSync.mkdirSync(path.join(nodesDir, 'NodeB'), { recursive: true });
+  fsSync.writeFileSync(path.join(nodesDir, 'NodeB', 'requirements.txt'), 'numpy\n');
+  fsSync.mkdirSync(path.join(nodesDir, 'NodeC'), { recursive: true });
+
+  const report = await nodes.checkRequirements({
+    comfyRoot: base,
+    installedNames: ['NumPy'] // case-insensitive comparison
+  });
+
+  assert.equal(report.ok, true);
+  assert.equal(report.nodes.length, 1);
+  assert.equal(report.nodes[0].name, 'NodeA');
+  assert.deepEqual(report.nodes[0].missing.map(item => item.name), ['missingpkg']);
+  assert.deepEqual(report.uniqueSpecs, ['missingpkg>=1.0']);
+});

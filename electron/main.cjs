@@ -1373,8 +1373,20 @@ ipcMain.handle('backup-run', async (event, settings, payload) => {
     const ok = !cancelled && result.code >= 0 && result.code <= 7;
     const code = cancelled ? 'CANCELLED' : (ok ? 'OK' : `ROBOCOPY_${result.code}`);
     sendLog(`[Backup] ${mode} → ${destination}: ${ok ? 'ok' : code} (${result.copied} files)`, ok ? 'system' : 'error');
-    sendBackupEvent(event, { type: 'done', ok, code, copied: result.copied, bytes: result.bytes, seconds: Math.round((Date.now() - started) / 1000) });
-    return { ok, code, copied: result.copied, bytes: result.bytes, target: destination, safetyPath, seconds: Math.round((Date.now() - started) / 1000) };
+    const seconds = Math.round((Date.now() - started) / 1000);
+    if (ok) {
+      appendHistory({
+        at: new Date().toISOString(),
+        mode,
+        target: destination,
+        bytes: result.bytes,
+        files: result.copied,
+        seconds,
+        safetyPath
+      });
+    }
+    sendBackupEvent(event, { type: 'done', ok, code, copied: result.copied, bytes: result.bytes, seconds });
+    return { ok, code, copied: result.copied, bytes: result.bytes, target: destination, safetyPath, seconds };
   } finally {
     backupTask = null;
   }
@@ -1385,6 +1397,82 @@ ipcMain.handle('backup-cancel', () => {
   backupTask.cancelled = true;
   backupService.killTree(backupTask.child);
   return { ok: true };
+});
+
+// ── Backup history (P3) ─────────────────────────────────────────────────────
+function historyFile() {
+  return path.join(getLauncherDir(), 'launcher-data', 'backup-history.json');
+}
+
+function readHistory() {
+  const fs = require('fs');
+  try {
+    const list = JSON.parse(fs.readFileSync(historyFile(), 'utf8'));
+    return Array.isArray(list) ? list : [];
+  } catch (_error) {
+    return [];
+  }
+}
+
+function appendHistory(entry) {
+  const fs = require('fs');
+  try {
+    fs.mkdirSync(path.dirname(historyFile()), { recursive: true });
+    const list = [entry, ...readHistory()].slice(0, 50);
+    fs.writeFileSync(historyFile(), JSON.stringify(list, null, 2), 'utf8');
+  } catch (error) {
+    console.error('[Backup] could not record history:', error);
+  }
+}
+
+ipcMain.handle('backup-history', () => ({ ok: true, items: readHistory() }));
+
+ipcMain.handle('backup-history-clear', () => {
+  const fs = require('fs');
+  try {
+    fs.writeFileSync(historyFile(), '[]', 'utf8');
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, message: error.message };
+  }
+});
+
+ipcMain.handle('backup-reveal', async (event, target) => {
+  const fs = require('fs');
+  const candidate = String(target || '');
+  if (!candidate || !fs.existsSync(candidate)) return { ok: false, code: 'NOT_FOUND' };
+  const message = await require('electron').shell.openPath(candidate);
+  return { ok: !message, message };
+});
+
+// ── Requirements health (P3) ────────────────────────────────────────────────
+ipcMain.handle('env-deps-report', async (event, settings) => {
+  try {
+    const { pythonExe, pythonReady, comfyDir } = resolvePythonForSettings(settings);
+    if (!pythonReady) return { ok: false, code: 'MISSING_PYTHON', nodes: [] };
+    const packages = await envService.collectPackages({ pythonExe });
+    if (!packages.ok) return { ok: false, code: packages.code || 'FREEZE_FAILED', nodes: [] };
+    const report = await customNodes.checkRequirements({
+      comfyRoot: comfyDir,
+      installedNames: packages.packages.map(pkg => pkg.name)
+    });
+    return { ...report, installed: packages.packages.length };
+  } catch (error) {
+    console.error('[Env] dependency report failed:', error);
+    return { ok: false, code: 'FAILED', message: error.message, nodes: [] };
+  }
+});
+
+ipcMain.handle('env-install-specs', (event, settings, payload) => {
+  const specs = (Array.isArray(payload && payload.specs) ? payload.specs : [])
+    .map(spec => envService.validateSpec(spec))
+    .filter(Boolean);
+  if (!specs.length) return { ok: false, code: 'INVALID_SPEC' };
+  const mirror = envMirror(settings);
+  return runPipTask(event, settings, {
+    label: `pip install ${specs.length} package(s)`,
+    buildArgs: () => envService.pipArgs('install', specs, mirror)
+  });
 });
 
 // Install the requirements of the freshly checked-out ComfyUI version.
