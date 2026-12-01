@@ -172,29 +172,21 @@ export const Dashboard: React.FC<DashboardProps> = ({
                     {/* Right: Controls */}
                     <div className="flex items-center gap-6">
 
-                        {/* Run Mode Switch — segmented control with a sliding thumb */}
+                        {/* Run Mode Switch — segmented control with a sliding thumb.
+                            Fixed slot width so the control can never be squeezed
+                            by the surrounding flex row. */}
                         <div
-                            className="relative flex bg-gray-900 rounded-lg p-1 border border-gray-700"
+                            className="ui-segment shrink-0"
                             role="group"
                             aria-label={t('dashboard.runMode')}
+                            style={{ '--seg-index': mode === RunMode.GPU ? 1 : 0 } as React.CSSProperties}
                         >
-                            <span
-                                aria-hidden="true"
-                                className="absolute top-1 bottom-1 rounded-md bg-blue-600 shadow-[0_1px_2px_rgba(0,0,0,0.25)] transition-transform duration-200 ease-selection"
-                                style={{
-                                    width: 'calc(50% - 0.25rem)',
-                                    transform: `translateX(${mode === RunMode.GPU ? '100%' : '0'})`,
-                                    left: '0.25rem'
-                                }}
-                            />
+                            <span aria-hidden="true" className="ui-segment-thumb" />
                             <button
                                 onClick={() => !isRunning && handleModeToggle(RunMode.CPU)}
                                 aria-pressed={mode === RunMode.CPU}
                                 title={isRunning ? t('dashboard.modeLocked') : t('dashboard.runMode')}
-                                className={`relative z-10 flex-1 px-4 py-2 rounded flex items-center justify-center gap-2 text-sm font-medium transition-colors duration-150 ${mode === RunMode.CPU
-                                    ? 'text-white'
-                                    : 'text-gray-500 hover:text-gray-300'
-                                    } ${isRunning ? 'opacity-60 cursor-not-allowed' : ''}`}
+                                className={`ui-segment-option ${mode === RunMode.CPU ? 'is-selected' : ''} ${isRunning ? 'opacity-60 cursor-not-allowed' : ''}`}
                             >
                                 <Cpu size={16} /> CPU
                             </button>
@@ -202,10 +194,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                                 onClick={() => !isRunning && handleModeToggle(RunMode.GPU)}
                                 aria-pressed={mode === RunMode.GPU}
                                 title={isRunning ? t('dashboard.modeLocked') : t('dashboard.runMode')}
-                                className={`relative z-10 flex-1 px-4 py-2 rounded flex items-center justify-center gap-2 text-sm font-medium transition-colors duration-150 ${mode === RunMode.GPU
-                                    ? 'text-white'
-                                    : 'text-gray-500 hover:text-gray-300'
-                                    } ${isRunning ? 'opacity-60 cursor-not-allowed' : ''}`}
+                                className={`ui-segment-option ${mode === RunMode.GPU ? 'is-selected' : ''} ${isRunning ? 'opacity-60 cursor-not-allowed' : ''}`}
                             >
                                 <Zap size={16} /> GPU
                             </button>

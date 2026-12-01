@@ -149,7 +149,7 @@ export const Settings: React.FC<SettingsProps> = ({ settings, onSave, onViewLogs
                         <h1 className="text-xl font-bold text-gray-100 tracking-wide">
                             {t('settings.modelSharing')}
                         </h1>
-                        <div className="h-px bg-gray-800 flex-1 ml-4" />
+                        <div className="h-px bg-gray-600/40 flex-1 ml-4" />
                     </div>
 
                     <div className="space-y-4 pl-1">
@@ -166,14 +166,14 @@ export const Settings: React.FC<SettingsProps> = ({ settings, onSave, onViewLogs
                                     type="text"
                                     value={formData.modelsPath || ''}
                                     onChange={(e) => handleChange('modelsPath', e.target.value)}
-                                    className="flex-1 bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-gray-200 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/30 text-sm"
+                                    className="flex-1 min-w-0 bg-gray-800 border border-control rounded-lg px-3 py-2 text-gray-200 placeholder:text-gray-400 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/30 text-sm"
                                     placeholder=""
                                 />
                                 <button
                                     type="button"
                                     onClick={handleCreateSymlink}
                                     disabled={!formData.modelsPath}
-                                    className="px-3 py-2 bg-blue-600 hover:bg-blue-500 disabled:bg-gray-700 disabled:text-gray-500 disabled:cursor-not-allowed text-white text-sm font-medium rounded-lg flex items-center gap-1.5 transition-all whitespace-nowrap"
+                                    className="px-3 py-2 bg-blue-600 hover:bg-blue-500 disabled:bg-gray-800 disabled:text-gray-400 disabled:cursor-not-allowed text-white text-sm font-medium rounded-lg flex items-center gap-1.5 transition-all whitespace-nowrap"
                                     title={t('settings.symlink')}
                                 >
                                     <Link size={14} />
@@ -203,7 +203,7 @@ export const Settings: React.FC<SettingsProps> = ({ settings, onSave, onViewLogs
                         <h1 className="text-xl font-bold text-gray-100 tracking-wide">
                             {t('settings.launchArgs')}
                         </h1>
-                        <div className="h-px bg-gray-800 flex-1 ml-4" />
+                        <div className="h-px bg-gray-600/40 flex-1 ml-4" />
                     </div>
 
                     <div className="space-y-4 pl-1">
@@ -220,7 +220,7 @@ export const Settings: React.FC<SettingsProps> = ({ settings, onSave, onViewLogs
                                     type="text"
                                     value={formData.customArgs}
                                     onChange={(e) => handleChange('customArgs', e.target.value)}
-                                    className="flex-1 bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-gray-200 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/30 font-mono text-sm"
+                                    className="flex-1 min-w-0 bg-gray-800 border border-control rounded-lg px-3 py-2 text-gray-200 placeholder:text-gray-400 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/30 font-mono text-sm"
                                     placeholder={t('settings.customArgsDesc')}
                                 />
                             </div>
@@ -235,7 +235,7 @@ export const Settings: React.FC<SettingsProps> = ({ settings, onSave, onViewLogs
                         <h1 className="text-xl font-bold text-gray-100 tracking-wide">
                             {t('settings.envSettings')}
                         </h1>
-                        <div className="h-px bg-gray-800 flex-1 ml-4" />
+                        <div className="h-px bg-gray-600/40 flex-1 ml-4" />
                     </div>
 
                     <div className="space-y-4 pl-1">
@@ -253,7 +253,7 @@ export const Settings: React.FC<SettingsProps> = ({ settings, onSave, onViewLogs
                                     type="text"
                                     value={formData.comfyDir || ''}
                                     onChange={(e) => handleChange('comfyDir', e.target.value)}
-                                    className="flex-1 bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-gray-200 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/30 text-sm"
+                                    className="flex-1 min-w-0 bg-gray-800 border border-control rounded-lg px-3 py-2 text-gray-200 placeholder:text-gray-400 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/30 text-sm"
                                     placeholder="D:\\Comfy-Desktop\\ComfyUI-Installs\\ComfyUI"
                                 />
                                 <button
@@ -312,7 +312,7 @@ export const Settings: React.FC<SettingsProps> = ({ settings, onSave, onViewLogs
                                     }
                                 }}
                                 disabled={detecting}
-                                className="px-3 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg text-gray-300 text-sm flex items-center gap-1.5 transition-[background-color,opacity] duration-150 disabled:opacity-50 disabled:cursor-not-allowed"
+                                className="ui-btn-secondary px-3 py-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
                                 title={t('settings.refreshDetection')}
                             >
                                 <RefreshCw size={14} className={detecting ? 'animate-spin' : ''} />
@@ -334,7 +334,7 @@ export const Settings: React.FC<SettingsProps> = ({ settings, onSave, onViewLogs
                                     type="text"
                                     value={formData.pythonPath}
                                     onChange={(e) => handleChange('pythonPath', e.target.value)}
-                                    className="flex-1 bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-gray-200 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/30 text-sm"
+                                    className="flex-1 min-w-0 bg-gray-800 border border-control rounded-lg px-3 py-2 text-gray-200 placeholder:text-gray-400 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/30 text-sm"
                                     placeholder=""
                                 />
                                 <button
@@ -365,7 +365,7 @@ export const Settings: React.FC<SettingsProps> = ({ settings, onSave, onViewLogs
                                     type="text"
                                     value={formData.gitPath}
                                     onChange={(e) => handleChange('gitPath', e.target.value)}
-                                    className="flex-1 bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-gray-200 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/30 text-sm"
+                                    className="flex-1 min-w-0 bg-gray-800 border border-control rounded-lg px-3 py-2 text-gray-200 placeholder:text-gray-400 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/30 text-sm"
                                     placeholder=""
                                 />
                                 <button
@@ -391,7 +391,7 @@ export const Settings: React.FC<SettingsProps> = ({ settings, onSave, onViewLogs
                         <h1 className="text-xl font-bold text-gray-100 tracking-wide">
                             {t('settings.networkSettings')}
                         </h1>
-                        <div className="h-px bg-gray-800 flex-1 ml-4" />
+                        <div className="h-px bg-gray-600/40 flex-1 ml-4" />
                     </div>
 
                     <div className="space-y-4 pl-1">
@@ -442,20 +442,19 @@ export const Settings: React.FC<SettingsProps> = ({ settings, onSave, onViewLogs
                                 <div className="text-gray-500 text-xs">{t('settings.pypiMirrorDesc')}</div>
                             </div>
                             <div className={inputWrapperClass}>
-                                <div className="flex-1 flex items-center bg-gray-900 border border-gray-700 rounded-lg overflow-hidden">
+                                <div className="flex-1 min-w-0 flex items-center bg-gray-800 border border-control rounded-lg overflow-hidden">
                                     <select
                                         value={['https://pypi.tuna.tsinghua.edu.cn/simple', 'https://mirrors.aliyun.com/pypi/simple/', 'https://mirrors.cloud.tencent.com/pypi/simple', 'https://repo.huaweicloud.com/repository/pypi/simple'].includes(formData.pypiMirrorUrl || 'https://pypi.tuna.tsinghua.edu.cn/simple') ? (formData.pypiMirrorUrl || 'https://pypi.tuna.tsinghua.edu.cn/simple') : 'https://pypi.tuna.tsinghua.edu.cn/simple'}
                                         onChange={(e) => {
                                             handleChange('pypiMirrorUrl', e.target.value);
                                         }}
                                         disabled={!formData.usePypiMirror}
-                                        className={`flex-1 bg-gray-900 border-none px-3 py-2 text-gray-200 text-sm focus:ring-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed`}
-                                        style={{ backgroundColor: '#111827', color: '#e5e7eb' }}
+                                        className={`flex-1 min-w-0 bg-gray-800 border border-control px-3 py-2 text-gray-200 text-sm focus:ring-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed`}
                                     >
-                                        <option value="https://pypi.tuna.tsinghua.edu.cn/simple" className="bg-gray-900 text-gray-200">清华大学 (https://pypi.tuna.tsinghua.edu.cn/simple)</option>
-                                        <option value="https://mirrors.aliyun.com/pypi/simple/" className="bg-gray-900 text-gray-200">阿里云 (https://mirrors.aliyun.com/pypi/simple/)</option>
-                                        <option value="https://mirrors.cloud.tencent.com/pypi/simple" className="bg-gray-900 text-gray-200">腾讯云 (https://mirrors.cloud.tencent.com/pypi/simple)</option>
-                                        <option value="https://repo.huaweicloud.com/repository/pypi/simple" className="bg-gray-900 text-gray-200">华为云 (https://repo.huaweicloud.com/repository/pypi/simple)</option>
+                                        <option value="https://pypi.tuna.tsinghua.edu.cn/simple" className="bg-gray-800 text-gray-200">清华大学 (https://pypi.tuna.tsinghua.edu.cn/simple)</option>
+                                        <option value="https://mirrors.aliyun.com/pypi/simple/" className="bg-gray-800 text-gray-200">阿里云 (https://mirrors.aliyun.com/pypi/simple/)</option>
+                                        <option value="https://mirrors.cloud.tencent.com/pypi/simple" className="bg-gray-800 text-gray-200">腾讯云 (https://mirrors.cloud.tencent.com/pypi/simple)</option>
+                                        <option value="https://repo.huaweicloud.com/repository/pypi/simple" className="bg-gray-800 text-gray-200">华为云 (https://repo.huaweicloud.com/repository/pypi/simple)</option>
                                     </select>
                                 </div>
                             </div>

@@ -148,7 +148,7 @@ export const Console: React.FC<ConsoleProps> = ({
             onClick={onStop}
             disabled={!isRunning}
             className={`flex items-center justify-center w-8 h-8 rounded-md border transition-[background-color,border-color,color,transform] duration-150 active:scale-95 ${isRunning
-              ? 'bg-red-500/10 border-red-500/50 text-red-500 hover:bg-red-500 hover:text-white'
+              ? 'bg-red-500 border-red-500 text-white hover:bg-red-600'
               : 'bg-gray-800 border-gray-700 text-gray-600 cursor-not-allowed'
               }`}
             title={t('console.stop')}
@@ -162,7 +162,7 @@ export const Console: React.FC<ConsoleProps> = ({
             onClick={onStart}
             disabled={isRunning}
             className={`flex items-center justify-center w-8 h-8 rounded-md border transition-[background-color,border-color,color,transform] duration-150 active:scale-95 ${!isRunning
-              ? 'bg-green-500/10 border-green-500/50 text-green-500 hover:bg-green-500 hover:text-white'
+              ? 'bg-green-500 border-green-500 text-white hover:bg-green-600'
               : 'bg-gray-800 border-gray-700 text-gray-600 cursor-not-allowed'
               }`}
             title={t('console.start')}
@@ -171,7 +171,7 @@ export const Console: React.FC<ConsoleProps> = ({
             <Play size={16} fill={!isRunning ? "currentColor" : "none"} />
           </button>
 
-          <div className="w-px h-6 bg-gray-700 mx-1"></div>
+          <div className="w-px h-6 bg-gray-600/40 mx-1"></div>
 
           {/* Clear Logs */}
           <button
@@ -189,13 +189,13 @@ export const Console: React.FC<ConsoleProps> = ({
       {/* Logs Area */}
       <div ref={scrollRef} onScroll={handleScroll} className="flex-1 p-4 overflow-y-auto scrollbar-default font-mono text-sm space-y-1">
         {logs.length === 0 && (
-          <div className="text-gray-600 italic select-none mt-4 text-center">{t('console.empty')}</div>
+          <div className="text-gray-400 italic select-none mt-4 text-center">{t('console.empty')}</div>
         )}
         {logs.map((log) => (
           <div key={log.id} className="break-all flex gap-2 hover:bg-white/5 p-0.5 rounded">
-            <span className="text-gray-600 select-none shrink-0">[{log.timestamp}]</span>
-            <span className={`${log.type === 'error' ? 'text-red-400' :
-              log.type === 'system' ? 'text-blue-400 font-bold' : 'text-gray-300'
+            <span className="text-gray-400 select-none shrink-0">[{log.timestamp}]</span>
+            <span className={`${log.type === 'error' ? 'text-statusDanger' :
+              log.type === 'system' ? 'text-brand font-bold' : 'text-gray-300'
               }`}>
               {log.message}
             </span>

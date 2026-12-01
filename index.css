@@ -101,6 +101,9 @@
   --border-subtle: rgb(var(--gray-700));
   --border-strong: rgb(var(--gray-600));
 
+  /* form control border (Wosai: readable control outline) */
+  --control-border: 140 138 156;
+
   /* brand */
   --brand: rgb(var(--blue-600));
   --brand-hover: rgb(var(--blue-500));
@@ -109,13 +112,27 @@
   --brand-soft: rgba(221, 111, 74, 0.16);
   --brand-border: rgba(221, 111, 74, 0.42);
 
-  /* status */
-  --status-success: rgb(var(--green-400));
-  --status-warning: rgb(var(--amber-400));
-  --status-danger: rgb(var(--red-400));
-  --status-info: rgb(var(--cyan-400));
+
 
   /* code / terminal surface */
+  /* status ink + surfaces (Wosai Canvas status tokens) */
+  --status-success: 74 222 128;
+  --status-warning: 251 191 36;
+  --status-danger: 250 138 138;
+  --status-info: 138 184 255;
+  --status-success-soft: rgba(74, 222, 128, 0.14);
+  --status-success-strong: rgba(74, 222, 128, 0.22);
+  --status-success-border: rgba(74, 222, 128, 0.36);
+  --status-warning-soft: rgba(251, 191, 36, 0.14);
+  --status-warning-strong: rgba(251, 191, 36, 0.22);
+  --status-warning-border: rgba(251, 191, 36, 0.36);
+  --status-danger-soft: rgba(248, 113, 113, 0.14);
+  --status-danger-strong: rgba(248, 113, 113, 0.22);
+  --status-danger-border: rgba(248, 113, 113, 0.36);
+  --status-info-soft: rgba(138, 184, 255, 0.14);
+  --status-info-strong: rgba(138, 184, 255, 0.22);
+  --status-info-border: rgba(138, 184, 255, 0.36);
+
   --code-bg: rgb(var(--gray-950));
   --code-fg: rgb(var(--gray-300));
   --code-muted: rgb(var(--gray-500));
@@ -215,10 +232,25 @@ html.light {
   --brand-soft: rgba(194, 86, 47, 0.1);
   --brand-border: rgba(194, 86, 47, 0.34);
 
-  --status-success: rgb(var(--green-400));
-  --status-warning: rgb(var(--amber-400));
-  --status-danger: rgb(var(--red-400));
-  --status-info: rgb(var(--cyan-400));
+  
+
+  /* status ink + surfaces (Wosai Canvas status tokens) */
+  --status-success: 22 101 52;
+  --status-warning: 146 64 14;
+  --status-danger: 153 27 27;
+  --status-info: 29 78 216;
+  --status-success-soft: rgba(34, 197, 94, 0.12);
+  --status-success-strong: rgba(34, 197, 94, 0.2);
+  --status-success-border: rgba(34, 197, 94, 0.32);
+  --status-warning-soft: rgba(217, 119, 6, 0.12);
+  --status-warning-strong: rgba(217, 119, 6, 0.2);
+  --status-warning-border: rgba(217, 119, 6, 0.32);
+  --status-danger-soft: rgba(220, 38, 38, 0.12);
+  --status-danger-strong: rgba(220, 38, 38, 0.2);
+  --status-danger-border: rgba(220, 38, 38, 0.32);
+  --status-info-soft: rgba(37, 99, 235, 0.12);
+  --status-info-strong: rgba(37, 99, 235, 0.2);
+  --status-info-border: rgba(37, 99, 235, 0.32);
 
   --code-bg: rgb(var(--gray-950));
   --code-fg: rgb(var(--gray-300));
@@ -340,6 +372,63 @@ html.light {
   .ui-muted {
     color: var(--text-muted);
   }
+
+  /* Segmented control: fixed slots, deterministic sliding thumb */
+  .ui-segment {
+    position: relative;
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 10px;
+    border: 1px solid var(--border-subtle);
+    background: var(--surface-inset);
+    --seg-slot: 88px;
+  }
+
+  .ui-segment-thumb {
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+    left: 4px;
+    width: var(--seg-slot);
+    border-radius: 8px;
+    background: var(--brand);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+    transform: translateX(calc(var(--seg-index, 0) * (var(--seg-slot) + 4px)));
+    transition: transform 200ms var(--ease-selection);
+    will-change: transform;
+  }
+
+  .ui-segment-option {
+    position: relative;
+    z-index: 1;
+    width: var(--seg-slot);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 8px 0;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-muted);
+    white-space: nowrap;
+    transition: color 120ms var(--ease-standard);
+  }
+
+  .ui-segment-option:hover {
+    color: var(--text-secondary);
+  }
+
+  .ui-segment-option.is-selected {
+    color: #ffffff;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ui-segment-thumb {
+      transition: none;
+    }
+  }
 }
 
 /* ==========================================================================
@@ -432,4 +521,7 @@ html.light {
 
 .scrollbar-default::-webkit-scrollbar-thumb:hover {
   background: var(--scrollbar-thumb-hover);
-}
+}  /* form control border (Wosai: readable control outline) */
+  --control-border: 130 128 125;
+
+

@@ -11,7 +11,26 @@ module.exports = {
       colors: {
         // Subtle hover / pressed washes (a text mix, not a solid grey block)
         wash: 'var(--wash)',
+        control: 'var(--control-border)',
+        brand: 'rgb(var(--blue-400) / <alpha-value>)',
         washStrong: 'var(--wash-strong)',
+        // Semantic status colours (ink + surface + border)
+        statusSuccess: 'rgb(var(--status-success) / <alpha-value>)',
+        statusWarning: 'rgb(var(--status-warning) / <alpha-value>)',
+        statusDanger: 'rgb(var(--status-danger) / <alpha-value>)',
+        statusInfo: 'rgb(var(--status-info) / <alpha-value>)',
+        statusSuccessSoft: 'var(--status-success-soft)',
+        statusSuccessStrong: 'var(--status-success-strong)',
+        statusSuccessBorder: 'var(--status-success-border)',
+        statusWarningSoft: 'var(--status-warning-soft)',
+        statusWarningStrong: 'var(--status-warning-strong)',
+        statusWarningBorder: 'var(--status-warning-border)',
+        statusDangerSoft: 'var(--status-danger-soft)',
+        statusDangerStrong: 'var(--status-danger-strong)',
+        statusDangerBorder: 'var(--status-danger-border)',
+        statusInfoSoft: 'var(--status-info-soft)',
+        statusInfoStrong: 'var(--status-info-strong)',
+        statusInfoBorder: 'var(--status-info-border)',
         // Every colour is driven by the CSS variables defined in index.css,
         // so a single theme switch re-skins the whole app (light + dark).
         gray: {

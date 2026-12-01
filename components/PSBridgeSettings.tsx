@@ -78,7 +78,7 @@ export const PSBridgeSettings: React.FC<{ settings: AppSettings, onViewLogs?: ()
             <div className="flex items-center gap-4 mb-5">
                 <div className="h-7 w-1.5 bg-cyan-500 rounded-full shadow-[0_0_10px_rgba(6,182,212,0.5)]" />
                 <h1 id="ps-bridge-heading" className="text-xl font-bold text-gray-100 tracking-wide">{t('settings.bridge.title')}</h1>
-                <div className="h-px bg-gray-800 flex-1 ml-4" />
+                <div className="h-px bg-gray-600/40 flex-1 ml-4" />
             </div>
             <div className="p-5 bg-gray-800/30 rounded-xl border border-gray-700/50 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
@@ -99,7 +99,7 @@ export const PSBridgeSettings: React.FC<{ settings: AppSettings, onViewLogs?: ()
                     <label htmlFor="ps-bridge-path" className="block text-xs text-gray-400 mb-2">{t('settings.bridge.directory')}</label>
                     <div className="flex gap-2">
                         <input id="ps-bridge-path" readOnly value={status?.installPath || ''} placeholder={t('settings.bridge.detecting')}
-                            className="min-w-0 flex-1 bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-gray-300 text-sm" />
+                            className="min-w-0 flex-1 bg-gray-800 border border-control rounded-lg px-3 py-2 text-gray-300 placeholder:text-gray-400 text-sm" />
                         <button type="button" onClick={openDirectory} disabled={!status?.installPath || busy}
                             title={t('settings.bridge.openDirectory')} aria-label={t('settings.bridge.openDirectory')}
                             className="px-3 bg-gray-700 rounded-lg text-gray-300 hover:bg-gray-600 disabled:opacity-50"><FolderOpen size={16} /></button>
@@ -112,25 +112,25 @@ export const PSBridgeSettings: React.FC<{ settings: AppSettings, onViewLogs?: ()
                         {busy ? t('settings.bridge.working') : version ? t('settings.bridge.update') : t('settings.bridge.install')}
                     </button>
                     <button type="button" onClick={refresh} disabled={!available || busy}
-                        className="px-3 py-2 border border-gray-700 rounded-lg text-gray-300 hover:bg-wash disabled:opacity-50 text-sm">{t('settings.bridge.refresh')}</button>
+                        className="px-3 py-2 border border-gray-600 rounded-lg bg-gray-800 text-gray-300 hover:bg-wash hover:text-gray-100 disabled:opacity-50 text-sm">{t('settings.bridge.refresh')}</button>
                 </div>
                 {!busy && !error && status?.state === 'notInstalled' && <p role="status" className="text-sm text-cyan-400">{t('settings.bridge.installHint')}</p>}
                 {!available && <p className="text-sm text-gray-400">{t('settings.messages.electronRequired')}</p>}
-                {busy && <div role="status" className="space-y-2 text-cyan-400 text-sm">
+                {busy && <div role="status" className="space-y-2 text-statusInfo text-sm">
                     <p>{t(`settings.bridge.stages.${phase}`)}{phase === 'downloading' && progress?.percent !== undefined ? ` · ${progress.percent}%` : ''}</p>
                     <progress aria-label={t('settings.bridge.working')} className="w-full h-2 accent-cyan-500" max={100}
                         value={phase === 'downloading' ? progress?.percent : undefined} />
                 </div>}
-                {!busy && !error && result?.success && <div role="status" className="text-sm text-green-400 bg-green-900/20 rounded-lg p-3 space-y-1">
+                {!busy && !error && result?.success && <div role="status" className="text-sm text-statusSuccess bg-statusSuccessSoft border border-statusSuccessBorder rounded-lg p-3 space-y-1">
                     <p>{t(result.code === 'UP_TO_DATE' ? 'settings.bridge.upToDate' : 'settings.bridge.success')}</p>
                     {result.restartRequired && <p>{t('settings.bridge.restart')}</p>}
                 </div>}
-                {error && <div role="alert" className="text-sm text-amber-300 bg-amber-900/20 border border-amber-700/30 rounded-lg p-3 space-y-2 animate-fade-up">
+                {error && <div role="alert" className="text-sm text-statusWarning bg-statusWarningSoft border border-statusWarningBorder rounded-lg p-3 space-y-2 animate-fade-up">
                     <p>{t(`settings.bridge.errors.${ERROR_CODES.has(error.code) ? error.code : 'INSTALL_FAILED'}`)}</p>
-                    {error.message && <p className="text-xs whitespace-pre-wrap break-words select-text text-gray-300">{error.message}</p>}
+                    {error.message && <p className="text-xs whitespace-pre-wrap break-words select-text text-gray-400 max-w-full">{error.message}</p>}
                     <div className="flex gap-2 pt-1">
                         <button type="button" onClick={install} disabled={busy}
-                            className="px-3 py-1.5 rounded-md border border-amber-700/60 text-amber-200 hover:bg-amber-900/30 text-xs transition-colors disabled:opacity-50">
+                            className="px-3 py-1.5 rounded-md border border-statusWarningBorder bg-statusWarningSoft text-statusWarning hover:bg-statusWarningStrong text-xs transition-colors disabled:opacity-50">
                             {t('settings.bridge.retry')}
                         </button>
                         <button type="button" onClick={onViewLogs}
