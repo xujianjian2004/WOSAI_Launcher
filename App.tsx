@@ -10,7 +10,6 @@ import { MaintenancePage } from './components/MaintenancePage';
 import { AppearancePage } from './components/AppearancePage';
 import { ResourcesPage } from './components/ResourcesPage';
 import { About } from './components/About';
-import { ThemeWash } from './components/ThemeWash';
 import { AppStatus, RunMode, LogEntry, AppSettings, TabView, VersionInfo } from './types';
 import { themeById, workspaceTokens } from './services/theme';
 import { useTheme } from './ThemeContext';
@@ -594,8 +593,6 @@ const App: React.FC = () => {
         </div>
       </div>
 
-      {/* Sits above the workspace, below the toasts, and never takes a click. */}
-      <ThemeWash />
 
       {/* Crash notice: the launcher is exactly the tool users reach for after
           a crash, so offer the next action instead of silently going idle. */}

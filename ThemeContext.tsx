@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useState, useEffect, useLayoutEffect, useMemo, ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { ThemeId, THEMES, DEFAULT_THEME_ID, buildTokens, bannerFor, themeById } from './services/theme';
 
 interface ThemeContextType {
@@ -8,17 +9,18 @@ interface ThemeContextType {
     /** Achromatic theme: decorative hues are folded to grey. */
     monochrome: boolean;
     banner: string;
-    setThemeId: (id: ThemeId) => void;
     /**
-     * Set for one animation while the palette changes. The overlay needs both
-     * palettes, so the outgoing id travels with it.
+     * @param origin Viewport point the new palette grows from (the card that was
+     * clicked). Defaults to the window centre.
      */
-    wash: { key: number; from: ThemeId; to: ThemeId; direction: 1 | -1 } | null;
+    setThemeId: (id: ThemeId, origin?: { x: number; y: number }) => void;
 }
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 const ID_KEY = 'launcher_theme_id';
+/** Long enough to read as a reveal, short enough not to hold the switch up. */
+const THEME_REVEAL_MS = 460;
 const LEGACY_MODE_KEY = 'launcher_theme';
 
 const readThemeId = (): ThemeId => {
@@ -37,7 +39,6 @@ const readThemeId = (): ThemeId => {
 
 export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
     const [themeId, setThemeIdState] = useState<ThemeId>(readThemeId);
-    const [wash, setWash] = useState<ThemeContextType['wash']>(null);
 
     const definition = themeById(themeId);
 
@@ -56,21 +57,49 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         localStorage.removeItem(LEGACY_MODE_KEY);
     }, [themeId]);
 
-    // Drop the overlay once its animation has finished. 620ms covers the 520ms
-    // sweep plus its fade-out tail.
-    useEffect(() => {
-        if (!wash) return;
-        const timer = window.setTimeout(() => setWash(null), 620);
-        return () => window.clearTimeout(timer);
-    }, [wash]);
-
-    const setThemeId = useCallback((next: ThemeId) => {
+    /**
+     * The palette swap is the biggest repaint the app does, so it gets the one
+     * animation worth spending on: a View Transition where the incoming theme
+     * grows out of the card that was clicked. Chromium paints the whole window
+     * as two snapshots, so nothing reflows and no property has to be animated.
+     *
+     * Without View Transitions — or with reduced motion — the switch is instant,
+     * which is exactly what a palette change should be when animation is off.
+     */
+    const setThemeId = useCallback((next: ThemeId, origin?: { x: number; y: number }) => {
         if (next === themeId) return;
-        const order = (id: ThemeId) => THEMES.findIndex(item => item.id === id);
-        // The cards run 清晨 → 夜晚, so a later theme sweeps left-to-right and
-        // going back feels like rewinding the same light.
-        setWash({ key: Date.now(), from: themeId, to: next, direction: order(next) >= order(themeId) ? 1 : -1 });
-        setThemeIdState(next);
+
+        const apply = () => {
+            flushSync(() => setThemeIdState(next));
+        };
+
+        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reduced || typeof document.startViewTransition !== 'function') {
+            apply();
+            return;
+        }
+
+        const width = window.innerWidth;
+        const height = window.innerHeight;
+        const x = origin?.x ?? width / 2;
+        const y = origin?.y ?? height / 2;
+        // Radius to the farthest corner, so the circle always covers the window.
+        const radius = Math.hypot(Math.max(x, width - x), Math.max(y, height - y));
+
+        const transition = document.startViewTransition(apply);
+        transition.ready
+            .then(() => {
+                document.documentElement.animate(
+                    { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+                    {
+                        duration: THEME_REVEAL_MS,
+                        easing: 'ease-in-out',
+                        fill: 'forwards',
+                        pseudoElement: '::view-transition-new(root)',
+                    }
+                );
+            })
+            .catch(() => { /* a newer switch interrupted this one */ });
     }, [themeId]);
 
     const value = useMemo<ThemeContextType>(() => ({
@@ -78,9 +107,8 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         base: definition.base,
         monochrome: Boolean(definition.monochrome),
         banner: bannerFor(themeId),
-        setThemeId,
-        wash
-    }), [themeId, definition.base, definition.monochrome, setThemeId, wash]);
+        setThemeId
+    }), [themeId, definition.base, definition.monochrome, setThemeId]);
 
     return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 };

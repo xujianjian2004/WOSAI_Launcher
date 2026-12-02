@@ -41,7 +41,15 @@ export const AppearancePage: React.FC = () => {
                             return (
                                 <button
                                     key={theme.id}
-                                    onClick={() => setThemeId(theme.id as ThemeId)}
+                                    onClick={(event) => {
+                                        // The new palette grows out of the card that was
+                                        // clicked, so the reveal starts where the eye is.
+                                        const box = event.currentTarget.getBoundingClientRect();
+                                        setThemeId(theme.id as ThemeId, {
+                                            x: box.left + box.width / 2,
+                                            y: box.top + box.height / 2,
+                                        });
+                                    }}
                                     aria-pressed={active}
                                     title={label}
                                     className={`group overflow-hidden rounded-xl border text-left transition-[border-color,background-color] duration-150 ${active ? 'border-brand bg-brandSoft' : 'border-gray-700 hover:border-gray-600'}`}
