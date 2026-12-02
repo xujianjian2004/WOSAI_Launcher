@@ -3,16 +3,14 @@ import { AppSettings, EnvironmentInfo } from '../types';
 import { Folder, Link, RefreshCw, CheckCircle2 } from 'lucide-react';
 import { useTranslation } from '../i18n';
 
-import { PSBridgeSettings } from './PSBridgeSettings';
 import { PYPI_MIRRORS } from '../services/mirrorSources';
 
 interface SettingsProps {
     settings: AppSettings;
     onSave: (settings: AppSettings) => void;
-    onViewLogs?: () => void;
 }
 
-export const Settings: React.FC<SettingsProps> = ({ settings, onSave, onViewLogs }) => {
+export const Settings: React.FC<SettingsProps> = ({ settings, onSave }) => {
     const { t } = useTranslation();
     
     const [formData, setFormData] = useState<AppSettings>(settings);
@@ -441,8 +439,6 @@ export const Settings: React.FC<SettingsProps> = ({ settings, onSave, onViewLogs
                         </div>
                     </div>
                 </section>
-
-                <PSBridgeSettings settings={formData} onViewLogs={onViewLogs} />
             </div>
         </div>
     );

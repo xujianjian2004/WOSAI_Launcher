@@ -13,8 +13,6 @@
     "versionsShort": "版本",
     "settings": "高级选项",
     "settingsShort": "设置",
-    "about": "使用教程",
-    "aboutShort": "教程",
     "theme": "主题",
     "language": "语言",
     "switchToEnglish": "切换到英文",
@@ -22,7 +20,8 @@
     "environmentShort": "环境",
     "backupShort": "备份",
     "maintenance": "维护",
-    "appearance": "外观"
+    "appearance": "外观",
+    "resources": "资源"
   },
   "dashboard": {
     "announcement": "最新公告",
@@ -552,5 +551,9 @@
     "resetAction": "恢复默认外观",
     "bannerTitle": "首页横幅",
     "bannerNote": "横幅随配色切换"
+  },
+  "resources": {
+    "title": "资源",
+    "subtitle": "安装与更新随 ComfyUI 一起运行的节点"
   }
 }

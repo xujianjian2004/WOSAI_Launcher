@@ -1,14 +1,14 @@
 import React, { useState, useCallback, useEffect, useRef } from 'react';
-import { Play, Terminal, Layers, Settings as SettingsIcon, BookOpen, Palette, Globe, AlertCircle, CheckCircle2, Info, X, Undo2, Minus, Square, Wrench } from 'lucide-react';
+import { Play, Terminal, Layers, Settings as SettingsIcon, Boxes, Palette, Globe, AlertCircle, CheckCircle2, Info, X, Undo2, Minus, Square, Wrench } from 'lucide-react';
 import { useTranslation } from './i18n';
 import buildInfo from './build-info.json';
 import { Dashboard } from './components/Dashboard';
 import { Versions } from './components/Versions';
 import { Settings } from './components/Settings';
-import { About } from './components/About';
 import { Console } from './components/Console';
 import { MaintenancePage } from './components/MaintenancePage';
 import { AppearancePage } from './components/AppearancePage';
+import { ResourcesPage } from './components/ResourcesPage';
 import { AppStatus, RunMode, LogEntry, AppSettings, TabView, VersionInfo } from './types';
 
 // Default settings - empty paths mean auto-detect the environment
@@ -448,9 +448,9 @@ const App: React.FC = () => {
           // the settings form would echo the value back and re-save forever.
           setSettings(prev => (JSON.stringify(prev) === JSON.stringify(s) ? prev : s));
           if (window.electronAPI) window.electronAPI.saveSettings(s);
-        }} onViewLogs={() => setCurrentTab('console')} />;
-      case 'about':
-        return <About />;
+        }} />;
+      case 'resources':
+        return <ResourcesPage settings={settings} onViewLogs={() => setCurrentTab('console')} />;
       default:
         return null;
     }
@@ -542,10 +542,10 @@ const App: React.FC = () => {
             onClick={() => setCurrentTab('settings')}
           />
           <NavItem
-            icon={<BookOpen size={20} />}
-            label={t('sidebar.aboutShort')}
-            active={currentTab === 'about'}
-            onClick={() => setCurrentTab('about')}
+            icon={<Boxes size={20} />}
+            label={t('sidebar.resources')}
+            active={currentTab === 'resources'}
+            onClick={() => setCurrentTab('resources')}
           />
 
           {/* Spacer */}

@@ -13,8 +13,6 @@
     "versionsShort": "Version",
     "settings": "Settings",
     "settingsShort": "Settings",
-    "about": "Tutorial",
-    "aboutShort": "Tutorial",
     "theme": "Theme",
     "language": "Language",
     "switchToEnglish": "Switch to English",
@@ -22,7 +20,8 @@
     "environmentShort": "Env",
     "backupShort": "Backup",
     "maintenance": "Maintenance",
-    "appearance": "Appearance"
+    "appearance": "Appearance",
+    "resources": "Resources"
   },
   "dashboard": {
     "announcement": "Announcement",
@@ -552,5 +551,9 @@
     "resetAction": "Restore default",
     "bannerTitle": "Home banner",
     "bannerNote": "The banner follows the palette"
+  },
+  "resources": {
+    "title": "Resources",
+    "subtitle": "Install and update the nodes that run alongside ComfyUI"
   }
 }
