@@ -236,12 +236,11 @@
     },
     "directMode": "Direct connection (depends on your network)",
     "layoutHuishi": "Qiuye / HuiShi launcher",
-    "appearance": "Appearance",
-    "appearanceTheme": "Theme",
-    "appearanceThemeDesc": "Each theme ships its own palette and hero artwork.",
-    "appearanceReset": "Reset",
-    "appearanceResetDesc": "Returns to the default Old Plum theme.",
-    "appearanceResetAction": "Reset theme"
+    "theme": "Theme",
+    "themeDesc": "Each theme carries its own palette and hero artwork; the choice applies immediately and survives restarts.",
+    "themeReset": "Reset",
+    "themeResetDesc": "Returns to the default Old Plum theme.",
+    "themeResetAction": "Reset theme"
   },
   "about": {
     "title": "Tutorial",

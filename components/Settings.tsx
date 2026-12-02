@@ -158,50 +158,47 @@ export const Settings: React.FC<SettingsProps> = ({ settings, onSave, onViewLogs
                     </span>
                 </div>
 
-                {/* SECTION: APPEARANCE */}
+                {/* SECTION: THEME — one colour is the whole choice, so the cards
+                    are the section rather than a row inside an "appearance" wrapper. */}
                 <section className="mt-4">
-                    <h2 className="ui-section-title">{t('settings.appearance')}</h2>
+                    <h2 className="ui-section-title">{t('settings.theme')}</h2>
                     <div className="ui-panel">
-                        <div className="ui-row">
-                            <div className="ui-row-label">
-                                <div className="ui-row-title">{t('settings.appearanceTheme')}</div>
-                                <div className="ui-row-desc">{t('settings.appearanceThemeDesc')}</div>
+                        <div className="px-5 py-4">
+                            <div className="grid grid-cols-5 gap-3">
+                                {THEMES.map(theme => {
+                                    const anchors = theme.anchors;
+                                    const active = themeId === theme.id;
+                                    return (
+                                        <button
+                                            key={theme.id}
+                                            onClick={() => setThemeId(theme.id as ThemeId)}
+                                            aria-pressed={active}
+                                            title={t(`themes.${theme.labelKey}`)}
+                                            className={`group flex flex-col gap-2 rounded-lg border p-2 text-left transition-colors duration-150 ${active ? 'border-brand bg-brandSoft' : 'border-gray-700 hover:border-gray-600'}`}
+                                        >
+                                            <span className="flex h-12 w-full overflow-hidden rounded-md border border-black/20">
+                                                <span className="flex-1" style={{ background: anchors.page }} />
+                                                <span className="flex-1" style={{ background: anchors.card }} />
+                                                <span className="flex-1" style={{ background: anchors.brand }} />
+                                            </span>
+                                            <span className={`flex items-center justify-between gap-1 text-[11px] ${active ? 'text-gray-100' : 'text-gray-400'}`}>
+                                                <span className="truncate">{t(`themes.${theme.labelKey}`)}</span>
+                                                {active && <CheckCircle2 size={12} className="shrink-0 text-brand" />}
+                                            </span>
+                                        </button>
+                                    );
+                                })}
                             </div>
-                            <div className="ui-row-control">
-                                <div className="grid w-full grid-cols-5 gap-2">
-                                    {THEMES.map(theme => {
-                                        const anchors = theme.anchors;
-                                        const active = themeId === theme.id;
-                                        return (
-                                            <button
-                                                key={theme.id}
-                                                onClick={() => setThemeId(theme.id as ThemeId)}
-                                                aria-pressed={active}
-                                                title={t(`themes.${theme.labelKey}`)}
-                                                className={`group flex flex-col gap-1.5 rounded-lg border p-2 text-left transition-colors duration-150 ${active ? 'border-brand bg-brandSoft' : 'border-gray-700 hover:border-gray-600'}`}
-                                            >
-                                                <span className="flex h-9 w-full overflow-hidden rounded-md border border-black/20">
-                                                    <span className="flex-1" style={{ background: anchors.page }} />
-                                                    <span className="flex-1" style={{ background: anchors.card }} />
-                                                    <span className="flex-1" style={{ background: anchors.brand }} />
-                                                </span>
-                                                <span className={`truncate text-[11px] ${active ? 'text-gray-100' : 'text-gray-400'}`}>
-                                                    {t(`themes.${theme.labelKey}`)}
-                                                </span>
-                                            </button>
-                                        );
-                                    })}
-                                </div>
-                            </div>
+                            <p className="mt-3 text-xs text-gray-500">{t('settings.themeDesc')}</p>
                         </div>
                         <div className="ui-row">
                             <div className="ui-row-label">
-                                <div className="ui-row-title">{t('settings.appearanceReset')}</div>
-                                <div className="ui-row-desc">{t('settings.appearanceResetDesc')}</div>
+                                <div className="ui-row-title">{t('settings.themeReset')}</div>
+                                <div className="ui-row-desc">{t('settings.themeResetDesc')}</div>
                             </div>
                             <div className="ui-row-control">
                                 <button onClick={resetTheme} className="ui-btn-secondary px-3 py-1.5">
-                                    {t('settings.appearanceResetAction')}
+                                    {t('settings.themeResetAction')}
                                 </button>
                             </div>
                         </div>

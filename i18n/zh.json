@@ -236,12 +236,11 @@
     },
     "directMode": "直连模式 (由网络环境决定)",
     "layoutHuishi": "秋枼 / 绘世启动器",
-    "appearance": "外观",
-    "appearanceTheme": "主题",
-    "appearanceThemeDesc": "每套主题自带配色与横幅，切换后整体界面与首页横幅一起变化。",
-    "appearanceReset": "恢复默认",
-    "appearanceResetDesc": "恢复为默认的旧绛紫主题。",
-    "appearanceResetAction": "恢复默认主题"
+    "theme": "主题",
+    "themeDesc": "每套主题自带配色与首页横幅，选中即生效，重启后保持。",
+    "themeReset": "恢复默认",
+    "themeResetDesc": "回到默认的旧绛紫主题。",
+    "themeResetAction": "恢复默认主题"
   },
   "about": {
     "title": "使用教程",
