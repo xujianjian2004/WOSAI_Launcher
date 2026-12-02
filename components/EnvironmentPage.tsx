@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
     Package, RefreshCw, Search, AlertTriangle, Loader2, Settings2,
-    Download, Upload, Trash2, CheckCircle2, X, Copy, Ban
+    Download, Trash2, CheckCircle2, X, Copy, Ban
 } from 'lucide-react';
 import { AppSettings, EnvPackage, EnvTaskEvent } from '../types';
 import { useTranslation } from '../i18n';
@@ -386,13 +386,13 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({
                                 value={pkgName}
                                 onChange={event => setPkgName(event.target.value)}
                                 placeholder={t('environment.namePlaceholder')}
-                                className="ui-field min-w-0 flex-1 tabular-nums text-xs"
+                                className="ui-field h-9 min-w-0 flex-1 tabular-nums text-xs"
                                 aria-label={t('environment.namePlaceholder')}
                             />
                             <button
                                 onClick={doInstall}
                                 disabled={!pkgName.trim() || busy}
-                                className="ui-btn-primary shrink-0 px-3 py-1.5"
+                                className="ui-btn-primary h-9 shrink-0 px-3"
                                 title={t('environment.installHint')}
                             >
                                 <Download size={13} />
@@ -403,7 +403,7 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({
                             <select
                                 value={selectedVersion}
                                 onChange={event => setSelectedVersion(event.target.value)}
-                                className="ui-field min-w-0 flex-1 tabular-nums text-xs"
+                                className="ui-field h-9 min-w-0 flex-1 tabular-nums text-xs"
                                 aria-label={t('environment.version')}
                             >
                                 {querying && <option value="">{t('environment.querying')}</option>}
@@ -412,11 +412,11 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({
                                     <option key={version} value={version}>{version}</option>
                                 ))}
                             </select>
-                            <button onClick={doInstallWhl} disabled={busy} className="ui-btn-secondary shrink-0 px-2 py-1.5 text-[11px]">
-                                <Upload size={12} /> {t('environment.installWhl')}
+                            <button onClick={doInstallWhl} disabled={busy} className="ui-btn-secondary h-9 shrink-0 px-2 text-[11px]">
+                                {t('environment.installWhl')}
                             </button>
-                            <button onClick={doInstallSource} disabled={busy} className="ui-btn-secondary shrink-0 px-2 py-1.5 text-[11px]">
-                                <Upload size={12} /> {t('environment.installSource')}
+                            <button onClick={doInstallSource} disabled={busy} className="ui-btn-secondary h-9 shrink-0 px-2 text-[11px]">
+                                {t('environment.installSource')}
                             </button>
                         </div>
                     </div>
@@ -460,16 +460,15 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({
                             <select
                                 value={mirror}
                                 onChange={event => chooseMirror(event.target.value)}
-                                className="ui-field min-w-0 flex-1"
+                                className="ui-field h-9 min-w-0 flex-1"
                                 aria-label={t('environment.mirrorTitle')}
                             >
                                 {PYPI_MIRRORS.map(source => (
                                     <option key={source.value} value={source.value}>{source.label}</option>
                                 ))}
                             </select>
-                            <button onClick={runMirrorTest} disabled={testing} className="ui-btn-secondary shrink-0 px-3 py-1.5">
-                                {testing ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />}
-                                {t('environment.test')}
+                            <button onClick={runMirrorTest} disabled={testing} className="ui-btn-secondary h-9 shrink-0 px-3">
+                                {testing ? t('environment.testing') : t('environment.test')}
                             </button>
                         </div>
 

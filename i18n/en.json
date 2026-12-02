@@ -459,7 +459,8 @@
     "importDone": "Requirements restored",
     "installedToast": "Installed {{name}}",
     "uninstalledToast": "Uninstalled {{name}}",
-    "mirrorOn": "On"
+    "mirrorOn": "On",
+    "testing": "Testing…"
   },
   "backup": {
     "title": "Backup & migration",

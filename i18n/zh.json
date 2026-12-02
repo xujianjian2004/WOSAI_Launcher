@@ -459,7 +459,8 @@
     "importDone": "依赖清单已还原",
     "installedToast": "已安装 {{name}}",
     "uninstalledToast": "已卸载 {{name}}",
-    "mirrorOn": "已启用"
+    "mirrorOn": "已启用",
+    "testing": "测速中…"
   },
   "backup": {
     "title": "备份与迁移",
