@@ -35,7 +35,7 @@
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "react-window": "^2.2.3",
-    "yauzl": "^2.10.0"
+    "yauzl": "^3.4.0"
   },
   "devDependencies": {
     "@types/react": "^18.2.15",
@@ -45,9 +45,8 @@
     "autoprefixer": "^10.4.20",
     "concurrently": "^8.2.2",
     "cross-env": "^7.0.3",
-    "electron": "^28.1.0",
-    "electron-builder": "^24.9.1",
-    "electron-packager": "^17.1.2",
+    "electron": "^45.6.0",
+    "electron-builder": "^26.18.0",
     "javascript-obfuscator": "^4.1.0",
     "opencc-js": "^1.4.2",
     "png-to-ico": "^3.0.1",
@@ -114,8 +113,7 @@
       ],
       "icon": "public/icon.ico",
       "requestedExecutionLevel": "asInvoker",
-      "signAndEditExecutable": false,
-      "sign": null
+      "signAndEditExecutable": false
     },
     "portable": {
       "artifactName": "V_comfyui_launcher_${version}.${ext}"

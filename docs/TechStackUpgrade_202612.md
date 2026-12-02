@@ -135,3 +135,45 @@
 ## 7. 结论
 
 **可以升级，且 Electron 这一项应当尽快做**（28 已无安全更新）。整体推荐走方案 B：先构建链、再内核、再 React、最后 Tailwind；TypeScript 停在 5.9.3，等 7.x 成熟单独评估。
+
+---
+
+## 附录 A：第 ② 批执行记录（Electron 45，2026-12-02）
+
+### 变更
+
+| 项 | 变更前 | 变更后 |
+|---|---|---|
+| electron | ^28.1.0（实装 28.3.3 / Chromium 120） | **^45.6.0（Chromium 156）** |
+| electron-builder | ^24.9.1 | **^26.18.0** |
+| electron-packager | ^17.1.2 | **删除**（`scripts/build-release.cjs` 实际走 electron-builder，从未调用 packager） |
+| yauzl | ^2.10.0 | **^3.4.0**（3.0 的破坏性变更只影响自定义 `RandomAccessReader`，我们用默认实现，API 不变） |
+| `build.win.sign` | `null` | **删除**（builder 26 的 schema 不再接受该键，会直接报 "configuration.win should be one of these: null"） |
+| `.npmrc` | 无 | 新增：`electron_mirror` / `electron_builder_binaries_mirror` 指向 npmmirror |
+
+### 为什么需要 .npmrc
+
+本机实测：Electron 二进制从 GitHub Release 拉取，4MB 耗时 21.5s（`npm install` 会长时间停在 "Downloading Electron binary..."）；同一文件走 npmmirror 只要 0.37s，差约 60 倍。已把两个二进制源固定到 npmmirror，registry 不变。
+
+### 验收结果
+
+| 项 | 结果 |
+|---|---|
+| `tsc --noEmit` | 通过 |
+| `node --test scripts/*.test.cjs` | 79/79 通过（首轮出现过一次 `EPERM rename` 抖动，单独重跑与连续三轮全量均通过，判定为 Windows 文件占用偶发） |
+| `vite build` | 通过，产物与升级前同量级（js 334 kB / css 49 kB） |
+| 开发态 Electron 45 启动 | 通过，`Electron/45.6.0`、`Chrome/156.0.8078.114` |
+| 无框窗口拖拽区 | `WebkitAppRegion: drag` 仍在，标题栏按钮齐全 |
+| 最小化 / 最大化 / 还原 | 实测 1200×802 → 最大化 2560×1392 → 还原 → 最小化 → 恢复，全部正常 |
+| 主题揭示动画 | `startViewTransition` 可用，`::view-transition-new(root)` 的 clip-path 动画正常（Chromium 156） |
+| PS 节点状态卡片 | 正常返回 `installed 0.3.6`（yauzl 3 未影响 ZIP 校验路径，20 项 ps-bridge 测试全绿） |
+| 渲染进程异常 | 重新加载后无任何 exception / console error |
+| 四个主要页面截图 | 启动 / 控制台 / 版本 / 维护，无布局错位、无样式丢失 |
+| `electron-builder --win dir` | 通过，`afterPack` 正常写入图标与版本资源 |
+| `electron-builder --win portable` | 通过，产出 `V_comfyui_launcher_1.2.0.exe`（111 MB），双击可启动并渲染 |
+| 完整 `build-release.cjs` | **未执行**：该脚本按发布策略拒绝同版本重建（需要先升版本号并打标签），属于发版决策，不在升级批次内 |
+
+### 备注
+
+- builder 26 提示 `signAndEditExecutable: false` 会连图标/版本资源编辑一起跳过，并建议改用 `signExecutable: false`。当前保持原样：`scripts/afterPack.cjs` 已用 rcedit 自行写入图标与版本信息，行为不变；若以后去掉 afterPack 里的 rcedit，可一并切换到 `signExecutable: false`。
+- 下一批（① 构建链：Vite 8 / plugin-react 6 / TS 5.9.3）尚未开始，可直接在此提交之上继续。
