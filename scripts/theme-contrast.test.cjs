@@ -80,7 +80,7 @@ test('colour owns the surfaces instead of hiding in accents', () => {
     assert.ok(chroma(card) >= 0.04, `${theme.id}: card carries a hue (${(chroma(card) * 100).toFixed(1)}%)`);
   }
   const paper = THEMES.find(theme => theme.id === 'elegantWhite');
-  assert.ok(chroma(pick(paper, '--gray-900')) <= 0.045, '浼橀泤鐧?stays a paper neutral');
+  assert.ok(chroma(pick(paper, '--gray-900')) <= 0.045, 'the frost-white theme stays a paper neutral');
 });
 
 test('dusk is a genuine dark palette', () => {

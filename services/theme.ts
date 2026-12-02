@@ -6,7 +6,7 @@
  * A theme therefore only has to provide those values; components stay untouched.
  *
  * One colour is one theme. Five of the six themes are dark so the colour can own
- * the large surfaces (page, rail, cards); 浼橀泤鐧?is the single light option, a
+ * the large surfaces (page, rail, cards); 凝霜白 is the single light option, a
  * warm paper that keeps the launcher readable in a bright room. Every theme pins
  * its own anchor colours instead of deriving them from a neutral grey, which is
  * what makes the interface read as "green" or "rust" rather than "grey with a
