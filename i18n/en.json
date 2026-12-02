@@ -237,14 +237,10 @@
     "directMode": "Direct connection (depends on your network)",
     "layoutHuishi": "Qiuye / HuiShi launcher",
     "appearance": "Appearance",
-    "appearanceMode": "Light or dark",
-    "appearanceModeDesc": "Applies immediately; the sidebar theme button stays in sync.",
     "appearanceTheme": "Theme",
     "appearanceThemeDesc": "Each theme ships its own palette and hero artwork.",
-    "modeLight": "Light",
-    "modeDark": "Dark",
     "appearanceReset": "Reset",
-    "appearanceResetDesc": "Dark returns to Old Plum, light returns to Elegant White.",
+    "appearanceResetDesc": "Returns to the default Old Plum theme.",
     "appearanceResetAction": "Reset theme"
   },
   "about": {

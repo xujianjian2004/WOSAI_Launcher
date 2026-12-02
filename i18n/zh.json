@@ -237,14 +237,10 @@
     "directMode": "直连模式 (由网络环境决定)",
     "layoutHuishi": "秋枼 / 绘世启动器",
     "appearance": "外观",
-    "appearanceMode": "明暗模式",
-    "appearanceModeDesc": "切换后立即生效，侧栏的主题按钮与此同步。",
     "appearanceTheme": "主题",
     "appearanceThemeDesc": "每套主题自带配色与横幅，切换后整体界面与首页横幅一起变化。",
-    "modeLight": "浅色",
-    "modeDark": "深色",
     "appearanceReset": "恢复默认",
-    "appearanceResetDesc": "深色回到旧绛紫，浅色回到优雅白。",
+    "appearanceResetDesc": "恢复为默认的旧绛紫主题。",
     "appearanceResetAction": "恢复默认主题"
   },
   "about": {

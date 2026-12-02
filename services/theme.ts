@@ -5,8 +5,9 @@
  * index.css (`--gray-*` surfaces, `--blue-*` brand ramp, `--brand-ink`, ...).
  * A theme therefore only has to provide those values; components stay untouched.
  *
- * Each theme anchors six colours per mode and the rest of the ramp is derived
- * from them, so five themes stay consistent instead of drifting apart.
+ * One colour is one theme: each theme has a single fixed appearance, so there is
+ * no light/dark switch to reason about. 优雅白 / 抹茶绿 / 晴空蓝 are light, 旧绛紫 and
+ * 流沙金 are dark.
  */
 
 export type ThemeMode = 'dark' | 'light';
@@ -27,44 +28,45 @@ export interface ThemeDefinition {
   id: ThemeId;
   /** i18n key suffix under `themes.` */
   labelKey: string;
-  dark: ThemeAnchors;
-  light: ThemeAnchors;
+  /** Surface polarity this theme is built on. */
+  base: ThemeMode;
+  anchors: ThemeAnchors;
 }
 
 export const THEMES: ThemeDefinition[] = [
   {
     id: 'elegantWhite',
     labelKey: 'elegantWhite',
-    dark: { page: '#121013', card: '#1C191D', border: '#2E2A31', text: '#F1EDEA', muted: '#A79E98', brand: '#E9E3DC', onBrand: '#17130F' },
-    light: { page: '#F7F5F2', card: '#FFFFFF', border: '#DED8D0', text: '#241F1B', muted: '#6E6459', brand: '#23201D', onBrand: '#FFFFFF' }
+    base: 'light',
+    anchors: { page: '#F7F5F2', card: '#FFFFFF', border: '#DED8D0', text: '#241F1B', muted: '#6E6459', brand: '#23201D', onBrand: '#FFFFFF' }
   },
   {
     id: 'matcha',
     labelKey: 'matcha',
-    dark: { page: '#10150C', card: '#1A2015', border: '#2B3422', text: '#EDF2E6', muted: '#A2AC93', brand: '#8FBF5A', onBrand: '#141A0D' },
-    light: { page: '#F4F7EF', card: '#FFFFFF', border: '#D8E1CA', text: '#1F2418', muted: '#67705A', brand: '#4F7A2A', onBrand: '#FFFFFF' }
+    base: 'light',
+    anchors: { page: '#F4F7EF', card: '#FFFFFF', border: '#D8E1CA', text: '#1F2418', muted: '#67705A', brand: '#4F7A2A', onBrand: '#FFFFFF' }
   },
   {
     id: 'sky',
     labelKey: 'sky',
-    dark: { page: '#0C1119', card: '#151B25', border: '#28323F', text: '#E9EFF8', muted: '#98A4B5', brand: '#6AA9FF', onBrand: '#0B1220' },
-    light: { page: '#F3F6FB', card: '#FFFFFF', border: '#D5DEEB', text: '#151B24', muted: '#5D6879', brand: '#1E63C8', onBrand: '#FFFFFF' }
+    base: 'light',
+    anchors: { page: '#F3F6FB', card: '#FFFFFF', border: '#D5DEEB', text: '#151B24', muted: '#5D6879', brand: '#1E63C8', onBrand: '#FFFFFF' }
   },
   {
     id: 'plum',
     labelKey: 'plum',
-    dark: { page: '#120D11', card: '#1C151A', border: '#2F242C', text: '#F2E9ED', muted: '#A8939D', brand: '#B24A6E', onBrand: '#FFFFFF' },
-    light: { page: '#FAF4F5', card: '#FFFFFF', border: '#E3D3D8', text: '#241A1E', muted: '#6F5B62', brand: '#7A3350', onBrand: '#FFFFFF' }
+    base: 'dark',
+    anchors: { page: '#120D11', card: '#1C151A', border: '#2F242C', text: '#F2E9ED', muted: '#A8939D', brand: '#B24A6E', onBrand: '#FFFFFF' }
   },
   {
     id: 'gold',
     labelKey: 'gold',
-    dark: { page: '#130F09', card: '#1D1810', border: '#322A1B', text: '#F5EEE1', muted: '#B0A28A', brand: '#D9A441', onBrand: '#1A1206' },
-    light: { page: '#FAF6EE', card: '#FFFFFF', border: '#E3D8C0', text: '#231D12', muted: '#6E6349', brand: '#96631A', onBrand: '#FFFFFF' }
+    base: 'dark',
+    anchors: { page: '#130F09', card: '#1D1810', border: '#322A1B', text: '#F5EEE1', muted: '#B0A28A', brand: '#D9A441', onBrand: '#1A1206' }
   }
 ];
 
-export const DEFAULT_THEME: Record<ThemeMode, ThemeId> = { dark: 'plum', light: 'elegantWhite' };
+export const DEFAULT_THEME_ID: ThemeId = 'plum';
 
 // ---------------------------------------------------------------- colour math
 
@@ -116,7 +118,6 @@ function withLightness(hex: string, lightness: number): string {
 }
 
 const triplet = (hex: string) => parse(hex).join(' ');
-const rgb = (hex: string) => `rgb(${parse(hex).join(' ')})`;
 const alpha = (hex: string, a: number) => `rgba(${parse(hex).join(' ')}, ${a})`;
 
 export interface ThemeTokens {
@@ -124,13 +125,13 @@ export interface ThemeTokens {
 }
 
 /**
- * Build the complete variable set for one theme + mode. Surfaces are mixed
- * between the page colour and the text colour so every theme keeps the same
- * perceived elevation steps, whatever its hue.
+ * Build the complete variable set for one theme. Surfaces are mixed between the
+ * page colour and the text colour so every theme keeps the same perceived
+ * elevation steps, whatever its hue.
  */
-export function buildTokens(theme: ThemeDefinition, mode: ThemeMode): ThemeTokens {
-  const a = theme[mode];
-  const dark = mode === 'dark';
+export function buildTokens(theme: ThemeDefinition): ThemeTokens {
+  const a = theme.anchors;
+  const dark = theme.base === 'dark';
   const toward = (base: string, target: string, t: number) => mix(base, target, t);
 
   const page = a.page;
@@ -160,7 +161,7 @@ export function buildTokens(theme: ThemeDefinition, mode: ThemeMode): ThemeToken
   };
 
   // Brand ramp: 600 is the button fill, 300 is brand text on surfaces.
-  const [brandHue, brandSat, brandL] = toHsl(a.brand);
+  const [, , brandL] = toHsl(a.brand);
   const ramp = dark
     ? { 300: Math.min(0.86, brandL + 0.16), 400: brandL + 0.08, 500: brandL + 0.05, 600: brandL, 700: brandL - 0.1 }
     : { 300: Math.max(0.14, brandL - 0.22), 400: brandL - 0.12, 500: brandL - 0.06, 600: brandL, 700: brandL - 0.14 };
@@ -192,7 +193,7 @@ export function themeById(id: ThemeId): ThemeDefinition {
   return THEMES.find(theme => theme.id === id) || THEMES[3];
 }
 
-/** Bundled hero artwork per theme; both modes share it and differ by overlay. */
+/** Bundled hero artwork per theme. */
 export function bannerFor(id: ThemeId): string {
   return `./banners/${id}.webp`;
 }

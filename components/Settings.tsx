@@ -15,7 +15,7 @@ interface SettingsProps {
 
 export const Settings: React.FC<SettingsProps> = ({ settings, onSave, onViewLogs }) => {
     const { t } = useTranslation();
-    const { mode, themeId, setMode, setThemeId, resetTheme } = useTheme();
+    const { themeId, setThemeId, resetTheme } = useTheme();
     const [formData, setFormData] = useState<AppSettings>(settings);
     const [symlinkStatus, setSymlinkStatus] = useState<string>('');
     const [envInfo, setEnvInfo] = useState<EnvironmentInfo | null>(null);
@@ -164,39 +164,13 @@ export const Settings: React.FC<SettingsProps> = ({ settings, onSave, onViewLogs
                     <div className="ui-panel">
                         <div className="ui-row">
                             <div className="ui-row-label">
-                                <div className="ui-row-title">{t('settings.appearanceMode')}</div>
-                                <div className="ui-row-desc">{t('settings.appearanceModeDesc')}</div>
-                            </div>
-                            <div className="ui-row-control">
-                                <div
-                                    className="ui-segment"
-                                    role="group"
-                                    aria-label={t('settings.appearanceMode')}
-                                    style={{ '--seg-index': mode === 'dark' ? 1 : 0 } as React.CSSProperties}
-                                >
-                                    <span aria-hidden="true" className="ui-segment-thumb" />
-                                    {(['light', 'dark'] as const).map(item => (
-                                        <button
-                                            key={item}
-                                            onClick={() => setMode(item)}
-                                            aria-pressed={mode === item}
-                                            className={`ui-segment-option ${mode === item ? 'is-selected' : ''}`}
-                                        >
-                                            {t(item === 'light' ? 'settings.modeLight' : 'settings.modeDark')}
-                                        </button>
-                                    ))}
-                                </div>
-                            </div>
-                        </div>
-                        <div className="ui-row">
-                            <div className="ui-row-label">
                                 <div className="ui-row-title">{t('settings.appearanceTheme')}</div>
                                 <div className="ui-row-desc">{t('settings.appearanceThemeDesc')}</div>
                             </div>
                             <div className="ui-row-control">
                                 <div className="grid w-full grid-cols-5 gap-2">
                                     {THEMES.map(theme => {
-                                        const anchors = theme[mode];
+                                        const anchors = theme.anchors;
                                         const active = themeId === theme.id;
                                         return (
                                             <button

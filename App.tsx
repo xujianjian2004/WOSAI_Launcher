@@ -1,6 +1,5 @@
 import React, { useState, useCallback, useEffect, useRef } from 'react';
-import { Play, Terminal, Layers, Settings as SettingsIcon, BookOpen, Sun, Moon, Globe, AlertCircle, CheckCircle2, Info, X, Undo2, Minus, Square, Wrench } from 'lucide-react';
-import { useTheme } from './ThemeContext';
+import { Play, Terminal, Layers, Settings as SettingsIcon, BookOpen, Palette, Globe, AlertCircle, CheckCircle2, Info, X, Undo2, Minus, Square, Wrench } from 'lucide-react';
 import { useTranslation } from './i18n';
 import buildInfo from './build-info.json';
 import { Dashboard } from './components/Dashboard';
@@ -553,7 +552,7 @@ const App: React.FC = () => {
           <LanguageToggleButton />
 
           {/* Theme Toggle at Bottom */}
-          <ThemeToggleButton />
+          <ThemeShortcutButton onOpen={() => setCurrentTab('settings')} />
         </div>
 
         {/* Content Area */}
@@ -643,21 +642,16 @@ const LanguageToggleButton: React.FC = () => {
   );
 };
 
-// Theme Toggle Button Component
-const ThemeToggleButton: React.FC = () => {
-  const { theme, toggleTheme } = useTheme();
+// Theme shortcut: opens the appearance section in settings.
+const ThemeShortcutButton: React.FC<{ onOpen: () => void }> = ({ onOpen }) => {
   const { t } = useTranslation();
   return (
     <button
-      onClick={toggleTheme}
+      onClick={onOpen}
       className="w-[72px] h-[72px] flex flex-col items-center justify-center gap-1 rounded-lg transition-[background-color,color,transform] duration-150 active:scale-95 text-gray-400 hover:bg-gray-800 hover:text-gray-200 mb-2"
-      title={theme === 'dark' ? 'Switch to Light' : 'Switch to Dark'}
+      title={t('sidebar.theme')}
     >
-      {theme === 'dark' ? (
-        <Moon size={20} />
-      ) : (
-        <Sun size={20} />
-      )}
+      <Palette size={20} />
       <span className="text-xs font-medium">{t('sidebar.theme')}</span>
     </button>
   );

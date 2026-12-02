@@ -82,8 +82,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
         }
     };
 
-    const { banner, mode: uiMode } = useTheme();
-    const lightHero = uiMode === 'light';
+    const { banner, base } = useTheme();
+    const lightHero = base === 'light';
     const isRunning = status === AppStatus.RUNNING || status === AppStatus.STARTING;
     const comfyVersionFailed = !comfyVersion.hash || comfyVersion.hash === 'Error' || comfyVersion.hash === 'Unknown';
 
@@ -111,7 +111,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                     dark text readable on light themes. */}
                 <div
                     className={`absolute inset-0 bg-gradient-to-r ${lightHero
-                        ? 'from-white/92 via-white/72 to-white/32'
+                        ? 'from-white/95 via-white/80 to-white/40'
                         : 'from-black/75 via-black/35 to-transparent'}`}
                 />
                 <div className="absolute left-8 top-1/2 -translate-y-1/2">
