@@ -602,7 +602,7 @@ async function searchRegistry({ query = '', page = 1 } = {}) {
     ? `${REGISTRY_BASE}/nodes/search?search=${encodeURIComponent(q)}&limit=${limit}&page=${page}`
     : `${REGISTRY_BASE}/nodes?limit=${limit}&page=${page}`;
   const response = await fetch(url, {
-    headers: { Accept: 'application/json', 'User-Agent': 'VLauncher' },
+    headers: { Accept: 'application/json', 'User-Agent': 'WOSAI Launcher' },
     signal: AbortSignal.timeout(20000)
   });
   if (!response.ok) fail('REGISTRY_FAILED', `Registry responded with ${response.status}`);

@@ -268,7 +268,7 @@ async function queryVersions({ pythonExe, name, mirrorUrl, timeoutMs = 20000 }) 
     try {
       const response = await fetch(`${base}/${packageName.toLowerCase()}/`, {
         signal: controller.signal,
-        headers: { 'User-Agent': 'VLauncher' }
+        headers: { 'User-Agent': 'WOSAI Launcher' }
       });
       if (response.ok) {
         const html = await response.text();
