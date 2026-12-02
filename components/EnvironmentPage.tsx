@@ -370,8 +370,8 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({
                     </div>
                 </section>
 
-                <aside className="w-[340px] shrink-0 overflow-hidden">
-                    <div className="flex flex-col rounded-xl border border-gray-700 bg-gray-800">
+                <aside className="w-[340px] shrink-0 flex flex-col min-h-0 overflow-hidden">
+                    <div className="flex flex-1 flex-col rounded-xl border border-gray-700 bg-gray-800">
                     <div className="px-4 py-1.5">
                         <div className="mb-1 flex items-center gap-2 text-sm font-semibold text-gray-100">
                             {t('environment.installTitle')}

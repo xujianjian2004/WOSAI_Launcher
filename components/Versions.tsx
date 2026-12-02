@@ -53,7 +53,7 @@ const VersionRow = React.memo(function VersionRow({
 
     return (
         <tr className={`border-b border-gray-800 transition-colors text-sm group ${isCurrent ? 'bg-green-900/20 hover:bg-green-900/30' : 'hover:bg-wash'}`}>
-            <td className="py-3 pl-4 col-span-2 w-[16%] tabular-nums">
+            <td className="py-3 pl-4 tabular-nums">
                 {isLinkable ? (
                     <a href={commitUrl(repoInfo, ver.fullId || ver.id)} target="_blank" rel="noreferrer" className={`flex items-center gap-1 hover:underline ${isCurrent ? 'text-green-400 font-bold' : 'text-blue-400'}`}>
                         {ver.id} <ExternalLink size={10} className="opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -62,11 +62,11 @@ const VersionRow = React.memo(function VersionRow({
                     <span className="flex items-center gap-2 text-red-400">{ver.id}</span>
                 )}
             </td>
-            <td className={`py-3 pr-4 max-w-[400px] ${isCurrent ? 'text-green-300' : 'text-gray-300'}`}>
+            <td className={`py-3 pr-4 ${isCurrent ? 'text-green-300' : 'text-gray-300'}`}>
                 <div className="truncate" title={ver.message}>{ver.message}</div>
             </td>
-            <td className={`py-3 w-[25%] tabular-nums text-xs ${isCurrent ? 'text-green-400/70' : 'text-gray-400'}`}>{ver.date}</td>
-            <td className="py-3 w-[9%] text-center pr-2">
+            <td className={`truncate py-3 tabular-nums text-xs ${isCurrent ? 'text-green-400/70' : 'text-gray-400'}`} title={ver.date}>{ver.date}</td>
+            <td className="py-3 text-center pr-2">
                 {isCurrent ? <CheckCircle2 size={18} className="text-green-500 mx-auto" /> : switching ? (
                     <span className="inline-flex items-center gap-1 text-xs text-yellow-400 animate-fade-in">
                         <Loader2 size={13} className="animate-spin" /> {t('versions.switching')}
@@ -344,11 +344,14 @@ export const Versions: React.FC<VersionsProps> = ({ onUpdate, currentVersionId, 
             {/* Table Data Grid */}
             <div className="flex-1 px-6 pb-6 overflow-hidden flex flex-col">
                 <div className="bg-gray-800 border border-gray-700 rounded-b-lg rounded-tr-lg flex flex-col h-full shadow-inner overflow-hidden">
-                    <div className="grid grid-cols-12 bg-gray-900/50 p-3 text-xs font-bold text-gray-400 border-b border-gray-700">
-                        <div className="col-span-2 pl-2">{t('versions.colId')}</div>
-                        <div className="col-span-6">{t('versions.colContent')}</div>
-                        <div className="col-span-3">{t('versions.colDate')}</div>
-                        <div className="col-span-1 text-center">{t('versions.colAction')}</div>
+                    {/* pr-2 + scrollbar-gutter keeps the header columns on the
+                        same x as the rows, which sit inside a stable-gutter
+                        scroller. */}
+                    <div className="grid grid-cols-[150px_minmax(0,1fr)_176px_96px] bg-gray-900/50 py-3 pr-2 text-xs font-bold text-gray-400 border-b border-gray-700">
+                        <div className="pl-4">{t('versions.colId')}</div>
+                        <div>{t('versions.colContent')}</div>
+                        <div>{t('versions.colDate')}</div>
+                        <div className="pr-2 text-center">{t('versions.colAction')}</div>
                     </div>
                     {/* Refresh progress: the list stays readable while it updates */}
                     {loading && (
@@ -356,7 +359,7 @@ export const Versions: React.FC<VersionsProps> = ({ onUpdate, currentVersionId, 
                             <div className="h-full w-1/3 bg-blue-500" style={{ animation: 'ui-progress 1.1s var(--ease-standard) infinite' }} />
                         </div>
                     )}
-                    <div className="overflow-x-auto overflow-y-auto flex-1 scrollbar-default bg-gray-850">
+                    <div className="overflow-x-auto overflow-y-auto flex-1 scrollbar-default bg-gray-850 [scrollbar-gutter:stable]">
                         {listFailed ? (
                             <div className="flex flex-col items-center justify-center h-full gap-3 text-gray-400 animate-fade-up">
                                 <AlertTriangle size={22} className="text-amber-400" />
@@ -366,7 +369,13 @@ export const Versions: React.FC<VersionsProps> = ({ onUpdate, currentVersionId, 
                         ) : versions.length === 0 && !loading ? (
                             <div className="flex items-center justify-center h-full text-gray-500 text-sm">{t('versions.empty')}</div>
                         ) : (
-                            <table className="w-full border-collapse min-w-[900px]">
+                            <table className="w-full table-fixed border-collapse">
+                                <colgroup>
+                                    <col className="w-[150px]" />
+                                    <col />
+                                    <col className="w-[176px]" />
+                                    <col className="w-[96px]" />
+                                </colgroup>
                                 <tbody>
                                     {visibleVersions.map((ver) => {
                                         // Match by short hash (7 chars) or full hash
