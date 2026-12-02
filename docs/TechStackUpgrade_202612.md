@@ -1,0 +1,137 @@
+# 技术栈升级分析报告
+
+日期：2026-12-02　｜　对象：V-comfyui-launcher（WOSAI 万象启动器）v1.2.0
+方法：`npm outdated` 实测 + 源码静态分析（Electron 主进程 API、CSS 结构、测试基线）
+
+---
+
+## 1. 现状快照
+
+| 层 | 组件 | 当前 | 说明 |
+|---|---|---|---|
+| 运行时 | Electron | **28.3.3** | 已停止维护（官方只维护最近三个大版本） |
+| 渲染 | React / React DOM | 18.3.1 | 18 已进入维护期 |
+| 语言 | TypeScript | 5.8.3 | 5.9 为 5.x 末版 |
+| 构建 | Vite | 4.5.14 | 4.x 已 EOL |
+| 构建 | @vitejs/plugin-react | 4.7.0 | |
+| 样式 | Tailwind CSS | 3.4.17 | 3.x 仍在维护，但 4.x 已是主线 |
+| 打包 | electron-builder | 24.13.3 | |
+| 构建机 | Node | 26.13.1 | 满足 Vite 8（^20.19 或 ≥22.12）与 Electron 45（≥22.12） |
+
+规模：13 个页面组件、`index.css` 666 行（26 处 `@apply`、`@layer base/components` 两级）、79 项自动化测试（node:test）、`tsc --noEmit` 与 `vite build` 常跑。
+
+---
+
+## 2. 落后清单（`npm outdated` 实测 22 项）
+
+| 包 | 当前 | 最新 | 跨大版本 | 影响面 |
+|---|---|---|---|---|
+| electron | 28.3.3 | **45.6.0** | 是 | 运行时内核、安全补丁 |
+| vite | 4.5.14 | **8.4.1** | 是 | 构建 |
+| @vitejs/plugin-react | 4.7.0 | **6.3.1** | 是 | 构建 |
+| tailwindcss | 3.4.17 | **4.3.5** | 是 | 全部样式 |
+| react / react-dom | 18.3.1 | **19.3.1** | 是 | 渲染层 |
+| @types/react(-dom) | 18.3.x | 19.3.x | 是 | 类型 |
+| typescript | 5.8.3 | 7.0.2（5.x 末版 5.9.3） | 是 | 类型检查 |
+| lucide-react | 0.263.1 | 1.86.0 | 是 | 图标 API |
+| electron-builder | 24.13.3 | 26.18.0 | 是 | 打包 |
+| yauzl | 2.10.0 | 3.4.0 | 是 | PS 节点 ZIP 校验 |
+| javascript-obfuscator | 4.2.2 | 5.11.0 | 是 | 发布脚本（非运行时） |
+| rcedit | 4.0.1 | 5.0.2 | 是 | 图标/版本资源 |
+| cross-env / concurrently / wait-on | 7 / 8 / 7 | 10 / 10 / 9.5 | 是 | 仅 npm scripts |
+| sharp | 0.34.5 | 0.35.6 | 否 | 构建期图片处理 |
+| autoprefixer | 10.4.20 | 10.7.1 | 否 | 随 Tailwind 4 可能移除 |
+| terser / png-to-ico / react-window | 5.44 / 3.0 / 2.2.3 | 5.51 / 3.0.2 / 2.5.4 | 否 | 低风险 |
+
+---
+
+## 3. 逐项可行性
+
+### 3.1 Electron 28 → 45　【改动面 M，风险 中低，收益 高】
+
+- **兼容性基础**：主进程仅用到 `app / BrowserWindow / ipcMain / dialog / shell` 与 `child_process`，没有 `protocol`、`nativeTheme`、`@electron/remote`、原生模块（sharp 只在构建期用），无 `appendSwitch` 之类易被移除的开关。跨 17 个大版本升级的主要风险点是 Chromium 行为，而不是 API。
+- **收益**：安全补丁（28 已不接收 CVE 修复）、新版 Chromium 对 View Transitions / `@property` 等的稳定性、Vulkan/DirectComposition 等渲染改进。
+- **必须同步**：`electron-builder` 24 → 26（24 对高版本 Electron 的打包支持缺失）。
+- **回归重点**：无边框窗口拖拽区（`WebkitAppRegion`）、最大化/最小化、`showOpenDialog` 默认目录、`shell.openPath`、单实例锁、外部链接拦截、portable 启动时的相对路径。
+- **前提**：npm 包 `engines` 要求 Node ≥22.12，本机 26.13.1 满足。
+
+### 3.2 Vite 4 → 8 + plugin-react 6　【改动面 S，风险 低】
+
+- 配置只用 `base: './'`、`server.port/host/strictPort`、`build.minify: 'terser'` 与产物命名，没有 `manualChunks`、`optimizeDeps` 特调，迁移成本低。
+- 需注意：Rollup 5 的产物拆分、`terser` 选项校验更严；`base: './'` 在 Electron `file://` 下的相对路径行为要复测（当前已依赖它）。
+- 与 Electron 分批做，避免"构建变了 + 内核变了"同时排障。
+
+### 3.3 Tailwind 3 → 4　【改动面 L，风险 中高，收益 中】
+
+需要改的地方是全项目唯一的大工程：
+
+1. `postcss.config.cjs` 换成 `@tailwindcss/postcss`（autoprefixer 由 v4 内置）；
+2. `index.css` 顶部的 `@tailwind base/components/utilities` 改为 `@import "tailwindcss"`；
+3. 自定义色阶（`gray.750/850/950`、`blue/purple` 品牌梯度）从 `tailwind.config.cjs` 迁到 `@theme` 变量；`tailwind.config.cjs` 的 `content` 改为自动探测；
+4. 26 处 `@apply` 逐条核对（v4 对 `@apply` 与 `@layer` 的解析规则有变）；
+5. 六个主题 + 三个页面（启动 / 外观 / 关于）做视觉回归，重点看 `--surface-*`、`--wash`、`--nav-active-*` 这些语义变量在浅纸/深色两套下的表现。
+
+收益主要是构建速度与未来维护；**如果只为"能用"，不升也可**。
+
+### 3.4 React 18 → 19　【改动面 S–M，风险 中低】
+
+- 组件均以 `React.FC<Props>` 显式声明，`children` 已显式写在 `ThemeProvider` 等类型里，不受 19 的 props 变化影响。
+- `react-window` 2.5.4 与 `lucide-react` 1.86 均声明支持 React 19。
+- 重点复测：`flushSync` 位于 `startViewTransition` 回调内（主题揭示），19 的批处理时序需要实测；StrictMode 双调用下 `setThemeId` 的幂等（已用 `if (next === themeId) return` 挡住）。
+- `lucide-react` 0.x → 1.x 是**独立风险**：图标命名有重命名/移除（此前已踩过 `CircleHelp` 不存在），需要逐个核对 12 个导入文件里的图标名。
+
+### 3.5 TypeScript 5.8 → 7.0　【不建议现在升】
+
+7.0 是原生编译器，属于语义级替换，诊断输出与增量行为都可能与 5.x 不同；本项目靠 `tsc --noEmit` 作为门禁，贸然切换会把"代码有问题"和"编译器变了"混在一起。
+建议先升到 **5.9.3**（同大版本，零风险），等 7.x 生态稳定再单独评估。
+
+### 3.6 其它
+
+- `yauzl` 2 → 3：主入口仍是 CJS，但 `open/lazyEntries` 的回调与校验细节有变化，PS 节点安装的 ZIP 校验路径需要回归（有 20 项 ps-bridge 测试覆盖，成本可接受）。
+- `electron-builder` 26：`afterPack`、portable 目标配置兼容；`files` 白名单不变。
+- `concurrently / cross-env / wait-on / rcedit / javascript-obfuscator`：只影响脚本与发布产物，可随批次顺带升级。
+- `electron-packager` 17 在 `scripts/build-release.cjs` 中没有被调用（实际走 electron-builder），属于可删除的死依赖。
+
+---
+
+## 4. 建议路线
+
+### 方案 B（推荐）：分四批，每批独立提交、独立验证
+
+| 批次 | 内容 | 改动面 | 验证 |
+|---|---|---|---|
+| ① 构建链 | vite 8、plugin-react 6、typescript 5.9.3、terser/sharp 等 minor | S | `tsc` + 79 测试 + `vite build` + Electron 里加载 dist 冒烟 |
+| ② 内核与打包 | electron 45、electron-builder 26、yauzl 3；顺带删 `electron-packager` | M | 无框窗口、对话框、外链、单实例、portable 包启动 |
+| ③ 渲染层 | react/react-dom 19、@types 19、lucide 1.86、react-window 2.5 | S–M | 主题揭示动画（View Transition）、控制台滚动、列表虚拟化 |
+| ④ 样式层 | tailwindcss 4 + @tailwindcss/postcss，重写 config→@theme | L | 六主题 × 三页面截图对比、暗/浅两套语义变量 |
+
+顺序理由：先换"不改变行为"的构建链，再换内核，再换框架，最后才是改动最大的样式——出问题时能一眼定位在哪一层。
+
+### 方案 A（保守）：只做 ① ②，样式与 React 不动
+适合只想拿安全补丁、不想承担视觉回归的场景。
+
+### 方案 C（激进）：一次全上，含 TS 7
+不建议：Tailwind 4 的视觉回归与 TS 7 的诊断变化会互相干扰，排障成本远高于收益。
+
+---
+
+## 5. 每批的验收清单
+
+1. `node node_modules/typescript/bin/tsc --noEmit`
+2. `node --test scripts/*.test.cjs`（当前 79 项全绿）
+3. `node node_modules/vite/bin/vite.js build`，再以 `file://` 加载 `dist/index.html` 冒烟
+4. 启动页 / 外观页 / 关于页 / 控制台 四张截图（1200×800 与 1000×700）
+5. 主题切换揭示动画（圆周扩散）正常、`prefers-reduced-motion` 下降级
+6. PS 节点状态卡片、版本页、维护页各点一次
+7. 最后跑一次 `node scripts/build-release.cjs` 出 portable 包并启动
+
+## 6. 风险与回滚
+
+- 每批一个分支 + 一次提交，`package.json`/`package-lock.json` 成对变更；
+- 版本号用 `^` 时先在本地 `npm ci` 复现，再提交锁文件；
+- Tailwind 批若视觉回归不通过，直接回退 `tailwindcss@3.4.17` 与 `postcss.config.cjs`，其余批次不受影响；
+- 发布前保留上一版 portable 包用于对比。
+
+## 7. 结论
+
+**可以升级，且 Electron 这一项应当尽快做**（28 已无安全更新）。整体推荐走方案 B：先构建链、再内核、再 React、最后 Tailwind；TypeScript 停在 5.9.3，等 7.x 成熟单独评估。
