@@ -17,8 +17,14 @@ const source = JSON.parse(fs.readFileSync(path.join(root, 'i18n/zh.json'), 'utf8
 // to: 'twp' = Traditional, Taiwanese standard, with Taiwan idioms (資訊, 網路…).
 const convert = OpenCC.Converter({ from: 'cn', to: 'twp' });
 
+// The phrase table also localises place names, and 万象 is Vientiane (永珍) in
+// Taiwan — our product is not a city, so brand words are restored afterwards.
+const PROTECTED = [['永珍', '萬象']];
+
+const localize = (text) => PROTECTED.reduce((out, [from, to]) => out.split(from).join(to), convert(text));
+
 const walk = (value) => {
-  if (typeof value === 'string') return convert(value);
+  if (typeof value === 'string') return localize(value);
   if (Array.isArray(value)) return value.map(walk);
   if (value && typeof value === 'object') {
     const out = {};

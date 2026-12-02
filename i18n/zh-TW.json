@@ -1,6 +1,6 @@
 {
   "app": {
-    "title": "WOSAI 永珍啟動器",
+    "title": "WOSAI 萬象啟動器",
     "comfyCrashed": "ComfyUI 已意外退出",
     "restart": "重新啟動",
     "viewLogs": "檢視日誌"
@@ -42,7 +42,7 @@
     "stop": "停止 ComfyUI",
     "stopping": "停止中",
     "versionUnknown": "未檢測到",
-    "heroTitle": "WOSAI 永珍啟動器",
+    "heroTitle": "WOSAI 萬象啟動器",
     "heroDesc": "讓 AI 與你一同創作，讓靈感隨心所欲",
     "folders": "快捷入口",
     "customNodes": "自定義外掛",
