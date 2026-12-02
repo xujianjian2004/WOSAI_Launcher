@@ -103,7 +103,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                     src={banner}
                     alt=""
                     className="absolute inset-0 h-full w-full object-cover"
-                    style={{ objectPosition: '50% 75%' }}
+                    style={{ objectPosition: '50% 86%' }}
                     onError={(event) => { (event.currentTarget as HTMLImageElement).style.opacity = '0'; }}
                 />
                 {/* The hero artwork is the same for both modes; a dark scrim

@@ -102,7 +102,7 @@ export const AppearancePage: React.FC = () => {
                             src={bannerFor(themeId)}
                             alt=""
                             className="absolute inset-0 h-full w-full object-cover"
-                            style={{ objectPosition: '50% 75%' }}
+                            style={{ objectPosition: '50% 86%' }}
                         />
                         <div
                             className={`absolute inset-0 bg-gradient-to-r ${lightHero
