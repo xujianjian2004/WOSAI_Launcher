@@ -60,13 +60,8 @@ export const AppearancePage: React.FC = () => {
                                         />
                                     </span>
                                     <span className="flex items-center justify-between gap-2 px-3 py-2">
-                                        <span className="min-w-0">
-                                            <span className={`block truncate text-[13px] ${active ? 'text-gray-100' : 'text-gray-300'}`}>
-                                                {label}
-                                            </span>
-                                            <span className="block text-[11px] text-gray-500">
-                                                {t(theme.base === 'dark' ? 'appearance.dark' : 'appearance.light')}
-                                            </span>
+                                        <span className={`min-w-0 truncate text-[13px] ${active ? 'text-gray-100' : 'text-gray-300'}`}>
+                                            {label}
                                         </span>
                                         {active && <Check size={14} className="shrink-0 text-brand" />}
                                     </span>
@@ -78,16 +73,16 @@ export const AppearancePage: React.FC = () => {
             </section>
 
             {/* The banner belongs to the theme, so show the one that ships with
-                the current pick instead of describing it in prose. */}
+                the current pick. The frame keeps the artwork's own 2010x720
+                ratio, so the whole scene stays visible instead of being cropped
+                into a strip. */}
             <section className="mt-5 shrink-0">
-                <h2 className="ui-section-title">{t('appearance.bannerTitle')}</h2>
                 <div className="ui-panel overflow-hidden">
-                    <div className="relative h-[168px] w-full overflow-hidden">
+                    <div className="relative aspect-[2010/720] w-full overflow-hidden">
                         <img
                             src={bannerFor(themeId)}
                             alt=""
                             className="absolute inset-0 h-full w-full object-cover"
-                            style={{ objectPosition: '50% 86%' }}
                         />
                         <div className="absolute left-8 top-1/2 -translate-y-1/2">
                             <div className="hero-eyebrow text-[11px] font-medium">ComfyUI</div>

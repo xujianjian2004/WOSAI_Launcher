@@ -546,10 +546,7 @@
     "title": "Appearance",
     "subtitle": "Pick a palette and the whole interface follows",
     "themes": "Palettes",
-    "light": "Light",
-    "dark": "Dark",
     "copyright": "© 2026 WOSAI STUDIO ｜ 穿山阅海",
-    "bannerTitle": "Home banner",
     "bannerNote": "The banner follows the palette"
   },
   "resources": {

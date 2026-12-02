@@ -546,10 +546,7 @@
     "title": "外观",
     "subtitle": "选一种配色，整个界面立即换装",
     "themes": "配色方案",
-    "light": "浅色",
-    "dark": "深色",
     "copyright": "© 2026 WOSAI STUDIO ｜ 穿山阅海",
-    "bannerTitle": "首页横幅",
     "bannerNote": "横幅随配色切换"
   },
   "resources": {
