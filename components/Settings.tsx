@@ -217,7 +217,7 @@ export const Settings: React.FC<SettingsProps> = ({ settings, onSave }) => {
                                     type="text"
                                     value={formData.customArgs}
                                     onChange={(e) => handleChange('customArgs', e.target.value)}
-                                    className="ui-field font-mono"
+                                    className="ui-field tabular-nums"
                                     placeholder={t('settings.customArgsDesc')}
                                     aria-label={t('settings.customArgs')}
                                 />
@@ -262,7 +262,7 @@ export const Settings: React.FC<SettingsProps> = ({ settings, onSave }) => {
                                 <div className="ui-row-desc">{t('settings.envDetectionDesc')}</div>
                             </div>
                             <div className="ui-row-control flex-col items-stretch">
-                                <div className="text-xs font-mono space-y-1">
+                                <div className="text-xs tabular-nums space-y-1">
                                     <div className="truncate" title={envInfo?.comfyDir || ''}>
                                         <span className="text-gray-400">{t('settings.comfyDir')}: </span>
                                         <span className="text-gray-200">{envInfo?.comfyDir || t('common.loading')}</span>
@@ -357,7 +357,7 @@ export const Settings: React.FC<SettingsProps> = ({ settings, onSave }) => {
                                 <div className="ui-row-desc">{t('settings.gitMirrorDesc')}</div>
                             </div>
                             <div className="ui-row-control">
-                                <div className={`flex-1 text-sm font-mono truncate ${formData.useGithubMirror ? 'text-gray-200' : 'text-gray-400'}`}>
+                                <div className={`flex-1 text-sm tabular-nums truncate ${formData.useGithubMirror ? 'text-gray-200' : 'text-gray-400'}`}>
                                     {formData.useGithubMirror ? 'https://ghproxy.net/' : t('settings.directMode')}
                                 </div>
                                 <button
@@ -417,7 +417,7 @@ export const Settings: React.FC<SettingsProps> = ({ settings, onSave }) => {
                                 <div className="ui-row-desc">{t('settings.hfMirrorDesc')}</div>
                             </div>
                             <div className="ui-row-control">
-                                <div className={`flex-1 text-sm font-mono truncate ${formData.useHfMirror ? 'text-gray-200' : 'text-gray-400'}`}>
+                                <div className={`flex-1 text-sm tabular-nums truncate ${formData.useHfMirror ? 'text-gray-200' : 'text-gray-400'}`}>
                                     {formData.useHfMirror ? 'https://hf-mirror.com' : t('settings.directMode')}
                                 </div>
                                 <button

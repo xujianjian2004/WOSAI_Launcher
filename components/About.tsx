@@ -181,14 +181,14 @@ export const About: React.FC = () => {
                                 onClick={() => openLink(tutorial.url)}
                             >
                                 <div className="flex items-center gap-4">
-                                    <span className="text-gray-400 font-mono text-sm w-6">0{i + 1}</span>
+                                    <span className="text-gray-400 tabular-nums text-sm w-6">0{i + 1}</span>
                                     <span className="text-gray-200 font-medium group-hover:text-blue-400 transition-colors">
                                         {tutorial.title}
                                     </span>
                                 </div>
                                 <div className="flex items-center gap-6 text-sm text-gray-400">
                                     <span className="hidden sm:inline">{tutorial.platform}</span>
-                                    <span className="font-mono text-gray-400 font-semibold">
+                                    <span className="tabular-nums text-gray-400 font-semibold">
                                         {tutorial.views}
                                     </span>
                                 </div>

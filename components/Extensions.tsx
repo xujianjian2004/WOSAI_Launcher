@@ -404,11 +404,11 @@ export const InstalledExtensions: React.FC<{
                                         <span className="text-gray-500">{t('extensions.localInstall')}</span>
                                     )}
                                 </div>
-                                <div className="font-mono text-xs text-gray-400 truncate">{node.branch || '—'}</div>
-                                <div className="font-mono text-xs text-gray-400 truncate" title={node.hash}>
+                                <div className="tabular-nums text-xs text-gray-400 truncate">{node.branch || '—'}</div>
+                                <div className="tabular-nums text-xs text-gray-400 truncate" title={node.hash}>
                                     {node.hash || '—'}
                                 </div>
-                                <div className="font-mono text-xs text-gray-400 truncate">{node.date || '—'}</div>
+                                <div className="tabular-nums text-xs text-gray-400 truncate">{node.date || '—'}</div>
                                 <div className="flex items-center justify-end gap-1">
                                     {node.isGit ? (
                                         <>
@@ -497,7 +497,7 @@ export const InstalledExtensions: React.FC<{
                                     </div>
                                     <div className="mt-1 flex flex-wrap gap-1">
                                         {node.missing.slice(0, 8).map(item => (
-                                            <span key={item.name} className="rounded bg-gray-900/60 px-1.5 py-0.5 font-mono text-[10px] text-gray-400">
+                                            <span key={item.name} className="rounded bg-gray-900/60 px-1.5 py-0.5 tabular-nums text-[10px] text-gray-400">
                                                 {item.spec || item.name}
                                             </span>
                                         ))}
@@ -587,7 +587,7 @@ export const InstalledExtensions: React.FC<{
                                 <button
                                     key={tag}
                                     onClick={() => setSelectedRef(tag)}
-                                    className={`w-full flex items-center gap-2 px-3 py-2 text-left text-xs font-mono transition-colors duration-120 ${selectedRef === tag ? 'bg-brandSoft text-gray-100' : 'text-gray-300 hover:bg-wash'}`}
+                                    className={`w-full flex items-center gap-2 px-3 py-2 text-left text-xs tabular-nums transition-colors duration-120 ${selectedRef === tag ? 'bg-brandSoft text-gray-100' : 'text-gray-300 hover:bg-wash'}`}
                                 >
                                     <span className={`w-3 h-3 rounded-full border ${selectedRef === tag ? 'border-brand bg-brand' : 'border-gray-600'}`} />
                                     {tag}
@@ -859,7 +859,7 @@ export const ExtensionStore: React.FC<{
                     value={manualUrl}
                     onChange={event => setManualUrl(event.target.value)}
                     placeholder={t('extensions.installUrlHint')}
-                    className="ui-field flex-1 font-mono text-xs"
+                    className="ui-field flex-1 tabular-nums text-xs"
                     onKeyDown={event => {
                         if (event.key === 'Enter' && manualUrl.trim()) {
                             startInstall(manualUrl.trim(), repoFolderName(manualUrl));

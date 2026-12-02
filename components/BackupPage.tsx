@@ -200,14 +200,14 @@ export const BackupPage: React.FC<{
                                 value={picked}
                                 onChange={event => setPicked(event.target.value)}
                                 placeholder={t('backup.pickBackup')}
-                                className="ui-field min-w-0 flex-1 font-mono text-xs"
+                                className="ui-field min-w-0 flex-1 tabular-nums text-xs"
                             />
                             <button onClick={pickDirectory} disabled={running} className="ui-btn-secondary shrink-0 px-3 py-2">
                                 <FolderOpen size={14} /> {t('backup.browse')}
                             </button>
                         </>
                     ) : (
-                        <span className="min-w-0 flex-1 truncate font-mono text-xs text-gray-400" title={check?.envRoot || ''}>
+                        <span className="min-w-0 flex-1 truncate tabular-nums text-xs text-gray-400" title={check?.envRoot || ''}>
                             {check?.envRoot || t('backup.envUnknown')}
                         </span>
                     )}
@@ -216,7 +216,7 @@ export const BackupPage: React.FC<{
                 <div className="mt-2 flex items-center gap-3 border-t border-gray-700/70 py-1 pt-3">
                     <span className="w-[150px] shrink-0 text-sm text-gray-300">{targetLabel}</span>
                     {mode === 'restore' ? (
-                        <span className="min-w-0 flex-1 truncate font-mono text-xs text-gray-400" title={check?.envRoot || ''}>
+                        <span className="min-w-0 flex-1 truncate tabular-nums text-xs text-gray-400" title={check?.envRoot || ''}>
                             {check?.envRoot || t('backup.envUnknown')}
                         </span>
                     ) : (
@@ -225,7 +225,7 @@ export const BackupPage: React.FC<{
                                 value={picked}
                                 onChange={event => setPicked(event.target.value)}
                                 placeholder={mode === 'migrate' ? t('backup.pickNew') : t('backup.pickTarget')}
-                                className="ui-field min-w-0 flex-1 font-mono text-xs"
+                                className="ui-field min-w-0 flex-1 tabular-nums text-xs"
                             />
                             <button onClick={pickDirectory} disabled={running} className="ui-btn-secondary shrink-0 px-3 py-2">
                                 <FolderOpen size={14} /> {t('backup.browse')}
@@ -238,11 +238,11 @@ export const BackupPage: React.FC<{
             {/* Precheck */}
             <div className="mt-3 rounded-xl border border-gray-700 bg-gray-800 p-4">
                 <div className="flex items-center gap-3 text-xs text-gray-400">
-                    <span>{t('backup.envSize')} <b className="font-mono text-gray-200">{bytes(check?.bytes)}</b></span>
+                    <span>{t('backup.envSize')} <b className="tabular-nums text-gray-200">{bytes(check?.bytes)}</b></span>
                     <span className="text-gray-600">·</span>
-                    <span>{t('backup.fileCount')} <b className="font-mono text-gray-200">{check?.files ?? 0}</b></span>
+                    <span>{t('backup.fileCount')} <b className="tabular-nums text-gray-200">{check?.files ?? 0}</b></span>
                     <span className="text-gray-600">·</span>
-                    <span>{t('backup.targetFree')} <b className="font-mono text-gray-200">{check?.free ? bytes(check.free) : '—'}</b></span>
+                    <span>{t('backup.targetFree')} <b className="tabular-nums text-gray-200">{check?.free ? bytes(check.free) : '—'}</b></span>
                     {scanning && (
                         <span className="flex items-center gap-1 text-gray-500">
                             <Loader2 size={11} className="animate-spin" /> {t('backup.scanning')}
@@ -306,7 +306,7 @@ export const BackupPage: React.FC<{
                                     style={{ width: `${percent}%` }}
                                 />
                             </div>
-                            <span className="shrink-0 font-mono text-[11px] text-gray-400">
+                            <span className="shrink-0 tabular-nums text-[11px] text-gray-400">
                                 {progress ? `${Math.round(percent)}% · ${progress.copied}/${progress.total || '?'}` : '…'}
                             </span>
                             <button onClick={() => window.electronAPI.cancelBackup()} className="ui-btn-ghost px-2 py-1 text-[11px] text-statusDanger">
@@ -400,13 +400,13 @@ export const BackupPage: React.FC<{
                                 key={`${item.at}-${index}`}
                                 className="flex items-center gap-3 border-b border-gray-700/60 px-4 py-2 text-[11px] last:border-b-0"
                             >
-                                <span className="w-[132px] shrink-0 font-mono text-gray-400">{formatTime(item.at)}</span>
+                                <span className="w-[132px] shrink-0 tabular-nums text-gray-400">{formatTime(item.at)}</span>
                                 <span className="w-[68px] shrink-0 text-gray-300">
                                     {t(`backup.mode${item.mode === 'backup' ? 'Backup' : item.mode === 'restore' ? 'Restore' : 'Migrate'}`)}
                                 </span>
-                                <span className="min-w-0 flex-1 truncate font-mono text-gray-500" title={item.target}>{item.target}</span>
-                                <span className="shrink-0 font-mono text-gray-400">{bytes(item.bytes)}</span>
-                                <span className="w-[52px] shrink-0 text-right font-mono text-gray-500">{item.seconds}s</span>
+                                <span className="min-w-0 flex-1 truncate tabular-nums text-gray-500" title={item.target}>{item.target}</span>
+                                <span className="shrink-0 tabular-nums text-gray-400">{bytes(item.bytes)}</span>
+                                <span className="w-[52px] shrink-0 text-right tabular-nums text-gray-500">{item.seconds}s</span>
                                 <button
                                     onClick={() => window.electronAPI.revealPath(item.target)}
                                     className="ui-btn-ghost shrink-0 px-2 py-0.5 text-[11px]"
@@ -440,7 +440,7 @@ export const BackupPage: React.FC<{
                         </div>
                         <div className="space-y-2 px-5 py-4 text-sm">
                             <p className="text-gray-300">{t(`backup.confirm${mode === 'backup' ? 'Backup' : mode === 'restore' ? 'Restore' : 'Migrate'}`)}</p>
-                            <p className="break-all font-mono text-[11px] text-gray-500">{picked}</p>
+                            <p className="break-all tabular-nums text-[11px] text-gray-500">{picked}</p>
                             {mode === 'restore' && safetyBackup && (
                                 <p className="text-[11px] text-gray-400">{t('backup.confirmSafety')}</p>
                             )}

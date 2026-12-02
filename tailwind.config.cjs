@@ -8,6 +8,10 @@ module.exports = {
   ],
   theme: {
     extend: {
+      fontFamily: {
+        sans: ['var(--font-ui)'],
+        mono: ['var(--font-terminal)'],
+      },
       colors: {
         // Subtle hover / pressed washes (a text mix, not a solid grey block)
         wash: 'var(--wash)',

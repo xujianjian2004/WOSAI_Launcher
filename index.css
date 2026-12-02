@@ -13,6 +13,14 @@
    ========================================================================== */
 
 :root {
+  /* One family for both scripts: the Latin and CJK glyphs come from the same
+     typeface, so mixed labels like "ComfyUI 安装目录" share one voice. The tail
+     of the stack only exists for machines that lack the first two. */
+  --font-ui: "Noto Sans SC", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+  /* Terminal output keeps a monospace face: aligned log columns are the one
+     place where glyph width carries meaning. */
+  --font-terminal: ui-monospace, "SFMono-Regular", "Cascadia Mono", Consolas, monospace;
+
   /* dark is the default surface of the launcher */
   --gray-950: 25 10 16;
   --gray-900: 39 15 24;
@@ -317,6 +325,7 @@ html.light {
   body {
     background: var(--surface-page);
     color: var(--text-primary);
+    font-family: var(--font-ui);
     -webkit-font-smoothing: antialiased;
   }
 

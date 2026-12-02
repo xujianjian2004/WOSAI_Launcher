@@ -53,7 +53,7 @@ const VersionRow = React.memo(function VersionRow({
 
     return (
         <tr className={`border-b border-gray-800 transition-colors text-sm group ${isCurrent ? 'bg-green-900/20 hover:bg-green-900/30' : 'hover:bg-wash'}`}>
-            <td className="py-3 pl-4 col-span-2 w-[16%] font-mono">
+            <td className="py-3 pl-4 col-span-2 w-[16%] tabular-nums">
                 {isLinkable ? (
                     <a href={commitUrl(repoInfo, ver.fullId || ver.id)} target="_blank" rel="noreferrer" className={`flex items-center gap-1 hover:underline ${isCurrent ? 'text-green-400 font-bold' : 'text-blue-400'}`}>
                         {ver.id} <ExternalLink size={10} className="opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -65,7 +65,7 @@ const VersionRow = React.memo(function VersionRow({
             <td className={`py-3 pr-4 max-w-[400px] ${isCurrent ? 'text-green-300' : 'text-gray-300'}`}>
                 <div className="truncate" title={ver.message}>{ver.message}</div>
             </td>
-            <td className={`py-3 w-[25%] font-mono text-xs ${isCurrent ? 'text-green-400/70' : 'text-gray-400'}`}>{ver.date}</td>
+            <td className={`py-3 w-[25%] tabular-nums text-xs ${isCurrent ? 'text-green-400/70' : 'text-gray-400'}`}>{ver.date}</td>
             <td className="py-3 w-[9%] text-center pr-2">
                 {isCurrent ? <CheckCircle2 size={18} className="text-green-500 mx-auto" /> : switching ? (
                     <span className="inline-flex items-center gap-1 text-xs text-yellow-400 animate-fade-in">
@@ -264,18 +264,18 @@ export const Versions: React.FC<VersionsProps> = ({ onUpdate, currentVersionId, 
                     <div>
                         <div className="flex items-center gap-2 mb-1">
                             <span className="text-gray-400 text-sm">{t('versions.remoteUrl')}:</span>
-                            <a href={repoInfo?.url ? commitUrl(repoInfo, '').replace(/\/commit\/$/, '') : 'https://github.com/comfyanonymous/ComfyUI'} target="_blank" rel="noreferrer" className="font-mono text-sm text-blue-400 hover:underline flex items-center gap-1">
+                            <a href={repoInfo?.url ? commitUrl(repoInfo, '').replace(/\/commit\/$/, '') : 'https://github.com/comfyanonymous/ComfyUI'} target="_blank" rel="noreferrer" className="tabular-nums text-sm text-blue-400 hover:underline flex items-center gap-1">
                                 {repoInfo?.url || 'https://github.com/comfyanonymous/ComfyUI'} <ExternalLink size={10} />
                             </a>
                         </div>
                         <div className="flex items-center gap-2 mb-1">
                             <span className="text-gray-400 text-sm">{t('versions.currentBranch')}:</span>
-                            <span className="font-mono text-sm text-gray-200">{repoInfo?.branch || 'master'}</span>
+                            <span className="tabular-nums text-sm text-gray-200">{repoInfo?.branch || 'master'}</span>
                         </div>
                         <div className="flex items-center gap-2">
                             <span className="text-gray-400 text-sm">{t('versions.currentVersion')}:</span>
                             <span
-                                className={`font-mono text-sm transition-colors duration-150 ${isUpdating ? 'text-yellow-400' : 'text-green-400'}`}
+                                className={`tabular-nums text-sm transition-colors duration-150 ${isUpdating ? 'text-yellow-400' : 'text-green-400'}`}
                                 title={localVersion?.fullHash || currentVersionId}
                             >
                                 {localVersion?.hash || currentVersionId}

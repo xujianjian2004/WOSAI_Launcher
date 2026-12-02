@@ -462,7 +462,7 @@ const App: React.FC = () => {
       <div className="h-16 bg-gray-850 border-b border-gray-800 flex items-center justify-between px-6 shrink-0 select-none" style={{ WebkitAppRegion: 'drag' } as any}>
         <div className="flex items-center gap-3">
           <span className="text-[17px] font-semibold tracking-wide text-gray-100">{t('app.title')}</span>
-          <span className="rounded-md border border-gray-700 bg-gray-800 px-2 py-0.5 text-[11px] font-mono text-gray-400">
+          <span className="rounded-md border border-gray-700 bg-gray-800 px-2 py-0.5 text-[11px] tabular-nums text-gray-400">
             V{launcherVersion.version}
           </span>
         </div>

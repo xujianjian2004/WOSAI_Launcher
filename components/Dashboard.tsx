@@ -191,7 +191,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 <div className="flex-1 min-w-[280px] flex flex-col gap-1.5 text-xs text-gray-400">
                     <div className="flex items-center gap-2">
                         <span className="w-24 shrink-0">{t('dashboard.launcherVersion')}</span>
-                        <span className="text-gray-200 font-mono">V{launcherVersion.version}</span>
+                        <span className="text-gray-200 tabular-nums">V{launcherVersion.version}</span>
                         <span className="text-gray-500">{launcherVersion.buildDate}</span>
                     </div>
                     <div className="flex items-center gap-2">
@@ -200,7 +200,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                             <span className="text-statusWarning">{t('dashboard.versionUnknown')}</span>
                         ) : (
                             <>
-                                <span className="text-gray-200 font-mono">{comfyVersion.hash}</span>
+                                <span className="text-gray-200 tabular-nums">{comfyVersion.hash}</span>
                                 {comfyVersion.date && <span className="text-gray-500">{comfyVersion.date}</span>}
                             </>
                         )}

@@ -289,12 +289,12 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({
             </div>
 
             <div className="mb-3 flex items-center gap-2 text-[11px] text-gray-500">
-                <span className="font-mono text-gray-400">{pythonVersion || '—'}</span>
+                <span className="tabular-nums text-gray-400">{pythonVersion || '—'}</span>
                 {layoutLabel && <><span className="text-gray-600">·</span><span>{layoutLabel}</span></>}
                 <span className="text-gray-600">·</span>
                 <span>{packages.length} {t('environment.packages')}</span>
                 <span className="text-gray-600">·</span>
-                <span className="truncate font-mono" title={pythonPath}>{pythonPath || '—'}</span>
+                <span className="truncate tabular-nums" title={pythonPath}>{pythonPath || '—'}</span>
             </div>
 
             <div className="flex min-h-0 flex-1 gap-4">
@@ -348,7 +348,7 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({
                                         </span>
                                     )}
                                 </div>
-                                <div className="truncate text-right font-mono text-xs text-gray-400" title={pkg.version}>
+                                <div className="truncate text-right tabular-nums text-xs text-gray-400" title={pkg.version}>
                                     {pkg.version || '—'}
                                 </div>
                                 <div className="flex justify-end">
@@ -379,13 +379,13 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({
                                 value={pkgName}
                                 onChange={event => setPkgName(event.target.value)}
                                 placeholder={t('environment.namePlaceholder')}
-                                className="ui-field flex-1 font-mono text-xs"
+                                className="ui-field flex-1 tabular-nums text-xs"
                                 aria-label={t('environment.namePlaceholder')}
                             />
                             <select
                                 value={selectedVersion}
                                 onChange={event => setSelectedVersion(event.target.value)}
-                                className="ui-field w-[128px] font-mono text-xs"
+                                className="ui-field w-[128px] tabular-nums text-xs"
                                 aria-label={t('environment.version')}
                             >
                                 {querying && <option value="">{t('environment.querying')}</option>}
@@ -492,7 +492,7 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({
                                     <div key={source.value} className="flex items-center gap-2 text-[11px]">
                                         <span className={`h-1.5 w-1.5 rounded-full ${reachable ? (ms < 150 ? 'bg-statusSuccess' : 'bg-statusWarning') : 'bg-statusDanger'}`} />
                                         <span className="flex-1 truncate text-gray-400">{source.label}</span>
-                                        <span className={`font-mono ${reachable ? 'text-gray-300' : 'text-statusDanger'}`}>
+                                        <span className={`tabular-nums ${reachable ? 'text-gray-300' : 'text-statusDanger'}`}>
                                             {reachable ? `${ms} ms` : t('environment.timeout')}
                                         </span>
                                     </div>
