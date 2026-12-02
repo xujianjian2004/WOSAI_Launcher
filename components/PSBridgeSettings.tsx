@@ -83,7 +83,14 @@ export const PSBridgeSettings: React.FC<{ settings: AppSettings, onViewLogs?: ()
                         <div className="ui-row-desc">{t('settings.bridge.description')}</div>
                     </div>
                     <div className="ui-row-control">
-                        <span className="text-xs text-gray-300">{t('settings.bridge.version')}: {version ? `${version} · ${commit?.slice(0, 7) || ''}` : t('settings.bridge.notInstalled')}</span>
+                        <span className="text-xs text-gray-300">
+                            {t('settings.bridge.version')}:{' '}
+                            {version
+                                ? `${version} · ${commit?.slice(0, 7) || ''}`
+                                : status?.externalInstall
+                                    ? t('settings.bridge.externalVersion', { version: status.externalVersion || '?' })
+                                    : t('settings.bridge.notInstalled')}
+                        </span>
                         <button type="button" onClick={() => window.electronAPI?.openUrl('https://github.com/AIGCTV/comfyui-ps-bridge-nodes')}
                             disabled={!available} className="ui-btn-secondary px-3 py-1.5 text-xs">
                             <ExternalLink size={13} />{t('settings.bridge.project')}
@@ -117,7 +124,11 @@ export const PSBridgeSettings: React.FC<{ settings: AppSettings, onViewLogs?: ()
                 </div>
                 {(!busy && !error && status?.state === 'notInstalled') || !available || busy || result?.success || error || result?.retainedPath ? (
                     <div className="px-5 py-4 border-t border-gray-700/70 space-y-3">
-                        {!busy && !error && status?.state === 'notInstalled' && <p role="status" className="text-sm text-statusInfo">{t('settings.bridge.installHint')}</p>}
+                        {!busy && !error && status?.state === 'notInstalled' && (
+                            <p role="status" className={`text-sm ${status.externalInstall ? 'text-statusWarning' : 'text-statusInfo'}`}>
+                                {status.externalInstall ? t('settings.bridge.adoptHint') : t('settings.bridge.installHint')}
+                            </p>
+                        )}
                         {!available && <p className="text-sm text-gray-400">{t('settings.messages.electronRequired')}</p>}
                         {busy && <div role="status" className="space-y-2 text-statusInfo text-sm">
                             <p>{t(`settings.bridge.stages.${phase}`)}{phase === 'downloading' && progress?.percent !== undefined ? ` · ${progress.percent}%` : ''}</p>

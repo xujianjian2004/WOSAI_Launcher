@@ -281,6 +281,9 @@ export interface PSBridgeStatus {
   repositoryUrl: string;
   version?: string;
   commit?: string;
+  /** The folder came from git/ComfyUI-Manager, not from the launcher. */
+  externalInstall?: boolean;
+  externalVersion?: string | null;
   message?: string;
   progress?: PSBridgeProgress;
   lastResult?: PSBridgeResult;

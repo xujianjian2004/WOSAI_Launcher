@@ -159,6 +159,38 @@ test('external installation and running ComfyUI block without writes to node dir
   assert.equal((await external.service.update()).code, 'COMFY_RUNNING');
 });
 
+test('a copy installed by hand is adopted, replaced by the official build, and kept as a backup', async t => {
+  const f = await fixture(t);
+  // What git clone / ComfyUI-Manager leaves behind: our files, no receipt, plus a .git folder.
+  await fs.mkdir(path.join(f.target, '.git'), { recursive: true });
+  for (const [name, body] of Object.entries(required)) {
+    await fs.mkdir(path.dirname(path.join(f.target, name)), { recursive: true });
+    await fs.writeFile(path.join(f.target, name), body, 'utf8');
+  }
+  await fs.writeFile(path.join(f.target, '.git', 'HEAD'), 'ref: refs/heads/main\n', 'utf8');
+
+  const status = await f.service.getStatus();
+  assert.equal(status.state, 'notInstalled');
+  assert.equal(status.canUpdate, true);
+  assert.equal(status.externalInstall, true);
+  assert.equal(status.externalVersion, '0.3.2');
+
+  const result = await f.service.update();
+  assert.equal(result.code, 'INSTALLED', result.message);
+  assert.equal(JSON.parse(await fs.readFile(path.join(f.target, RECEIPT), 'utf8')).commit, A);
+  assert.equal(await fs.readFile(path.join(result.backupPath, '.git', 'HEAD'), 'utf8'), 'ref: refs/heads/main\n');
+  assert.equal((await f.service.getStatus()).externalInstall, false);
+});
+
+test('a foreign folder with our directory name is still refused', async t => {
+  const f = await fixture(t);
+  await fs.mkdir(f.target, { recursive: true });
+  await fs.writeFile(path.join(f.target, 'pyproject.toml'), '[project]\nname = "someone-else"\n', 'utf8');
+  const result = await f.service.update();
+  assert.equal(result.code, 'UNMANAGED_INSTALL');
+  assert.equal(await fs.readFile(path.join(f.target, 'pyproject.toml'), 'utf8'), '[project]\nname = "someone-else"\n');
+});
+
 test('new source that conflicts with user files is rejected before pip and leaves old installation intact', async t => {
   const f = await fixture(t);
   await f.service.update();

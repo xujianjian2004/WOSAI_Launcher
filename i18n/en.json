@@ -167,6 +167,7 @@
       "project": "Project website",
       "version": "Installed version",
       "notInstalled": "Not installed",
+      "externalVersion": "manual {{version}}",
       "installHint": "Install comfyui-ps-bridge-nodes to use the new PS workflows.",
       "channel": "Update source: public main",
       "directory": "ComfyUI node installation directory",
@@ -212,7 +213,8 @@
         "PROCESS_CHECK_FAILED": "Unable to check whether ComfyUI is running. Check process access permissions and retry."
       },
       "retry": "Retry",
-      "viewLogs": "View console logs"
+      "viewLogs": "View console logs",
+      "adoptHint": "A copy installed by hand (git or a node manager) was found. Installing replaces it with the official build; the old folder is kept as a backup."
     },
     "messages": {
       "demoSelectFile": "Demo mode cannot select file",

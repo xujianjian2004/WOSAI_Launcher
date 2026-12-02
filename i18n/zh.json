@@ -167,6 +167,7 @@
       "project": "项目主页",
       "version": "已安装版本",
       "notInstalled": "未安装",
+      "externalVersion": "手动安装 {{version}}",
       "installHint": "请安装 comfyui-ps-bridge-nodes，以使用新的 PS 工作流功能。",
       "channel": "更新来源：公开 main",
       "directory": "ComfyUI 节点安装目录",
@@ -212,7 +213,8 @@
         "PROCESS_CHECK_FAILED": "无法确认 ComfyUI 是否正在运行。请检查进程访问权限后重试。"
       },
       "retry": "重试",
-      "viewLogs": "查看控制台日志"
+      "viewLogs": "查看控制台日志",
+      "adoptHint": "检测到通过 Git 或节点管理器手动安装的副本。点击安装会用官方版本替换它，旧目录会完整保留在备份路径中。"
     },
     "messages": {
       "demoSelectFile": "演示模式无法选择文件",

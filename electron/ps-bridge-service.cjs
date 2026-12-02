@@ -63,6 +63,22 @@ async function scanTree(directory) {
   return { files, directories };
 }
 
+/**
+ * A copy that git, ComfyUI-Manager or a manual unzip put in place has no
+ * receipt. It is still our project, so an update should replace it (keeping the
+ * old folder as a backup) instead of refusing with "handle it manually".
+ * Anything that is not our package name stays untouchable.
+ */
+async function adoptedInstall(target) {
+  try {
+    const project = utf8(await fsp.readFile(await checkedPath(target, path.join(target, 'pyproject.toml'))));
+    if (!/^name\s*=\s*["']aigctv-ps-bridge-nodes["']/m.test(project)) return null;
+    return { version: project.match(/^version\s*=\s*["']([^"']+)["']/m)?.[1] || null };
+  } catch (error) {
+    return null;
+  }
+}
+
 async function installedReceipt(target) {
   try {
     await checkedPath(target, path.join(target, RECEIPT));
@@ -155,10 +171,17 @@ function createPSBridgeService(options) {
 
   async function inspect(paths) {
     if (await exists(paths.pending)) fail('RECOVERY_REQUIRED', `An interrupted directory switch needs review. See ${paths.pending}; backups are retained in ${paths.workspace}.`);
-    const installed = await exists(paths.target);
-    const receipt = installed ? await installedReceipt(paths.target) : null;
-    if (receipt) await verifyInstalled(paths.target, receipt);
-    return receipt;
+    if (!(await exists(paths.target))) return { receipt: null, external: null };
+    try {
+      const receipt = await installedReceipt(paths.target);
+      await verifyInstalled(paths.target, receipt);
+      return { receipt, external: null };
+    } catch (error) {
+      if (error.code !== 'UNMANAGED_INSTALL') throw error;
+      const external = await adoptedInstall(paths.target);
+      if (!external) throw error;
+      return { receipt: null, external };
+    }
   }
 
   async function assertStopped(paths) {
@@ -183,9 +206,20 @@ function createPSBridgeService(options) {
       paths = await environment();
       const owner = await lockOwner(paths);
       if (busy || (owner && !owner.stale)) return { state: 'busy', code: 'BUSY', installPath: paths.target, canUpdate: false, progress, lastResult, repositoryUrl: REPO_URL };
-      const receipt = await inspect(paths);
+      const { receipt, external } = await inspect(paths);
       await assertStopped(paths);
-      return { state: receipt ? 'installed' : 'notInstalled', code: 'READY', canUpdate: true, installPath: paths.target, version: receipt?.version, commit: receipt?.commit, repositoryUrl: REPO_URL, lastResult };
+      return {
+        state: receipt ? 'installed' : 'notInstalled',
+        code: 'READY',
+        canUpdate: true,
+        installPath: paths.target,
+        version: receipt?.version,
+        commit: receipt?.commit,
+        repositoryUrl: REPO_URL,
+        externalInstall: Boolean(external),
+        externalVersion: external?.version || null,
+        lastResult,
+      };
     } catch (error) {
       return { state: 'blocked', code: error.code || 'ENVIRONMENT_INVALID', message: error.message, installPath: paths?.target || '', canUpdate: false, repositoryUrl: REPO_URL, lastResult };
     }
@@ -213,7 +247,7 @@ function createPSBridgeService(options) {
       if (owner?.stale) await fsp.unlink(await checkedPath(paths.root, paths.lock));
       lock = await fsp.open(paths.lock, 'wx');
       await lock.writeFile(JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString() }), 'utf8');
-      const receipt = await inspect(paths);
+      const { receipt, external } = await inspect(paths);
       await assertStopped(paths);
       // Python is an external process and cannot read Electron's virtual ASAR filesystem.
       const probe = path.join(__dirname, 'ps-bridge-probe.py').replace(/([\\/])app\.asar([\\/])/, '$1app.asar.unpacked$2');
@@ -290,7 +324,9 @@ function createPSBridgeService(options) {
       await preserveData(true);
       await fsp.writeFile(path.join(staged, RECEIPT), JSON.stringify(record, null, 2) + '\n', { encoding: 'utf8', flag: 'wx' });
       emit('installing');
-      backupPath = receipt ? path.join(job, 'backup') : undefined;
+      // A hand install has no receipt, but it still has to be moved aside so the
+      // official folder can take its place; it stays in the job as the backup.
+      backupPath = (receipt || external) ? path.join(job, 'backup') : undefined;
       await fsp.writeFile(paths.pending, JSON.stringify({ target: paths.target, staged, backupPath, commit }, null, 2) + '\n', { encoding: 'utf8', flag: 'wx' });
       let backedUp = false;
       let installed = false;
