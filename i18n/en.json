@@ -21,7 +21,8 @@
     "switchToChinese": "Switch to Chinese",
     "environmentShort": "Env",
     "backupShort": "Backup",
-    "maintenance": "Maintenance"
+    "maintenance": "Maintenance",
+    "appearance": "Appearance"
   },
   "dashboard": {
     "announcement": "Announcement",
@@ -235,12 +236,7 @@
       "symlinkCreateFailed": "Creation failed: "
     },
     "directMode": "Direct connection (depends on your network)",
-    "layoutHuishi": "Qiuye / HuiShi launcher",
-    "theme": "Theme",
-    "themeDesc": "Each theme carries its own palette and hero artwork; the choice applies immediately and survives restarts.",
-    "themeReset": "Reset",
-    "themeResetDesc": "Returns to the default Old Plum theme.",
-    "themeResetAction": "Reset theme"
+    "layoutHuishi": "Qiuye / HuiShi launcher"
   },
   "about": {
     "title": "Tutorial",
@@ -543,5 +539,18 @@
     "sky": "Clear Sky Blue",
     "plum": "Old Plum",
     "gold": "Drifting Sand Gold"
+  },
+  "appearance": {
+    "title": "Appearance",
+    "subtitle": "Pick a palette and the whole interface follows",
+    "themes": "Palettes",
+    "light": "Light",
+    "dark": "Dark",
+    "hint": "A palette sets both the interface tones and the home banner. Your choice is saved automatically.",
+    "reset": "Restore default",
+    "resetDesc": "Go back to the default Plum theme",
+    "resetAction": "Restore default",
+    "bannerTitle": "Home banner",
+    "bannerNote": "The banner follows the palette"
   }
 }

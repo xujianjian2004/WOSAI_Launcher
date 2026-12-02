@@ -8,6 +8,7 @@ import { Settings } from './components/Settings';
 import { About } from './components/About';
 import { Console } from './components/Console';
 import { MaintenancePage } from './components/MaintenancePage';
+import { AppearancePage } from './components/AppearancePage';
 import { AppStatus, RunMode, LogEntry, AppSettings, TabView, VersionInfo } from './types';
 
 // Default settings - empty paths mean auto-detect the environment
@@ -439,6 +440,8 @@ const App: React.FC = () => {
             onOpenSettings={() => setCurrentTab('settings')}
           />
         );
+      case 'appearance':
+        return <AppearancePage />;
       case 'settings':
         return <Settings settings={settings} onSave={(s) => {
           // Keep the previous object identity when nothing changed, otherwise
@@ -551,8 +554,15 @@ const App: React.FC = () => {
           {/* Language Toggle */}
           <LanguageToggleButton />
 
-          {/* Theme Toggle at Bottom */}
-          <ThemeShortcutButton onOpen={() => setCurrentTab('settings')} />
+          {/* Appearance sits with the other chrome-level controls rather than
+              in the page list: it changes how every page looks. */}
+          <NavItem
+            icon={<Palette size={20} />}
+            label={t('sidebar.appearance')}
+            active={currentTab === 'appearance'}
+            onClick={() => setCurrentTab('appearance')}
+          />
+          <div className="h-2" />
         </div>
 
         {/* Content Area */}
@@ -638,21 +648,6 @@ const LanguageToggleButton: React.FC = () => {
     >
       <Globe size={20} />
       <span className="text-xs font-medium">{language === 'zh' ? 'EN' : '中文'}</span>
-    </button>
-  );
-};
-
-// Theme shortcut: opens the appearance section in settings.
-const ThemeShortcutButton: React.FC<{ onOpen: () => void }> = ({ onOpen }) => {
-  const { t } = useTranslation();
-  return (
-    <button
-      onClick={onOpen}
-      className="w-[72px] h-[72px] flex flex-col items-center justify-center gap-1 rounded-lg transition-[background-color,color,transform] duration-150 active:scale-95 text-gray-400 hover:bg-gray-800 hover:text-gray-200 mb-2"
-      title={t('sidebar.theme')}
-    >
-      <Palette size={20} />
-      <span className="text-xs font-medium">{t('sidebar.theme')}</span>
     </button>
   );
 };

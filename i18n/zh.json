@@ -21,7 +21,8 @@
     "switchToChinese": "切换到中文",
     "environmentShort": "环境",
     "backupShort": "备份",
-    "maintenance": "维护"
+    "maintenance": "维护",
+    "appearance": "外观"
   },
   "dashboard": {
     "announcement": "最新公告",
@@ -235,12 +236,7 @@
       "symlinkCreateFailed": "创建失败: "
     },
     "directMode": "直连模式 (由网络环境决定)",
-    "layoutHuishi": "秋枼 / 绘世启动器",
-    "theme": "主题",
-    "themeDesc": "每套主题自带配色与首页横幅，选中即生效，重启后保持。",
-    "themeReset": "恢复默认",
-    "themeResetDesc": "回到默认的旧绛紫主题。",
-    "themeResetAction": "恢复默认主题"
+    "layoutHuishi": "秋枼 / 绘世启动器"
   },
   "about": {
     "title": "使用教程",
@@ -543,5 +539,18 @@
     "sky": "晴空蓝",
     "plum": "旧绛紫",
     "gold": "流沙金"
+  },
+  "appearance": {
+    "title": "外观",
+    "subtitle": "选一种配色，整个界面立即换装",
+    "themes": "配色方案",
+    "light": "浅色",
+    "dark": "深色",
+    "hint": "配色同时决定界面色调与首页横幅，选定后自动保存。",
+    "reset": "恢复默认",
+    "resetDesc": "回到默认的旧绛紫",
+    "resetAction": "恢复默认外观",
+    "bannerTitle": "首页横幅",
+    "bannerNote": "横幅随配色切换"
   }
 }
