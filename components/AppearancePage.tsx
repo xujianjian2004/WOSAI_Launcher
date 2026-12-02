@@ -7,7 +7,7 @@ import { THEMES, ThemeId, bannerFor } from '../services/theme';
 /**
  * Appearance gets its own destination instead of hiding inside Settings: the
  * whole page is the palette, so picking a colour is one click. Each card is a
- * miniature of the real chrome — rail, page, card, one brand control — painted
+ * miniature of the real chrome 閳?rail, page, card, one brand control 閳?painted
  * with that theme's own tokens, so the preview cannot drift from the result.
  */
 export const AppearancePage: React.FC = () => {
@@ -15,7 +15,7 @@ export const AppearancePage: React.FC = () => {
     const { themeId, setThemeId } = useTheme();
 
     return (
-        <div className="flex h-full flex-col overflow-y-auto scrollbar-default px-6 pt-4 pb-6">
+        <div className="flex h-full flex-col overflow-y-auto scrollbar-default px-6 pt-4 pb-3">
             <div className="mb-4 flex shrink-0 items-baseline gap-3">
                 <h1 className="ui-page-title">{t('appearance.title')}</h1>
                 <span className="text-xs text-gray-500">{t('appearance.subtitle')}</span>
@@ -24,7 +24,7 @@ export const AppearancePage: React.FC = () => {
             <section className="shrink-0">
                 <h2 className="ui-section-title">{t('appearance.themes')}</h2>
                 <div className="ui-panel">
-                    <div className="grid grid-cols-2 gap-3 px-5 py-4 md:grid-cols-3 lg:grid-cols-6">
+                    <div className="grid grid-cols-3 gap-3 px-5 py-4 md:grid-cols-6">
                         {THEMES.map(theme => {
                             const { page, rail, card, border, brand, muted } = theme.anchors;
                             const active = themeId === theme.id;
@@ -37,7 +37,7 @@ export const AppearancePage: React.FC = () => {
                                     title={label}
                                     className={`group overflow-hidden rounded-xl border text-left transition-[border-color,background-color] duration-150 ${active ? 'border-brand bg-brandSoft' : 'border-gray-700 hover:border-gray-600'}`}
                                 >
-                                    <span className="relative block h-[92px] w-full overflow-hidden" style={{ background: page }}>
+                                    <span className="relative block h-[88px] w-full overflow-hidden" style={{ background: page }}>
                                         <span
                                             className="absolute left-0 top-0 h-full w-[14px]"
                                             style={{ background: rail, borderRight: `1px solid ${border}` }}
@@ -76,7 +76,7 @@ export const AppearancePage: React.FC = () => {
                 the current pick. The frame keeps the artwork's own 2010x720
                 ratio, so the whole scene stays visible instead of being cropped
                 into a strip. */}
-            <section className="mt-5 shrink-0">
+            <section className="mt-4 shrink-0">
                 <div className="ui-panel overflow-hidden">
                     <div className="relative aspect-[2010/720] w-full overflow-hidden">
                         <img
@@ -97,7 +97,7 @@ export const AppearancePage: React.FC = () => {
                 </div>
             </section>
 
-            <footer className="mt-auto shrink-0 pt-8 text-[11px] text-gray-500">
+            <footer className="mt-auto shrink-0 pt-3 text-[11px] text-gray-500">
                 {t('appearance.copyright')}
             </footer>
         </div>

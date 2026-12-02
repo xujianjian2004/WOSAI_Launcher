@@ -725,11 +725,14 @@ html.light {
    the hardware block above the run bar. The banner is the only element that
    can give space back without losing any information. */
 .dash-hero {
-  height: 168px;
+  height: 152px;
+  margin: 16px 32px 0;
+  border-radius: 12px;
 }
 
 @media (max-height: 780px) {
   .dash-hero {
-    height: 100px;
+    height: 88px;
+    margin: 12px 32px 0;
   }
 }
