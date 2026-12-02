@@ -55,7 +55,7 @@ export const THEMES: ThemeDefinition[] = [
       card: '#FFFFFF',
       border: '#DCDCDC',
       text: '#111111',
-      muted: '#6A6A6A',
+      muted: '#636363',
       brand: '#111111',
       onBrand: '#FFFFFF'
     }

@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { HardwareStats } from '../types';
 import { useTranslation } from '../i18n';
-import { useTheme } from '../ThemeContext';
 
 const GB = 1073741824;
 
@@ -58,7 +57,9 @@ const Tile: React.FC<{
 
 export const HardwarePanel: React.FC = () => {
     const { t } = useTranslation();
-    const { monochrome } = useTheme();
+    // The panel always sits on the light workspace, so the metric tiles stay
+    // neutral instead of borrowing palette colours that belong to the chrome.
+    const monochrome = true;
     const [stats, setStats] = useState<HardwareStats | null>(null);
     const timer = useRef<number | null>(null);
 

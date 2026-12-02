@@ -1,4 +1,4 @@
-@tailwind base;
+﻿@tailwind base;
 @tailwind components;
 @tailwind utilities;
 
@@ -14,7 +14,7 @@
 
 :root {
   /* One family for both scripts: the Latin and CJK glyphs come from the same
-     typeface, so mixed labels like "ComfyUI 安装目录" share one voice. The tail
+     typeface, so mixed labels like "ComfyUI 瀹夎鐩綍" share one voice. The tail
      of the stack only exists for machines that lack the first two. */
   --font-ui: "Noto Sans SC", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", sans-serif;
   /* Terminal output keeps a monospace face: aligned log columns are the one
@@ -153,7 +153,11 @@
   --scrollbar-thumb-hover: rgb(var(--gray-500));
 }
 
-html.light {
+/* The content canvas keeps the light surface set even when a dark theme paints
+   the chrome, so semantic inks and palette ramps come from this block too. The
+   doubled class outranks html.dark, which a single class would not. */
+html.light,
+.ui-canvas.ui-canvas {
   --gray-950: 234 232 230;
   --gray-900: 244 243 241;
   --gray-850: 237 235 232;
@@ -182,7 +186,7 @@ html.light {
   --purple-600: 194 86 47;
 
   --green-300: 22 101 52;
-  --green-400: 21 128 61;
+  --green-400: 22 101 52;
   --green-500: 34 197 94;
   --green-600: 21 128 61;
 
@@ -276,8 +280,17 @@ html.light {
   --scrollbar-thumb-hover: rgb(var(--gray-400));
 }
 
+/* The workspace the pages live on: a light paper surface that stays put while
+   the rail and title bar carry the theme colour. Foreground tokens follow from
+   the light block above, so text, cards and hairlines all read correctly. */
+.ui-canvas {
+  background-color: rgb(var(--gray-900));
+  color: rgb(var(--gray-200));
+  color-scheme: light;
+}
+
 /* ==========================================================================
-   Motion tokens — same language as Wosai Canvas
+   Motion tokens 鈥?same language as Wosai Canvas
    ========================================================================== */
 :root {
   --duration-instant: 1ms;
@@ -331,7 +344,7 @@ html.light {
 
   /* One focus ring for the whole app.
      Form fields carry their own focus treatment (border + soft ring), so
-     they are excluded here — otherwise a focused field renders two rings. */
+     they are excluded here 鈥?otherwise a focused field renders two rings. */
   :is(button, [role="button"], [role="tab"], [role="option"], a[href], summary, [tabindex]:not([tabindex="-1"])):focus-visible {
     outline: 2px solid var(--brand);
     outline-offset: 2px;
@@ -346,7 +359,7 @@ html.light {
 }
 
 @layer components {
-  /* Shared control recipes — one language for every button in the app */
+  /* Shared control recipes 鈥?one language for every button in the app */
   .ui-btn {
     @apply inline-flex items-center justify-center gap-1.5 rounded-md border text-xs font-medium select-none;
     @apply transition-[background-color,border-color,color,opacity,transform] duration-150;
@@ -446,7 +459,7 @@ html.light {
     @apply flex items-center gap-2 min-w-0;
   }
 
-  /* Form fields: a single focus treatment — the border itself turns brand
+  /* Form fields: a single focus treatment 鈥?the border itself turns brand
      coloured. No extra ring, so a focused field never shows two outlines. */
   .ui-field {
     @apply w-full min-w-0 rounded-lg border border-control bg-gray-800 px-3 py-2 text-sm text-gray-100;

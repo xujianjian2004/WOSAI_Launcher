@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+﻿import React, { useEffect, useRef, useState } from 'react';
 import { Terminal, Trash2, Play, Square, Download, X, Undo2, ArrowDown } from 'lucide-react';
 import { LogEntry, AppStatus } from '../types';
 import { useTranslation } from '../i18n';
@@ -189,7 +189,7 @@ export const Console: React.FC<ConsoleProps> = ({
           <div className="text-gray-400 italic select-none mt-4 text-center">{t('console.empty')}</div>
         )}
         {logs.map((log) => (
-          <div key={log.id} className="break-all flex gap-2 hover:bg-white/5 p-0.5 rounded">
+          <div key={log.id} className="break-all flex gap-2 hover:bg-wash p-0.5 rounded">
             <span className="text-gray-400 select-none shrink-0">[{log.timestamp}]</span>
             <span className={`${log.type === 'error' ? 'text-statusDanger' :
               log.type === 'system' ? 'text-brandInk font-bold' : 'text-gray-300'

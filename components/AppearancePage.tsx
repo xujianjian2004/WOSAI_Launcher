@@ -26,7 +26,14 @@ export const AppearancePage: React.FC = () => {
                 <div className="ui-panel">
                     <div className="grid grid-cols-3 gap-3 px-5 py-4 md:grid-cols-6">
                         {THEMES.map(theme => {
-                            const { page, rail, card, border, brand, muted } = theme.anchors;
+                            // The thumbnail mirrors what the pick actually does:
+                            // the theme paints the title bar and the rail, the
+                            // workspace underneath stays on the light canvas.
+                            const { rail, brand } = theme.anchors;
+                            const canvas = '#F2F2F2';
+                            const card = '#FFFFFF';
+                            const border = '#D9D9D9';
+                            const muted = '#C7C7C7';
                             const active = themeId === theme.id;
                             const label = t(`themes.${theme.labelKey}`);
                             return (
@@ -37,25 +44,23 @@ export const AppearancePage: React.FC = () => {
                                     title={label}
                                     className={`group overflow-hidden rounded-xl border text-left transition-[border-color,background-color] duration-150 ${active ? 'border-brand bg-brandSoft' : 'border-gray-700 hover:border-gray-600'}`}
                                 >
-                                    <span className="relative block h-[88px] w-full overflow-hidden" style={{ background: page }}>
+                                    <span className="relative block h-[88px] w-full overflow-hidden" style={{ background: canvas }}>
+                                        <span className="absolute left-0 top-0 h-[9px] w-full" style={{ background: rail }} />
+                                        <span className="absolute bottom-0 left-0 top-[9px] w-[14px]" style={{ background: rail }} />
                                         <span
-                                            className="absolute left-0 top-0 h-full w-[14px]"
-                                            style={{ background: rail, borderRight: `1px solid ${border}` }}
-                                        />
-                                        <span
-                                            className="absolute left-[22px] top-[13px] h-[42px] w-[calc(100%-34px)] rounded-md"
+                                            className="absolute left-[22px] top-[19px] h-[42px] w-[calc(100%-34px)] rounded-md"
                                             style={{ background: card, border: `1px solid ${border}` }}
                                         />
                                         <span
-                                            className="absolute left-[28px] top-[21px] h-[10px] w-[42%] rounded-sm"
-                                            style={{ background: brand, opacity: 0.85 }}
+                                            className="absolute left-[28px] top-[27px] h-[9px] w-[42%] rounded-sm"
+                                            style={{ background: brand, opacity: 0.9 }}
                                         />
                                         <span
-                                            className="absolute left-[28px] top-[37px] h-[6px] w-[58%] rounded-sm"
-                                            style={{ background: muted, opacity: 0.45 }}
+                                            className="absolute left-[28px] top-[42px] h-[5px] w-[58%] rounded-sm"
+                                            style={{ background: muted }}
                                         />
                                         <span
-                                            className="absolute bottom-[12px] left-[22px] h-[12px] w-[46%] rounded"
+                                            className="absolute bottom-[11px] left-[22px] h-[11px] w-[46%] rounded"
                                             style={{ background: brand }}
                                         />
                                     </span>

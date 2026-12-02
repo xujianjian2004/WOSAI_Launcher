@@ -10,6 +10,15 @@ import { MaintenancePage } from './components/MaintenancePage';
 import { AppearancePage } from './components/AppearancePage';
 import { ResourcesPage } from './components/ResourcesPage';
 import { AppStatus, RunMode, LogEntry, AppSettings, TabView, VersionInfo } from './types';
+import { buildTokens, themeById } from './services/theme';
+
+/**
+ * Pages live on a fixed light workspace: the theme colour is carried by the
+ * rail and the title bar, so the canvas keeps the paper-white surface set that
+ * 优雅白 is built on no matter which palette is selected. Deriving it from the
+ * theme data keeps a single source of truth for those values.
+ */
+const CANVAS_TOKENS = buildTokens(themeById('elegantWhite')) as React.CSSProperties;
 
 // Default settings - empty paths mean auto-detect the environment
 const DEFAULT_SETTINGS: AppSettings = {
@@ -459,7 +468,7 @@ const App: React.FC = () => {
   return (
     <div className="h-screen w-screen flex flex-col bg-gray-900 text-gray-100 overflow-hidden">
       {/* Custom Title Bar — double height so the product name reads as a header */}
-      <div className="h-16 bg-gray-900 flex items-center justify-between px-6 shrink-0 select-none" style={{ WebkitAppRegion: 'drag' } as any}>
+      <div className="h-16 bg-gray-850 flex items-center justify-between px-6 shrink-0 select-none" style={{ WebkitAppRegion: 'drag' } as any}>
         <div className="flex items-center gap-3">
           <span className="text-[17px] font-semibold tracking-wide text-gray-100">{t('app.title')}</span>
           <span className="rounded-md border border-gray-700 bg-gray-800 px-2 py-0.5 text-[11px] tabular-nums text-gray-400">
@@ -509,7 +518,7 @@ const App: React.FC = () => {
       {/* Main Content */}
       <div className="flex-1 flex overflow-hidden">
         {/* Compact Sidebar */}
-        <div className="w-[88px] bg-gray-900 flex flex-col items-center pt-2 gap-1">
+        <div className="w-[88px] bg-gray-850 flex flex-col items-center pt-2 gap-1">
           {/* Navigation Items */}
           <NavItem
             icon={<Play size={20} />}
@@ -566,7 +575,7 @@ const App: React.FC = () => {
         </div>
 
         {/* Content Area */}
-        <div className="flex-1 overflow-hidden relative">
+        <div className="ui-canvas flex-1 overflow-hidden relative" style={CANVAS_TOKENS}>
           {renderContent()}
         </div>
       </div>
