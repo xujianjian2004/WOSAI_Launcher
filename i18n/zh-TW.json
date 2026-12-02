@@ -63,7 +63,7 @@
     "exportFailed": "日誌匯出失敗: {{error}}",
     "exportEmpty": "當前沒有可匯出的日誌",
     "start": "啟動 ComfyUI",
-    "stop": "停止 ComfyUI",
+    "stop": "終止 ComfyUI 程序",
     "empty": "暫無日誌",
     "clearTip": "清空當前控制台輸出",
     "clearTitle": "清空日誌",
@@ -73,8 +73,8 @@
     "cleared": "日誌已清空",
     "newLogs": "{{count}} 條新日誌",
     "exportCanceled": "已取消匯出",
-    "startShort": "啟動",
-    "stopShort": "停止"
+    "startShort": "一鍵啟動",
+    "stopShort": "終止程序"
   },
   "versions": {
     "title": "版本管理",

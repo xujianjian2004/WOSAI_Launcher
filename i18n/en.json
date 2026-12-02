@@ -62,8 +62,8 @@
     "exportSuccess": "Log exported: {{path}}",
     "exportFailed": "Failed to export log: {{error}}",
     "exportEmpty": "There is no log content to export",
-    "start": "Start ComfyUI",
-    "stop": "Stop ComfyUI",
+    "start": "Launch ComfyUI",
+    "stop": "Terminate the ComfyUI process",
     "empty": "No logs yet",
     "clearTip": "Clear the console output",
     "clearTitle": "Clear logs",
@@ -73,8 +73,8 @@
     "cleared": "Console cleared",
     "newLogs": "{{count}} new log entries",
     "exportCanceled": "Export canceled",
-    "startShort": "Start",
-    "stopShort": "Stop"
+    "startShort": "Launch",
+    "stopShort": "Terminate"
   },
   "versions": {
     "title": "Version Management",

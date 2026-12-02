@@ -119,7 +119,7 @@ export const Console: React.FC<ConsoleProps> = ({
         </div>
 
         <div className="flex items-center gap-2">
-          {/* Export Logs */}
+          {/* The three actions you came for, in the order you need them. */}
           <button
             onClick={() => setShowExport(true)}
             disabled={!logs.length}
@@ -130,17 +130,6 @@ export const Console: React.FC<ConsoleProps> = ({
             {t('console.export')}
           </button>
 
-          {/* Terminal */}
-          <button
-            onClick={onOpenCmd}
-            className="ui-btn-secondary h-8 px-3"
-            title={t('console.openTerminal')}
-          >
-            <Terminal size={13} />
-            {t('console.openTerminal')}
-          </button>
-
-          {/* Stop */}
           <button
             onClick={onStop}
             disabled={!isRunning}
@@ -154,7 +143,6 @@ export const Console: React.FC<ConsoleProps> = ({
             {t('console.stopShort')}
           </button>
 
-          {/* Start */}
           <button
             onClick={onStart}
             disabled={isRunning}
@@ -170,15 +158,24 @@ export const Console: React.FC<ConsoleProps> = ({
 
           <div className="w-px h-5 bg-gray-600/40 mx-1" />
 
-          {/* Clear Logs */}
+          {/* Utilities: their icons are self-explanatory, so they stay quiet. */}
+          <button
+            onClick={onOpenCmd}
+            className="ui-icon-btn"
+            title={t('console.openTerminal')}
+            aria-label={t('console.openTerminal')}
+          >
+            <Terminal size={15} />
+          </button>
+
           <button
             onClick={() => setShowClearConfirm(true)}
             disabled={!logs.length}
-            className="ui-btn-ghost h-8 px-3"
+            className="ui-icon-btn"
             title={t('console.clearTip')}
+            aria-label={t('console.clear')}
           >
-            <Trash2 size={13} />
-            {t('console.clear')}
+            <Trash2 size={15} />
           </button>
         </div>
       </div>
