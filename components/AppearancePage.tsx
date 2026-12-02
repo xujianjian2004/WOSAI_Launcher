@@ -18,7 +18,7 @@ export const AppearancePage: React.FC = () => {
         <div className="flex h-full flex-col overflow-y-auto scrollbar-default px-6 pt-4 pb-3">
             <div className="mb-4 flex shrink-0 items-baseline gap-3">
                 <h1 className="ui-page-title">{t('appearance.title')}</h1>
-                <span className="text-xs text-gray-500">{t('appearance.subtitle')}</span>
+                <span className="text-xs on-shell-muted">{t('appearance.subtitle')}</span>
             </div>
 
             <section className="shrink-0">
@@ -102,7 +102,7 @@ export const AppearancePage: React.FC = () => {
                 </div>
             </section>
 
-            <footer className="mt-auto shrink-0 pt-3 text-[11px] text-gray-500">
+            <footer className="mt-auto shrink-0 pt-3 text-[11px] on-shell-muted">
                 {t('appearance.copyright')}
             </footer>
         </div>

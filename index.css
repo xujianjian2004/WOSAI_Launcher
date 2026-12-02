@@ -129,6 +129,9 @@
   /* status ink + surfaces (Wosai Canvas status tokens) */
   --status-success: 74 222 128;
   --status-warning: 251 191 36;
+  /* Ink for copy that sits on the themed workspace rather than on a card. */
+  --shell-success: rgb(74 222 128);
+  --shell-warning: rgb(251 191 36);
   --status-danger: 250 138 138;
   --status-info: 138 184 255;
   --status-success-soft: rgba(74, 222, 128, 0.14);
@@ -283,10 +286,49 @@ html.light,
 /* The workspace the pages live on: a light paper surface that stays put while
    the rail and title bar carry the theme colour. Foreground tokens follow from
    the light block above, so text, cards and hairlines all read correctly. */
+/* Light themes need light shell ink; dark themes keep the :root values. */
+html.light {
+  --shell-success: rgb(22 101 52);
+  --shell-warning: rgb(146 64 14);
+}
+
+/* The workspace behind the cards takes the theme colour; the cards themselves
+   stay paper white, so page-level copy uses the chrome ink (`--shell-*`). */
 .ui-canvas {
-  background-color: rgb(var(--gray-900));
+  background-color: var(--shell-page);
   color: rgb(var(--gray-200));
   color-scheme: light;
+}
+
+/* Copy that sits straight on the themed workspace instead of on a card. */
+.on-shell {
+  color: var(--shell-fg);
+}
+
+.on-shell-muted {
+  color: var(--shell-muted);
+}
+
+.on-shell-success {
+  color: var(--shell-success);
+}
+
+.on-shell-warning {
+  color: var(--shell-warning);
+}
+
+/* Divider between chrome-level controls, matched to the workspace ink. */
+.on-shell-rule {
+  background-color: var(--shell-border);
+}
+
+.on-shell-border {
+  border-color: var(--shell-border);
+}
+
+/* Sticky header that scrolls over content: has to opaque-match the workspace. */
+.on-shell-bar {
+  background-color: var(--shell-page);
 }
 
 /* ==========================================================================
@@ -399,7 +441,8 @@ html.light,
   }
 
   .ui-page-title {
-    @apply text-lg font-semibold text-gray-100;
+    @apply text-lg font-semibold;
+    color: var(--shell-fg);
   }
 
   /* Hero copy sits straight on the artwork: no white or black wash, because a
@@ -426,7 +469,8 @@ html.light,
   }
 
   .ui-section-title {
-    @apply text-sm font-semibold text-gray-200;
+    @apply text-sm font-semibold;
+    color: var(--shell-fg);
   }
 
   /* One panel per section; rows inside are separated by hairlines */

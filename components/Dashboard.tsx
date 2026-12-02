@@ -94,7 +94,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
             : config.announcement.title;
 
     return (
-        <div className="h-full flex flex-col bg-gray-900 overflow-hidden">
+        <div className="h-full flex flex-col overflow-hidden">
 
             {/* Banner — compact, with the product title on the left */}
             <div className="dash-hero relative shrink-0 overflow-hidden">
@@ -180,21 +180,21 @@ export const Dashboard: React.FC<DashboardProps> = ({
             {/* Bottom bar: version info on the left, run controls on the right.
                 Shares the page surface (no divider, no lighter fill) so the
                 whole window reads as one flat plane. */}
-            <div className="shrink-0 bg-gray-900 px-8 py-4 flex items-center gap-8 flex-wrap">
-                <div className="flex-1 min-w-[280px] flex flex-col gap-1.5 text-xs text-gray-400">
+            <div className="shrink-0 px-8 py-4 flex items-center gap-8 flex-wrap">
+                <div className="flex-1 min-w-[280px] flex flex-col gap-1.5 text-xs on-shell-muted">
                     <div className="flex items-center gap-2">
                         <span className="w-24 shrink-0">{t('dashboard.launcherVersion')}</span>
-                        <span className="text-gray-200 tabular-nums">V{launcherVersion.version}</span>
-                        <span className="text-gray-500">{launcherVersion.buildDate}</span>
+                        <span className="on-shell tabular-nums">V{launcherVersion.version}</span>
+                        <span className="on-shell-muted">{launcherVersion.buildDate}</span>
                     </div>
                     <div className="flex items-center gap-2">
                         <span className="w-24 shrink-0">{t('dashboard.comfyVersion')}</span>
                         {comfyVersionFailed ? (
-                            <span className="text-statusWarning">{t('dashboard.versionUnknown')}</span>
+                            <span className="on-shell-warning">{t('dashboard.versionUnknown')}</span>
                         ) : (
                             <>
-                                <span className="text-gray-200 tabular-nums">{comfyVersion.hash}</span>
-                                {comfyVersion.date && <span className="text-gray-500">{comfyVersion.date}</span>}
+                                <span className="on-shell tabular-nums">{comfyVersion.hash}</span>
+                                {comfyVersion.date && <span className="on-shell-muted">{comfyVersion.date}</span>}
                             </>
                         )}
                     </div>
@@ -229,11 +229,11 @@ export const Dashboard: React.FC<DashboardProps> = ({
                         </button>
                     </div>
 
-                    <div className="h-8 w-px bg-gray-700" />
+                    <div className="h-8 w-px on-shell-rule" />
 
                     <div
-                        className={`text-sm font-bold leading-none transition-colors duration-150 ${status === AppStatus.RUNNING ? 'text-green-400' :
-                            status === AppStatus.STARTING ? 'text-yellow-400' : status === AppStatus.STOPPING ? 'text-yellow-400' : 'text-gray-500'
+                        className={`text-sm font-bold leading-none transition-colors duration-150 ${status === AppStatus.RUNNING ? 'on-shell-success' :
+                            status === AppStatus.STARTING ? 'on-shell-warning' : status === AppStatus.STOPPING ? 'on-shell-warning' : 'on-shell-muted'
                             }`}
                         aria-live="polite"
                     >
