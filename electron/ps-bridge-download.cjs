@@ -41,7 +41,7 @@ function responseFor(url, { allowHttp = false, timeoutMs = 30000, redirects = 5 
       }
     } catch (error) { reject(error); return; }
     const request = (parsed.protocol === 'https:' ? https : http).get(parsed, {
-      headers: { 'User-Agent': 'WOSAI Launcher-PS-Bridge', Accept: 'application/vnd.github+json' },
+      headers: { 'User-Agent': 'WOSAI-Launcher-PS-Bridge', Accept: 'application/vnd.github+json' },
     });
     const timer = setTimeout(() => request.destroy(new BridgeError('DOWNLOAD_TIMEOUT', 'Download timed out.')), timeoutMs);
     request.on('error', error => { clearTimeout(timer); reject(error); });
