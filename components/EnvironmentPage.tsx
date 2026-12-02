@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
     Package, RefreshCw, Search, Globe, AlertTriangle, Loader2, Settings2,
-    Download, Upload, Trash2, CheckCircle2, X, Wrench, Copy, Ban, FileDown, FileUp
+    Download, Upload, Trash2, CheckCircle2, X, Wrench, Copy, Ban
 } from 'lucide-react';
 import { AppSettings, EnvPackage, EnvTaskEvent } from '../types';
 import { useTranslation } from '../i18n';
@@ -428,23 +428,19 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({
                             {t('environment.toolsTitle')}
                         </div>
                         <div className="grid grid-cols-4 gap-2">
-                            <button onClick={doCheck} disabled={busy} className="ui-btn-secondary h-8 flex-col gap-0.5 px-1 text-[10px] leading-tight">
-                                <CheckCircle2 size={13} />
+                            <button onClick={doCheck} disabled={busy} className="ui-btn-secondary h-8 px-1 text-[11px]">
                                 {t('environment.checkConflicts')}
                             </button>
-                            <button onClick={doExport} disabled={busy} className="ui-btn-secondary h-8 flex-col gap-0.5 px-1 text-[10px] leading-tight">
-                                <FileDown size={13} />
+                            <button onClick={doExport} disabled={busy} className="ui-btn-secondary h-8 px-1 text-[11px]">
                                 {t('environment.exportList')}
                             </button>
-                            <button onClick={doImport} disabled={busy} className="ui-btn-secondary h-8 flex-col gap-0.5 px-1 text-[10px] leading-tight">
-                                <FileUp size={13} />
+                            <button onClick={doImport} disabled={busy} className="ui-btn-secondary h-8 px-1 text-[11px]">
                                 {t('environment.importList')}
                             </button>
                             <button
                                 onClick={() => window.electronAPI.openDirectory('ComfyUI')}
-                                className="ui-btn-secondary h-8 flex-col gap-0.5 px-1 text-[10px] leading-tight"
+                                className="ui-btn-secondary h-8 px-1 text-[11px]"
                             >
-                                <Package size={13} />
                                 {t('environment.openDir')}
                             </button>
                         </div>
