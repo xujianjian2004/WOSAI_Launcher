@@ -1,5 +1,5 @@
 import React from 'react';
-import { Check, RotateCcw } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { useTranslation } from '../i18n';
 import { useTheme } from '../ThemeContext';
 import { THEMES, ThemeId, bannerFor } from '../services/theme';
@@ -12,16 +12,16 @@ import { THEMES, ThemeId, bannerFor } from '../services/theme';
  */
 export const AppearancePage: React.FC = () => {
     const { t } = useTranslation();
-    const { themeId, setThemeId, resetTheme } = useTheme();
+    const { themeId, setThemeId } = useTheme();
 
     return (
-        <div className="h-full overflow-y-auto scrollbar-default px-6 pt-4 pb-6">
-            <div className="mb-4 flex items-baseline gap-3">
+        <div className="flex h-full flex-col overflow-y-auto scrollbar-default px-6 pt-4 pb-6">
+            <div className="mb-4 flex shrink-0 items-baseline gap-3">
                 <h1 className="ui-page-title">{t('appearance.title')}</h1>
                 <span className="text-xs text-gray-500">{t('appearance.subtitle')}</span>
             </div>
 
-            <section>
+            <section className="shrink-0">
                 <h2 className="ui-section-title">{t('appearance.themes')}</h2>
                 <div className="ui-panel">
                     <div className="grid grid-cols-2 gap-3 px-5 py-4 md:grid-cols-3 lg:grid-cols-6">
@@ -74,26 +74,12 @@ export const AppearancePage: React.FC = () => {
                             );
                         })}
                     </div>
-
-                    <div className="ui-row">
-                        <div className="ui-row-label">
-                            <div className="ui-row-title">{t('appearance.reset')}</div>
-                            <div className="ui-row-desc">{t('appearance.resetDesc')}</div>
-                        </div>
-                        <div className="ui-row-control">
-                            <button onClick={resetTheme} className="ui-btn-secondary px-3 py-1.5">
-                                <RotateCcw size={13} />
-                                {t('appearance.resetAction')}
-                            </button>
-                        </div>
-                    </div>
                 </div>
-                <p className="mt-3 text-xs text-gray-500">{t('appearance.hint')}</p>
             </section>
 
             {/* The banner belongs to the theme, so show the one that ships with
                 the current pick instead of describing it in prose. */}
-            <section className="mt-5">
+            <section className="mt-5 shrink-0">
                 <h2 className="ui-section-title">{t('appearance.bannerTitle')}</h2>
                 <div className="ui-panel overflow-hidden">
                     <div className="relative h-[168px] w-full overflow-hidden">
@@ -115,6 +101,10 @@ export const AppearancePage: React.FC = () => {
                     </div>
                 </div>
             </section>
+
+            <footer className="mt-auto shrink-0 pt-8 text-[11px] text-gray-500">
+                {t('appearance.copyright')}
+            </footer>
         </div>
     );
 };

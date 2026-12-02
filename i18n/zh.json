@@ -548,10 +548,7 @@
     "themes": "配色方案",
     "light": "浅色",
     "dark": "深色",
-    "hint": "配色同时决定界面色调与首页横幅，选定后自动保存。",
-    "reset": "恢复默认",
-    "resetDesc": "回到默认的旧绛紫",
-    "resetAction": "恢复默认外观",
+    "copyright": "© 2026 WOSAI STUDIO ｜ 穿山阅海",
     "bannerTitle": "首页横幅",
     "bannerNote": "横幅随配色切换"
   },

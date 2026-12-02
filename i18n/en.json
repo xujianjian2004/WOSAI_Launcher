@@ -548,10 +548,7 @@
     "themes": "Palettes",
     "light": "Light",
     "dark": "Dark",
-    "hint": "A palette sets both the interface tones and the home banner. Your choice is saved automatically.",
-    "reset": "Restore default",
-    "resetDesc": "Go back to the default Plum theme",
-    "resetAction": "Restore default",
+    "copyright": "© 2026 WOSAI STUDIO ｜ 穿山阅海",
     "bannerTitle": "Home banner",
     "bannerNote": "The banner follows the palette"
   },

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { RefreshCw, CheckCircle2, ExternalLink, Loader2, Globe, X, AlertTriangle, Cpu, Puzzle, PackagePlus } from 'lucide-react';
+import { RefreshCw, CheckCircle2, ExternalLink, Loader2, X, AlertTriangle, Cpu, Puzzle, PackagePlus } from 'lucide-react';
 import { AppSettings, CustomNodeInfo, VersionInfo } from '../types';
 import { fetchAllVersions, getRepoInfo, commitUrl, RepoInfo } from '../services/githubService';
 import { useTranslation } from '../i18n';
@@ -293,23 +293,22 @@ export const Versions: React.FC<VersionsProps> = ({ onUpdate, currentVersionId, 
                         {/* GitHub proxy — the remedy for slow version lists */}
                         <button
                             onClick={() => onProxyToggle(!useProxy)}
-                            className={`px-3 py-1.5 border rounded text-xs flex items-center gap-1.5 transition-[background-color,border-color,color] duration-150 ${useProxy
+                            className={`px-3 py-1.5 border rounded text-xs transition-[background-color,border-color,color] duration-150 ${useProxy
                                 ? 'bg-blue-600/15 border-blue-600/50 text-blue-300'
                                 : 'bg-gray-800 hover:bg-wash border-gray-600 text-gray-400'
                                 }`}
                             title={useProxy ? t('versions.proxyOnTip') : t('versions.proxyOffTip')}
                             aria-pressed={useProxy}
                         >
-                            <Globe size={13} />
                             {useProxy ? t('versions.proxyOn') : t('versions.proxyOff')}
                         </button>
 
                         <button
                             onClick={() => refreshAll(true)}
                             disabled={loading}
-                            className="px-3 py-1.5 bg-gray-800 hover:bg-wash border border-gray-600 rounded text-xs flex items-center gap-2 transition-[background-color,border-color,color,transform] duration-150 active:scale-95 disabled:opacity-45"
+                            className="px-3 py-1.5 bg-gray-800 hover:bg-wash border border-gray-600 rounded text-xs transition-[background-color,border-color,color,transform] duration-150 active:scale-95 disabled:opacity-45"
                         >
-                            <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> {t('versions.refresh')}
+                            {t('versions.refresh')}
                         </button>
                     </div>
                 </div>

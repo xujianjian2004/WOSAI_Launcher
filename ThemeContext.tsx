@@ -9,7 +9,6 @@ interface ThemeContextType {
     monochrome: boolean;
     banner: string;
     setThemeId: (id: ThemeId) => void;
-    resetTheme: () => void;
 }
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
@@ -51,8 +50,7 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         base: definition.base,
         monochrome: Boolean(definition.monochrome),
         banner: bannerFor(themeId),
-        setThemeId: next => setThemeIdState(next),
-        resetTheme: () => setThemeIdState(DEFAULT_THEME_ID)
+        setThemeId: next => setThemeIdState(next)
     }), [themeId, definition.base, definition.monochrome]);
 
     return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
