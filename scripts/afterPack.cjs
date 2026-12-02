@@ -8,16 +8,18 @@ exports.default = async function (context) {
     assertClean(scanDirectory(context.appOutDir));
     if (context.electronPlatformName !== 'win32') return;
 
-    const exePath = path.join(context.appOutDir, 'VLauncher.exe');
+    const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '../package.json'), 'utf8'));
+    // Both names come from package.json so the shipped exe and its metadata cannot drift apart.
+    const exePath = path.join(context.appOutDir, `${pkg.build.executableName}.exe`);
     const rceditPath = path.join(__dirname, '../node_modules/rcedit/bin/rcedit.exe');
     const iconPath = path.join(__dirname, '../public/icon.ico');
-    const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '../package.json'), 'utf8'));
+    const productName = pkg.build.productName;
     const version = pkg.version + '.0';
 
     // A release must fail if its icon or Windows version metadata cannot be set.
     execFileSync(rceditPath, [exePath,
-        '--set-version-string', 'FileDescription', 'WOSAI Launcher',
-        '--set-version-string', 'ProductName', 'WOSAI Launcher',
+        '--set-version-string', 'FileDescription', productName,
+        '--set-version-string', 'ProductName', productName,
         '--set-version-string', 'CompanyName', 'AIGCTV',
         '--set-version-string', 'LegalCopyright', 'Copyright © 2026 AIGCTV',
         '--set-version-string', 'OriginalFilename', '',

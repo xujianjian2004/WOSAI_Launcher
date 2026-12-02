@@ -97,14 +97,14 @@ ComfyUI_windows_portable/
 ├── python_embeded/          # 便携版 Python
 ├── git/                     # 便携版 Git（部分整合包自带）
 ├── standalone-env/          # 桌面版环境
-└── V_comfyui_launcher_1.2.0_windows_x64.exe
+└── WOSAI_Launcher_1.2.0_windows_x64.exe
 ```
 
 也可以放在别处，然后在 **设置 → 环境设置 → ComfyUI 安装目录** 里填绝对路径。同一份简短说明也随程序一起分发，见 [INSTALL.txt](INSTALL.txt)。
 
 ### 3. 运行
 
-双击 `V_comfyui_launcher_1.2.0_windows_x64.exe`。首次启动会检测环境、Python 与 Git，随后在首页选择 **GPU** 或 **CPU** 并启动。
+双击 `WOSAI_Launcher_1.2.0_windows_x64.exe`。首次启动会检测环境、Python 与 Git，随后在首页选择 **GPU** 或 **CPU** 并启动。
 
 ---
 

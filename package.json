@@ -1,6 +1,6 @@
 {
   "name": "comfyui-portable-launcher",
-  "productName": "VLauncher",
+  "productName": "WOSAI 万象启动器",
   "version": "1.2.0",
   "license": "GPL-3.0-only",
   "main": "electron/main.cjs",
@@ -58,8 +58,8 @@
   },
   "build": {
     "appId": "com.aigctv.launcher",
-    "productName": "VLauncher",
-    "executableName": "VLauncher",
+    "productName": "WOSAI 万象启动器",
+    "executableName": "WOSAI Launcher",
     "copyright": "Copyright (c) 2026 AIGCTV",
     "afterPack": "./scripts/afterPack.cjs",
     "directories": {
@@ -111,7 +111,7 @@
       "signAndEditExecutable": false
     },
     "portable": {
-      "artifactName": "V_comfyui_launcher_${version}.${ext}"
+      "artifactName": "WOSAI_Launcher_${version}.${ext}"
     },
     "beforePack": "./scripts/beforePack.cjs"
   },

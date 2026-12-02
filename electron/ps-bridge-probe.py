@@ -1,4 +1,4 @@
-"""Read-only compatibility probe, executed by the ComfyUI Python selected in VLauncher."""
+"""Read-only compatibility probe, executed by the ComfyUI Python selected in WOSAI Launcher."""
 from __future__ import annotations
 
 import asyncio

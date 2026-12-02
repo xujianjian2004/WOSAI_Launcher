@@ -12,7 +12,7 @@ After installation, the directory structure should look like:
   ComfyUI_windows_portable\
     +-- ComfyUI\
     +-- python_embeded\
-    +-- VLauncher.exe          <- Launcher installed here
+    +-- WOSAI Launcher.exe    <- Launcher installed here
     +-- ...
 
 [Portable Version Users]

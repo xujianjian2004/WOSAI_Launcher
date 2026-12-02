@@ -187,7 +187,7 @@
         "failed": "Operation incomplete"
       },
       "errors": {
-        "UNMANAGED_INSTALL": "An external installation occupies the target directory. Back up and handle it manually; VLauncher will not overwrite it.",
+        "UNMANAGED_INSTALL": "An external installation occupies the target directory. Back up and handle it manually; WOSAI Launcher will not overwrite it.",
         "LOCAL_CHANGES": "Installed source files were modified or removed. Preserve and resolve your changes before updating.",
         "COMFY_RUNNING": "Stop ComfyUI, then check again before installing.",
         "BUSY": "Another installation is running. Wait for it to finish.",

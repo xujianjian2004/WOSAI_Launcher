@@ -349,8 +349,8 @@ test('development, portable EXE and unpacked EXE resolve the same portable node 
     { packaged: false, directory: path.join(f.root, 'launcher', 'electron') },
     { packaged: true, portable: f.root },
     { packaged: true, portable: path.join(f.root, 'launcher') },
-    { packaged: true, exe: path.join(f.root, 'VLauncher.exe') },
-    { packaged: true, exe: path.join(f.root, 'launcher', 'VLauncher.exe') },
+    { packaged: true, exe: path.join(f.root, 'WOSAI Launcher.exe') },
+    { packaged: true, exe: path.join(f.root, 'launcher', 'WOSAI Launcher.exe') },
   ];
   for (const config of cases) {
     const electron = { app: { isPackaged: config.packaged, getPath: () => config.exe, on() {}, whenReady: () => ({ then() {} }) }, ipcMain: { handle() {} } };

@@ -17,8 +17,8 @@
 
 发布目录位于 `dist-electron/release-1.2.0-20261202-<timestamp>/`，包含：
 
-- `V_comfyui_launcher_1.2.0_windows_x64_20261202.exe`：单文件便携版。
-- `V_comfyui_launcher_portable_1.2.0_windows_x64_20261202.zip`：解压版。
+- `WOSAI_Launcher_1.2.0_windows_x64_20261202.exe`：单文件便携版。
+- `WOSAI_Launcher_portable_1.2.0_windows_x64_20261202.zip`：解压版。
 - `win-unpacked/`：与 ZIP 对应的应用目录。
 - `release-manifest.json`：版本、构建日期、允许文件、排除内容、运行配置和签名状态。
 

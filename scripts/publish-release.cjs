@@ -35,7 +35,7 @@ function main(directory) {
     if (releases.some(release => release.tagName === tag)) throw new Error('Release already exists; inspect it manually, never overwrite published assets');
     assertNewVersion(report.version, releases.map(release => release.tagName));
 
-    const sourceName = `V_comfyui_launcher_source_${manifest.version}_${manifest.date}.zip`;
+    const sourceName = `WOSAI_Launcher_source_${manifest.version}_${manifest.date}.zip`;
     const source = path.join(directory, sourceName);
     if (fs.existsSync(source)) throw new Error('Source archive already exists; inspect it before retrying');
     // This tag and every reachable blob were scanned before any network upload.
@@ -48,7 +48,7 @@ function main(directory) {
     fs.writeFileSync(checksum, Object.entries(hashes).map(([name, hash]) => `${hash}  ${name}\n`).join(''), 'utf8');
     hashes[checksumName] = crypto.createHash('sha256').update(fs.readFileSync(checksum)).digest('hex');
     const names = Object.keys(hashes);
-    gh(['release', 'create', tag, '--repo', repo, '--verify-tag', '--draft', '--title', `VLauncher ${tag}`, '--notes-file', notes, ...names.map(name => path.join(directory, name))]);
+    gh(['release', 'create', tag, '--repo', repo, '--verify-tag', '--draft', '--title', `WOSAI 万象启动器 ${tag}`, '--notes-file', notes, ...names.map(name => path.join(directory, name))]);
     const assets = JSON.parse(gh(['api', `repos/${repo}/releases/tags/${tag}`])).assets;
     validateRemoteAssets(assets, Object.fromEntries(names.map(name => [name, { hash: hashes[name], size: fs.statSync(path.join(directory, name)).size }])));
     gh(['release', 'edit', tag, '--repo', repo, '--draft=false', '--latest']);

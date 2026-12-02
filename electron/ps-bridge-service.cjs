@@ -95,7 +95,7 @@ async function installedReceipt(target) {
     if (REQUIRED.some(file => !seen.has(file))) throw new Error('Incomplete managed-file inventory');
     return record;
   } catch (error) {
-    throw new BridgeError('UNMANAGED_INSTALL', `The existing directory has no valid VLauncher installation receipt. Handle it manually: ${target}`);
+    throw new BridgeError('UNMANAGED_INSTALL', `The existing directory has no valid WOSAI Launcher installation receipt. Handle it manually: ${target}`);
   }
 }
 

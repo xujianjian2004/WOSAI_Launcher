@@ -35,7 +35,7 @@ const config = {
         { from: frontend, to: 'dist', filter: ['**/*', '!**/*副本*'] },
         'package.json', 'electron/**/*', 'public/**/*', 'node_modules/**/*', 'build-info.json',
         '!public/*副本*', '!node_modules/**/README*', '!node_modules/**/test/**',
-        '!node_modules/**/*.map', '!node_modules/when/scripts/**'
+        '!node_modules/**/*.map'
     ],
     extraFiles: [
         ...(pkg.build.extraFiles || []),
@@ -46,7 +46,7 @@ const config = {
     ],
     portable: {
         ...pkg.build.portable,
-        artifactName: `V_comfyui_launcher_${pkg.version}_windows_x64_${date}.exe`
+        artifactName: `WOSAI_Launcher_${pkg.version}_windows_x64_${date}.exe`
     }
 };
 const configFile = path.join(staging, 'electron-builder.json');
@@ -61,7 +61,7 @@ fs.writeFileSync(path.join(staging, 'release-manifest.json'), JSON.stringify({
     runtimeConfig: 'launcher-settings.json is initialized at runtime in the launcher directory.',
     signing: 'Unsigned, as configured in package.json; publish SHA-256 checksums.',
     exe: config.portable.artifactName,
-    zip: `V_comfyui_launcher_portable_${pkg.version}_windows_x64_${date}.zip`
+    zip: `WOSAI_Launcher_portable_${pkg.version}_windows_x64_${date}.zip`
 }, null, 2) + '\n', 'utf8');
 
 node('generate-build-info.cjs');
@@ -72,7 +72,7 @@ assertClean(scanDirectory(frontend));
 node('node_modules/electron-builder/cli.js', ['--win', 'portable', 'dir', '--x64',
     '--publish', 'never', '--config', configFile]);
 
-const zip = path.join(output, `V_comfyui_launcher_portable_${pkg.version}_windows_x64_${date}.zip`);
+const zip = path.join(output, `WOSAI_Launcher_portable_${pkg.version}_windows_x64_${date}.zip`);
 // These are explicit, newly generated paths; no cleanup or deletion is performed.
 const psQuote = value => "'" + value.replaceAll("'", "''") + "'";
 execFileSync('powershell.exe', ['-NoProfile', '-Command',
