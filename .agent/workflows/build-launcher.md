@@ -8,7 +8,7 @@ description: 打包启动器（单文件 EXE + 解压版 ZIP），设置图标�
 
 1. 确认发布版本，更新 package.json 和 package-lock.json。
 2. 主页版本使用 generate-build-info.cjs 生成的 build-info.json。
-3. 检查公告及离线默认配置；确认本次包含的项目改动。
+3. 确认本次包含的项目改动；界面有变化时重新生成 docs/images 里的截图。
 4. 执行 `npm run security:install-hooks` 安装本地钩子。先运行 `npm run security:check` 和 `npm run security:history`，通过后才能提交或推送；GitHub 检查只是第二道防线。
 
 ## 构建
@@ -31,7 +31,7 @@ npm run release:build
 - win-unpacked/：与 ZIP 对应的应用目录。
 - release-manifest.json：打包清单、排除内容和签名状态。
 
-核验 EXE 启动、进程名称 VLauncher、图标、AIGCTV 版权、文件和产品版本、主页公告、PS Bridge preload 和解包的 Python 探测脚本。检查 ASAR 和最终 ZIP，禁止打包私有配置、凭据、用户数据、日志、缓存和测试数据。附带 GPL 和第三方许可证。
+核验 EXE 启动、进程名称 VLauncher、图标、AIGCTV 版权、文件和产品版本、PS Bridge preload 和解包的 Python 探测脚本。检查 ASAR 和最终 ZIP，禁止打包私有配置、凭据、用户数据、日志、缓存和测试数据。附带 GPL 和第三方许可证。
 
 ## GitHub 发布
 

@@ -104,7 +104,7 @@ export const Versions: React.FC<VersionsProps> = ({ onUpdate, currentVersionId, 
     // nodes without a second (expensive) directory scan.
     const [nodes, setNodes] = useState<CustomNodeInfo[]>([]);
     const [nodesLoading, setNodesLoading] = useState(false);
-    const [nodesError, setNodesError] = useState<string | null>(null);
+    const [nodesError, setNodesError] = useState<{ code: string; message?: string } | null>(null);
 
     const refreshNodes = useCallback(async () => {
         if (!window.electronAPI?.listCustomNodes) return;
@@ -114,12 +114,12 @@ export const Versions: React.FC<VersionsProps> = ({ onUpdate, currentVersionId, 
             const result = await window.electronAPI.listCustomNodes(settings);
             if (!result.ok) {
                 setNodes([]);
-                setNodesError(result.code || result.message || 'FAILED');
+                setNodesError({ code: result.code || 'FAILED', message: result.message });
                 return;
             }
             setNodes(result.items);
         } catch (error: any) {
-            setNodesError(String(error?.message || error));
+            setNodesError({ code: 'FAILED', message: String(error?.message || error) });
         } finally {
             setNodesLoading(false);
         }

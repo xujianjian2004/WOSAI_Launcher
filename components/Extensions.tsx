@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { AppSettings, CustomNodeInfo, DependencyReport, ExtensionAction, RegistryExtension } from '../types';
 import { useTranslation } from '../i18n';
+import { resolveError } from '../services/errorText';
 
 type Notify = (text: string, tone?: 'info' | 'error' | 'success') => void;
 
@@ -52,7 +53,7 @@ export const InstalledExtensions: React.FC<{
     settings: AppSettings;
     nodes: CustomNodeInfo[];
     loading: boolean;
-    error: string | null;
+    error: { code: string; message?: string } | null;
     onRefresh: () => void;
     onNotify: Notify;
     comfyRunning?: boolean;
@@ -76,9 +77,7 @@ export const InstalledExtensions: React.FC<{
 
     const describe = useCallback((result: ExtensionAction) => {
         const code = result.code || 'FAILED';
-        const key = `extensions.errors.${code}`;
-        const text = t(key);
-        return text === key ? (result.message || code) : text;
+        return resolveError('extensions.errors', code, result.message || code, t);
     }, [t]);
 
     const filtered = useMemo(() => {
@@ -344,14 +343,13 @@ export const InstalledExtensions: React.FC<{
                 )}
 
                 {!loading && error && (() => {
-                    const key = `extensions.errors.${error}`;
-                    const text = t(key);
+                    const text = resolveError('extensions.errors', error.code, error.message || error.code, t);
                     return (
                         <div className="flex flex-col items-center justify-center gap-3 py-16 text-gray-400">
                             <AlertTriangle size={20} className="text-statusWarning" />
                             <p className="text-sm">{t('extensions.listFailed')}</p>
                             <p className="text-xs text-gray-500 max-w-[520px] text-center break-words">
-                                {text === key ? error : text}
+                                {text}
                             </p>
                             <button onClick={onRefresh} className="ui-btn-secondary px-4 py-1.5">{t('versions.retry')}</button>
                         </div>
@@ -627,7 +625,7 @@ export const ExtensionStore: React.FC<{
     const [page, setPage] = useState(1);
     const [total, setTotal] = useState(0);
     const [loading, setLoading] = useState(false);
-    const [error, setError] = useState<string | null>(null);
+    const [error, setError] = useState<{ code: string; message?: string } | null>(null);
     const [manualUrl, setManualUrl] = useState('');
     // Installing runs straight from the button: it becomes a spinner that
     // reports the percentage coming from the main process, so there is no
@@ -670,7 +668,7 @@ export const ExtensionStore: React.FC<{
         try {
             const result = await window.electronAPI.searchExtensions(search, nextPage);
             if (!result.ok) {
-                setError(result.message || result.code || 'failed');
+                setError({ code: result.code || 'FAILED', message: result.message });
                 if (!append) setItems([]);
                 return;
             }
@@ -678,7 +676,7 @@ export const ExtensionStore: React.FC<{
             setTotal(result.total);
             setPage(nextPage);
         } catch (event: any) {
-            setError(String(event?.message || event));
+            setError({ code: 'FAILED', message: String(event?.message || event) });
         } finally {
             setLoading(false);
         }
@@ -704,9 +702,7 @@ export const ExtensionStore: React.FC<{
         try {
             const result = await window.electronAPI.installCustomNode(settings, url);
             if (!result.ok) {
-                const key = `extensions.errors.${result.code || 'FAILED'}`;
-                const text = t(key);
-                const message = text === key ? (result.message || result.code || 'failed') : text;
+                const message = resolveError('extensions.errors', result.code || 'FAILED', result.message || result.code || 'failed', t);
                 setInstallFailure({ url, text: message });
                 onNotify(message, 'error');
                 return;
@@ -791,14 +787,13 @@ export const ExtensionStore: React.FC<{
                 </div>
 
                 {error && (() => {
-                    const key = `extensions.errors.${error}`;
-                    const text = t(key);
+                    const text = resolveError('extensions.errors', error.code, error.message || error.code, t);
                     return (
                         <div className="flex flex-col items-center justify-center gap-3 py-16 text-gray-400">
                             <AlertTriangle size={20} className="text-statusWarning" />
                             <p className="text-sm">{t('extensions.storeFailed')}</p>
                             <p className="text-xs text-gray-500 max-w-[520px] text-center break-words">
-                                {text === key ? error : text}
+                                {text}
                             </p>
                             <button onClick={() => load(query, 1, false)} className="ui-btn-secondary px-4 py-1.5">
                                 {t('versions.retry')}

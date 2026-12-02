@@ -1,0 +1,266 @@
+'use strict';
+
+/**
+ * Regenerate the screenshots in docs/images from the real renderer.
+ *
+ * The old images showed a two-year-old interface (a "PS plugin" sidebar item,
+ * a tutorials page, a dark navy theme). They no longer match the product, so
+ * they are replaced by captures of the current build.
+ *
+ * Everything the renderer asks the main process for is stubbed here, so the
+ * run needs no ComfyUI install, no network and no GPU. Run it with:
+ *
+ *   node_modules/.bin/electron scripts/capture-docs.cjs
+ */
+const { app, BrowserWindow, ipcMain, protocol, net } = require('electron');
+const fs = require('fs/promises');
+const path = require('path');
+const crypto = require('crypto');
+
+const root = path.resolve(__dirname, '..');
+const buildDirectory = path.join(root, 'dist');
+const output = path.join(root, 'docs', 'images');
+const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+// A fixed set of releases and commits, so the captured version list is the
+// same on every run instead of whatever GitHub happens to serve today.
+const RELEASES = [
+  ['v0.3.40', '9acc82de6b6fd5a9f128e066156227f709f28a42', '2026-10-02T09:14:22Z'],
+  ['v0.3.39', '1b7c4d9e2f5a6038c7e1d4b9a2f6c8d0e3b5a71', '2026-09-18T11:02:10Z'],
+  ['v0.3.38', '4d8e2c1a7b9f035e6c2a8d4f1b7e3c5a9d0f2b64', '2026-08-27T16:48:03Z'],
+  ['v0.3.37', '7c5a3e9b1d4f8026a5c9e3b7d1f4a8c2e6b0d3f95', '2026-08-05T08:31:57Z'],
+  ['v0.3.36', '2f9b6d4a8c1e7350b9d6f2a4c8e0b3d7a1f5c62', '2026-07-22T13:05:44Z']
+];
+
+const COMMITS = [
+  ['9acc82de6b6fd5a9f128e066156227f709f28a42', 'Add samplers for the new scheduler', '2026-10-02 09:14:22 +0800'],
+  ['1b7c4d9e2f5a6038c7e1d4b9a2f6c8d0e3b5a71', 'Fix the image loader node for masked latents', '2026-09-28 21:40:11 +0800'],
+  ['4d8e2c1a7b9f035e6c2a8d4f1b7e3c5a9d0f2b64', 'Cache the controlnet models between runs', '2026-09-21 18:22:03 +0800'],
+  ['7c5a3e9b1d4f8026a5c9e3b7d1f4a8c2e6b0d3f95', 'Rework the checkpoint loader widgets', '2026-09-09 10:55:47 +0800'],
+  ['2f9b6d4a8c1e7350b9d6f2a4c8e0b3d7a1f5c62', 'Support the new conditioning API', '2026-08-30 15:12:09 +0800'],
+  ['6a1d4e7c9b2f3058d7e1a4c6b9d2f0e8c3a7b5d1', 'Reduce the memory use of the upscale node', '2026-08-19 09:30:41 +0800']
+];
+
+const SETTINGS = {
+  comfyDir: '',
+  pythonPath: '',
+  gitPath: '',
+  customArgs: '',
+  useGitHubProxy: false,
+  psPluginPath: '',
+  useGithubMirror: false,
+  githubMirrorUrl: 'https://ghproxy.net/',
+  usePypiMirror: false,
+  pypiMirrorUrl: 'https://pypi.tuna.tsinghua.edu.cn/simple',
+  useHfMirror: false,
+  hfMirrorUrl: 'https://hf-mirror.com'
+};
+
+const PACKAGES = [
+  ['numpy', '2.1.2'], ['torch', '2.5.1+cu121'], ['torchvision', '0.20.1+cu121'],
+  ['pillow', '11.0.0'], ['transformers', '4.47.1'], ['diffusers', '0.31.0'],
+  ['accelerate', '1.2.1'], ['safetensors', '0.4.5'], ['einops', '0.8.0'],
+  ['comfyui-frontend-package', '1.49.6'], ['opencv-python', '4.10.0.84'],
+  ['scipy', '1.14.1'], ['pandas', '2.2.3'], ['requests', '2.32.3']
+].map(([name, version]) => ({ name, version, editable: name === 'comfyui-frontend-package' }));
+
+const NODES = [
+  ['ComfyUI-Manager', 'git', 'https://github.com/ltdrdata/ComfyUI-Manager', 'master', 'a1b2c3d', '2026-09-14', 'Manager for ComfyUI custom nodes'],
+  ['ComfyUI-PS-Bridge-Nodes', 'git', 'https://github.com/AIGCTV/comfyui-ps-bridge-nodes', 'main', '9acc82d', '2026-10-02', 'Bridge ComfyUI and Photoshop'],
+  ['rgthree', 'git', 'https://github.com/rgthree/rgthree-comfy', 'main', '5f7c1e2', '2026-08-30', 'Workflow nodes for ComfyUI'],
+  ['ComfyUI-VideoHelperSuite', 'git', 'https://github.com/Kosinkadink/ComfyUI-VideoHelperSuite', 'main', 'c3d4e5f', '2026-09-01', 'Video processing nodes'],
+  ['was-node-suite-comfyui', 'git', 'https://github.com/javaknight/was-node-suite-comfyui', 'main', 'e6f7a8b', '2026-07-22', 'Text and image utilities']
+].map(([name, kind, remote, branch, hash, date, summary]) => ({
+  name, dirName: name, enabled: true, isGit: kind === 'git', remote, branch, hash, date, message: summary,
+  hasRequirements: true, requirements: []
+}));
+
+const REGISTRY = [
+  ['ComfyUI-Impact-Pack', 'ComfyUI-Impact-Pack', 'Pack with nodes for impact packs'],
+  ['ComfyUI-AnimateDiff-Evolved', 'ComfyUI-AnimateDiff-Evolved', 'AnimateDiff for ComfyUI'],
+  ['ComfyUI-Custom-Scripts', 'ComfyUI-Custom-Scripts', 'Various custom nodes'],
+  ['ComfyUI-Advanced-ControlNet', 'ComfyUI-Advanced-ControlNet', 'ControlNet with advanced features'],
+  ['ComfyUI-GGUF', 'ComfyUI-GGUF', 'Load quantized models with GGUF']
+].map(([id, name, description]) => ({
+  id, name, description,
+  repository: `https://github.com/${id}`,
+  version: '1.0.2',
+  downloads: 42000,
+  stars: 1800
+}));
+
+async function main() {
+  app.disableHardwareAcceleration();
+  await fs.mkdir(output, { recursive: true });
+  await app.whenReady();
+
+  // The stable version list comes from the GitHub API. Serve a fixed answer
+  // so the captured list never changes from one run to the next.
+  const { session } = require('electron');
+  session.defaultSession.protocol.handle('https', request => {
+    const url = new URL(request.url);
+    if (url.hostname === 'api.github.com') {
+      const json = url.pathname.endsWith('/tags')
+        ? RELEASES.map(([tag, sha]) => ({ name: tag, commit: { sha } }))
+        : RELEASES.map(([tag, sha, published]) => ({
+            tag_name: tag, name: `ComfyUI ${tag}`, published_at: published, target_commitish: sha
+          }));
+      return new Response(JSON.stringify(json), { headers: { 'Content-Type': 'application/json' } });
+    }
+    return new Response('', { status: 404 });
+  });
+
+  const handlers = {
+    'load-settings': () => SETTINGS,
+    'save-settings': () => true,
+    'get-launcher-version': () => ({ version: require('../package.json').version, buildDate: '2026-12-02' }),
+    'git-command': (command) => {
+      const cmd = String(command || '');
+      if (cmd.includes('--short')) return '9acc82d';
+      if (cmd === 'rev-parse HEAD') return '9acc82de6b6fd5a9f128e066156227f709f28a42';
+      if (cmd.includes('log -1')) return '2026-10-02 09:14:22 +0800';
+      if (cmd.includes('remote get-url')) return 'https://github.com/comfyanonymous/ComfyUI';
+      if (cmd.includes('abbrev-ref')) return 'master';
+      // The dev list is read from the local history in "hash|subject|date" form.
+      if (cmd.startsWith('log ')) return COMMITS.map(([hash, subject, date]) => `${hash}|${subject}|${date}`).join('\n');
+      return '';
+    },
+    'open-url': () => {},
+    'open-directory': () => {},
+    'open-terminal': () => {},
+    'get-environment-info': () => ({
+      comfyDir: 'C:\\ComfyUI_windows_portable\\ComfyUI',
+      layout: 'portable',
+      python: 'C:\\ComfyUI_windows_portable\\python_embeded\\python.exe',
+      pythonSource: 'portable',
+      git: 'C:\\ComfyUI_windows_portable\\git\\cmd\\git.exe',
+      gitSource: 'portable'
+    }),
+    'hardware-stats': () => ({
+      ok: true,
+      at: '2026-12-02T09:14:22.000Z',
+      cpu: { name: 'AMD Ryzen 9 7950X 16-Core Processor', ghz: 4.7 },
+      memory: { total: 68719476736, used: 25769803776, free: 42949672960, percent: 37.5 },
+      disk: { path: 'C:', total: 1000204886016, used: 512000000000, free: 488204886016, percent: 51.2 },
+      gpu: {
+        name: 'NVIDIA GeForce RTX 4070 Ti',
+        shortName: 'RTX 4070 Ti',
+        used: 6442450944,
+        total: 12884901888,
+        percent: 50,
+        temperature: 52,
+        power: 84.3,
+        driver: '551.86'
+      },
+      pytorch: { reserved: 2147483648, total: 12884901888 }
+    }),
+    'env-packages': () => ({ ok: true, packages: PACKAGES, pythonVersion: '3.12.7', python: 'C:\\ComfyUI_windows_portable\\python_embeded\\python.exe' }),
+    'env-versions': () => ({ ok: true, versions: ['2.1.2', '2.0.2', '1.26.4'] }),
+    'env-check': () => ({ ok: true, conflicts: [] }),
+    'env-deps-report': () => ({ ok: true, uniqueSpecs: [], missing: [] }),
+    'backup-history': () => ({ ok: true, history: [] }),
+    'backup-precheck': () => ({ ok: true, envRoot: 'C:\\ComfyUI_windows_portable\\python_embeded', envName: 'python_embeded', bytes: 12884901888, files: 41207, free: 488204886016 }),
+    'custom-nodes-list': () => ({ ok: true, dir: 'C:\\ComfyUI_windows_portable\\ComfyUI\\custom_nodes', items: NODES }),
+    'custom-node-install-status': () => ({ ok: true, busy: false, progress: null }),
+    'custom-nodes-registry': () => ({ ok: true, items: REGISTRY, total: REGISTRY.length, totalPages: 1, page: 1 }),
+    'custom-node-updates': () => ({ ok: true, updates: { 'ComfyUI-Manager': { status: 'behind' } } }),
+    'get-ps-bridge-status': () => ({
+      state: 'installed',
+      code: 'READY',
+      canUpdate: true,
+      installPath: 'C:\\ComfyUI_windows_portable\\ComfyUI\\custom_nodes\\comfyui-ps-bridge-nodes',
+      version: '0.3.2',
+      commit: '9acc82de6b6fd5a9f128e066156227f709f28a42',
+      repositoryUrl: 'https://github.com/AIGCTV/comfyui-ps-bridge-nodes'
+    }),
+    'mirror-test': () => ({ ok: true, results: [] })
+  };
+  // An ipcMain handler receives (event, ...args); the fixtures below only
+  // care about the arguments.
+  for (const [channel, handler] of Object.entries(handlers)) {
+    ipcMain.handle(channel, (_event, ...args) => handler(...args));
+  }
+
+  const window = new BrowserWindow({
+    width: 1280,
+    height: 820,
+    show: false,
+    backgroundColor: '#0a0e1a',
+    webPreferences: { contextIsolation: true, nodeIntegration: false, offscreen: true, preload: path.join(root, 'electron', 'preload.cjs') }
+  });
+  window.webContents.on('console-message', event => {
+    console.log(`[renderer:${event.level}] ${event.message}`);
+  });
+  await window.loadFile(path.join(buildDirectory, 'index.html'));
+  const evaluate = expression => window.webContents.executeJavaScript(expression);
+  const clickNav = async label => {
+    const clicked = await evaluate(`(() => {
+      const button = [...document.querySelectorAll('button')].find(b => b.textContent.trim() === ${JSON.stringify(label)});
+      if (!button) return false;
+      button.click();
+      return true;
+    })()`);
+    if (!clicked) {
+      const labels = await evaluate(`[...document.querySelectorAll('button')].map(b => b.textContent.trim()).join(' | ')`);
+      throw new Error(`Navigation item missing: ${label}\nbuttons: ${labels}`);
+    }
+    await delay(600);
+  };
+  const shoot = async name => {
+    await delay(350);
+    await fs.writeFile(path.join(output, name), (await window.webContents.capturePage()).toPNG());
+    console.log(`captured ${name}`);
+  };
+  const clickTab = async label => {
+    const clicked = await evaluate(`(() => {
+      const button = [...document.querySelectorAll('button')].find(b => b.textContent.trim() === ${JSON.stringify(label)});
+      if (!button) return false;
+      button.click();
+      return true;
+    })()`);
+    if (!clicked) throw new Error(`Tab missing: ${label}`);
+    await delay(800);
+  };
+
+  await delay(1200);
+  await shoot('dashboard.png');
+
+  await clickNav('控制台');
+  await shoot('console1.png');
+
+  await clickNav('版本');
+  await delay(1500);
+  await shoot('versions1.png');
+  await clickTab('开发版本');
+  await shoot('versions2.png');
+  await clickTab('插件');
+  await shoot('extensions.png');
+  await clickTab('安装插件');
+  await shoot('store.png');
+
+  await clickNav('资源');
+  await shoot('resources.png');
+
+  await clickNav('维护');
+  await clickTab('环境');
+  await shoot('environment.png');
+  await clickTab('备份');
+  await shoot('backup.png');
+
+  await clickNav('设置');
+  await shoot('settings.png');
+
+  await clickNav('外观');
+  await shoot('appearance.png');
+
+  await clickNav('关于');
+  await shoot('about.png');
+
+  window.destroy();
+  app.quit();
+}
+
+main().catch(error => {
+  console.error(error);
+  app.exit(1);
+});

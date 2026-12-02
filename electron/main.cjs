@@ -4,10 +4,6 @@ const { spawn, exec, execFile } = require('child_process');
 const environment = require('./environment.cjs');
 const { createLineDecoder, sanitizeLogText } = require('./encoding.cjs');
 
-// Import license and update services (reserved interfaces for future expansion)
-const licenseService = require('./license-service.cjs');
-const updateService = require('./update-service.cjs');
-
 /**
  * Get the launcher directory path
  * - Development: launcher/electron -> launcher
@@ -1146,7 +1142,9 @@ async function runPipTask(event, settings, { label, buildArgs, timeoutMs = 18000
       },
       timeoutMs
     });
-    const code = task.cancelled ? 'CANCELLED' : result.timedOut ? 'TIMEOUT' : (result.code === 0 ? 'OK' : `PIP_${result.code}`);
+    // The pip exit code is a number the UI cannot translate, so it is reported
+    // as one stable code and the detail stays in the streamed task log.
+    const code = task.cancelled ? 'CANCELLED' : result.timedOut ? 'TIMEOUT' : (result.code === 0 ? 'OK' : 'PIP_FAILED');
     const ok = code === 'OK';
     sendEnvTask(event, { taskId, type: 'done', ok, code });
     return { ok, code, taskId, output: result.output };
@@ -1371,8 +1369,10 @@ ipcMain.handle('backup-run', async (event, settings, payload) => {
 
     const cancelled = task.cancelled;
     const ok = !cancelled && result.code >= 0 && result.code <= 7;
-    const code = cancelled ? 'CANCELLED' : (ok ? 'OK' : `ROBOCOPY_${result.code}`);
-    sendLog(`[Backup] ${mode} → ${destination}: ${ok ? 'ok' : code} (${result.copied} files)`, ok ? 'system' : 'error');
+    // robocopy's exit code is a number the UI cannot translate, so it is
+    // reported as one stable code and the detail stays in the task log.
+    const code = cancelled ? 'CANCELLED' : (ok ? 'OK' : 'ROBOCOPY_FAILED');
+    sendLog(`[Backup] ${mode} → ${destination}: ${ok ? 'ok' : `robocopy exit ${result.code}`} (${result.copied} files)`, ok ? 'system' : 'error');
     const seconds = Math.round((Date.now() - started) / 1000);
     if (ok) {
       appendHistory({
@@ -1582,22 +1582,6 @@ ipcMain.handle('run-update-script', async () => {
 
 // App lifecycle
 app.whenReady().then(() => {
-  // Initialize license service (reserved for future use)
-  try {
-    licenseService.initLicenseService();
-    console.log('[Main] License service initialized');
-  } catch (e) {
-    console.error('[Main] Failed to init license service:', e);
-  }
-
-  // Initialize update service (reserved for future use)
-  try {
-    updateService.initUpdateService();
-    console.log('[Main] Update service initialized');
-  } catch (e) {
-    console.error('[Main] Failed to init update service:', e);
-  }
-
   createWindow();
 
   app.on('activate', () => {
@@ -1606,40 +1590,6 @@ app.whenReady().then(() => {
       createWindow();
     }
   });
-});
-
-// ============================================
-// License Service IPC Handlers (Reserved)
-// ============================================
-ipcMain.handle('license-get-machine-id', async () => {
-  return licenseService.getMachineId();
-});
-
-ipcMain.handle('license-get-status', async () => {
-  return licenseService.getLicenseStatus();
-});
-
-ipcMain.handle('license-activate', async (event, licenseKey) => {
-  return await licenseService.activateLicense(licenseKey);
-});
-
-ipcMain.handle('license-check-feature', async (event, feature) => {
-  return licenseService.hasFeatureAccess(feature);
-});
-
-// ============================================
-// Update Service IPC Handlers (Reserved)
-// ============================================
-ipcMain.handle('update-check', async () => {
-  return await updateService.checkForUpdates();
-});
-
-ipcMain.handle('update-get-status', async () => {
-  return updateService.getUpdateStatus();
-});
-
-ipcMain.handle('update-get-version', async () => {
-  return updateService.getCurrentVersion();
 });
 
 // Quit when all windows are closed

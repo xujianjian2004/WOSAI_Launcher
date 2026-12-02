@@ -45,7 +45,7 @@ Do not commit:
 
 - `node_modules/`
 - `dist/` or `dist-electron/`
-- local config such as `.env.local`, `launcher-settings.json`, or `rh-config.json`
+- local config such as `.env.local` or `launcher-settings.json`
 - build logs, caches, packaged Electron runtime files, or local working copies
 - real API keys, tokens, passwords, or user-specific paths
 
@@ -62,3 +62,23 @@ Keep changes focused. Include a short summary, validation commands, and screensh
 Use `.env.example` and `launcher-settings.example.json` as templates. Copy values into ignored local files for development.
 
 请使用 `.env.example` 和 `launcher-settings.example.json` 作为模板，把真实值复制到已忽略的本地文件中用于开发。
+
+## Documentation Images / 文档配图
+
+The screenshots in `docs/images/` are generated from the current build, not captured by hand:
+
+```powershell
+npm run build
+npm run docs:screenshots
+```
+
+The script stubs every IPC call, so it needs no ComfyUI install and no network. Rerun it whenever the interface changes, and only when it does.
+
+`docs/images/` 里的截图由当前构建自动生成，不是手工截取的：
+
+```powershell
+npm run build
+npm run docs:screenshots
+```
+
+脚本会模拟全部 IPC 调用，因此不需要安装 ComfyUI，也不需要联网。界面有变化时重新生成一次即可。

@@ -22,7 +22,7 @@
 
 ## 功能一览
 
-侧栏共七项，外加底部两个入口：
+侧栏共六项，外加底部两个入口：
 
 | 入口 | 做什么 |
 |---|---|
@@ -157,6 +157,17 @@ npm run security:history        # 扫描提交历史
 npm run security:install-hooks  # 启用本地 pre-commit / pre-push
 ```
 
+### 文档配图
+
+`docs/images/` 里的截图由当前构建自动生成：
+
+```bash
+npm run build
+npm run docs:screenshots
+```
+
+脚本会模拟全部 IPC 调用，因此不需要安装 ComfyUI，也不需要联网。
+
 ### 打包发布
 
 ```bash
@@ -205,7 +216,7 @@ components/         渲染进程页面
   ResourcesPage.tsx    资源（PS Bridge）
   AppearancePage.tsx   外观（主题）
   About.tsx            关于
-services/           前端服务（主题、远端配置、GitHub、镜像源）
+services/           前端服务（主题、GitHub、镜像源、错误文案）
 scripts/            构建、审计、测试与发布脚本
 i18n/               zh.json / zh-TW.json / en.json
 public/             图标、LOGO、六套主题横幅

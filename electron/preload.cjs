@@ -85,21 +85,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
     maximizeWindow: () => ipcRenderer.invoke('maximize-window'),
     closeWindow: () => ipcRenderer.invoke('close-window'),
 
-    // ============================================
-    // License API (Reserved for future use)
-    // ============================================
-    licenseGetMachineId: () => ipcRenderer.invoke('license-get-machine-id'),
-    licenseGetStatus: () => ipcRenderer.invoke('license-get-status'),
-    licenseActivate: (licenseKey) => ipcRenderer.invoke('license-activate', licenseKey),
-    licenseCheckFeature: (feature) => ipcRenderer.invoke('license-check-feature', feature),
-
-    // ============================================
-    // Update API (Reserved for future use)
-    // ============================================
-    updateCheck: () => ipcRenderer.invoke('update-check'),
-    updateGetStatus: () => ipcRenderer.invoke('update-get-status'),
-    updateGetVersion: () => ipcRenderer.invoke('update-get-version'),
-
     // Run update script after version switch
     runUpdateScript: () => ipcRenderer.invoke('run-update-script')
 });

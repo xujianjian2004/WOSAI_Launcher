@@ -93,5 +93,9 @@ rh-config.json
 .vite/
 modified_files/
 
+# Tool scratch (uploaded references, agent notes)
+.qoder-input-images/
+.qoder-input-files/
+
 # Runtime data (backup history, caches)
 launcher-data/

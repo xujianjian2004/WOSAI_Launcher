@@ -2,7 +2,7 @@
 
 ## 使用
 
-在设置页找到 **PS 节点安装与更新**。启动器自动识别当前便携包，安装位置为：
+在**资源**页找到 **PS 节点安装与更新**（侧栏「资源」入口）。启动器自动识别当前便携包，安装位置为：
 
 ```text
 ComfyUI/custom_nodes/comfyui-ps-bridge-nodes
@@ -15,28 +15,29 @@ ComfyUI/custom_nodes/comfyui-ps-bridge-nodes
 
 安装来源固定为 [公开仓库 main](https://github.com/AIGCTV/comfyui-ps-bridge-nodes)。每次先解析提交号，再下载该提交的源码 ZIP。版本号相同而提交号不同，仍会更新。此功能不依赖 GitHub Release 或本地 Git。
 
-节点版本与 VLauncher 版本独立编号。这里只管理 ComfyUI 节点；使用 Photoshop 时需自行准备兼容的 Vplugins。`psPluginPath` 旧配置保留但不再参与安装。
+节点版本与启动器版本独立编号。这里只管理 ComfyUI 节点；使用 Photoshop 时需自行准备兼容的 Vplugins。`psPluginPath` 旧配置保留但不再参与安装。
 
 ## 环境和网络
 
-- 使用设置页指定的 Python；留空则使用便携包的 `python_embeded/python.exe`。
+- 使用设置页指定的 Python；留空则按识别到的环境类型解析（桌面版虚拟环境 / 桌面版 standalone-env / 便携版 `python_embeded` / 秋枼・绘世内置 Python）。
 - 要求 Python 3.10 以上，实际检查 ComfyUI V3 API，并在安装依赖后导入六个节点验证。
 - 不自动升级 ComfyUI。文档中验证过的 ComfyUI 版本不作为硬编码的最低版本。
 - 下载源码沿用 GitHub 镜像设置；查询最新提交仍访问 GitHub API。依赖安装沿用 PyPI 镜像设置。
-- 错误详情保留在设置页，完整子进程输出写入启动器控制台。
+- 错误详情保留在资源页，完整子进程输出写入启动器控制台。
 - 节点导入验证不等于已验证 Photoshop / Vplugins 全链路。
 
 ## 旧安装和用户数据
 
 - 仅检查目标 `comfyui-ps-bridge-nodes` 目录；未安装时提示安装。旧 Photoshop 节点可以保留，不阻止安装、不提示移除。
-- 同名目录没有有效的启动器安装记录时，不覆盖外部安装。
+- 目标目录若是手动安装的副本（`pyproject.toml` 中的项目名为 `aigctv-ps-bridge-nodes`），启动器会**接管**它：安装时用官方版本替换，旧目录完整保留在该次操作的备份路径中。
+- 其它内容的目录一律不动，需人工处理。
 - 已管理的源码被修改或删除时，不覆盖用户修改。请手动保存修改后处理该目录，再执行全新安装。
 - 正常更新保留用户新增文件、运行数据及空目录。与新源码发生路径冲突时停止。
 - 安装记录 `.vlauncher-install.json` 保存来源、提交、版本、时间和源码 SHA-256 清单；这是后续更新的文件保护依据。
 
 ## 暂存、备份和失败恢复
 
-暂存目录位于便携包根目录下的 `.vlauncher-ps-bridge`，在 `custom_nodes` 之外。每次操作使用独立目录，旧版本保存在该操作目录的 `backup` 中；不会自动清理。
+暂存目录位于启动器所在目录下的 `.vlauncher-ps-bridge`，在 `custom_nodes` 之外。每次操作使用独立目录，旧版本保存在该操作目录的 `backup` 中；不会自动清理。
 
 在目录切换之前失败，现有节点目录保持原状。切换失败会尝试恢复旧目录。依赖安装发生在共享 Python 环境，节点文件回退不自动回退 Python 包。
 
@@ -73,8 +74,8 @@ node --check electron/ps-bridge-service.cjs
 
 ## English quick guide
 
-Open **Settings → PS node installation and updates**. Stop ComfyUI, check the detected directory, and click **Install nodes** or **Update nodes**. Restart ComfyUI and hard-refresh the browser afterwards.
+Open **Resources → PS node installation and updates**. Stop ComfyUI, check the detected directory, and click **Install nodes** or **Update nodes**. Restart ComfyUI and hard-refresh the browser afterwards.
 
 The installer follows the public repository's `main` branch and pins each download to a commit. It uses the configured ComfyUI Python, GitHub download mirror and PyPI mirror. It does not install Photoshop or Vplugins, or migrate legacy nodes.
 
-Old Photoshop nodes do not block installation. An unmanaged installation at the target path, modified source and conflicting user files require manual handling. Staging files and backups remain under `.vlauncher-ps-bridge`, outside `custom_nodes`. Review `pending.json` if a directory switch was interrupted. Node rollback does not roll back shared Python dependencies. No directory is recursively deleted.
+Old Photoshop nodes do not block installation. A copy that was installed by hand at the target path is adopted: installing replaces it with the official build and keeps the old folder as a backup. Modified source and conflicting user files require manual handling. Staging files and backups remain under `.vlauncher-ps-bridge`, outside `custom_nodes`. Review `pending.json` if a directory switch was interrupted. Node rollback does not roll back shared Python dependencies. No directory is recursively deleted.

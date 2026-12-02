@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { AppSettings, BackupCheck, BackupHistoryItem, BackupMode, BackupRunResult, BackupTaskEvent } from '../types';
 import { useTranslation } from '../i18n';
+import { resolveError } from '../services/errorText';
 
 const GB = 1073741824;
 const MB = 1048576;
@@ -141,9 +142,7 @@ export const BackupPage: React.FC<{
                 onNotify?.(t('backup.doneToast', { mode: t(`backup.mode${mode === 'backup' ? 'Backup' : mode === 'restore' ? 'Restore' : 'Migrate'}`) }), 'success');
                 loadHistory();
             } else if (outcome.code !== 'CANCELLED') {
-                onNotify?.(t(`backup.errors.${outcome.code || 'FAILED'}`) === `backup.errors.${outcome.code || 'FAILED'}`
-                    ? (outcome.code || 'failed')
-                    : t(`backup.errors.${outcome.code || 'FAILED'}`), 'error');
+                onNotify?.(resolveError('backup.errors', outcome.code, outcome.code || 'failed', t), 'error');
             }
         } finally {
             setRunning(false);
@@ -326,7 +325,7 @@ export const BackupPage: React.FC<{
                         <span className="min-w-0 break-words">
                             {result.ok
                                 ? t('backup.resultOk', { count: result.copied || 0, seconds: result.seconds || 0 })
-                                : t('backup.resultFailed', { code: result.code || '' })}
+                                : t('backup.resultFailed', { reason: resolveError('backup.errors', result.code, t('backup.errors.FAILED'), t) })}
                             {result.safetyPath && <span className="ml-1 text-gray-500">{t('backup.safetyPath', { path: result.safetyPath })}</span>}
                         </span>
                     </div>

@@ -22,7 +22,7 @@ Current version **1.2.0**, licensed under GPL-3.0-only.
 
 ## What it does
 
-Seven sidebar destinations plus two bottom entries:
+Six sidebar destinations plus two bottom entries:
 
 | Destination | Purpose |
 |---|---|
@@ -157,6 +157,17 @@ npm run security:history        # scan the commit history
 npm run security:install-hooks  # enable the local pre-commit / pre-push hooks
 ```
 
+### Documentation images
+
+The screenshots in `docs/images/` are generated from the current build:
+
+```bash
+npm run build
+npm run docs:screenshots
+```
+
+Every IPC call is stubbed, so it needs no ComfyUI install and no network.
+
 ### Release build
 
 ```bash
@@ -205,7 +216,7 @@ components/         renderer pages
   ResourcesPage.tsx    resources (PS Bridge)
   AppearancePage.tsx   appearance (themes)
   About.tsx            about
-services/           front-end services (themes, remote config, GitHub, mirrors)
+services/           front-end services (themes, GitHub, mirrors, error text)
 scripts/            build, audit, test and release scripts
 i18n/               zh.json / zh-TW.json / en.json
 public/             icon, logo, six theme banners

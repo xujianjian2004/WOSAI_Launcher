@@ -6,6 +6,7 @@ import {
 import { AppSettings, EnvPackage, EnvTaskEvent } from '../types';
 import { useTranslation } from '../i18n';
 import { PYPI_MIRRORS, DEFAULT_MIRROR, mirrorLabel } from '../services/mirrorSources';
+import { resolveError } from '../services/errorText';
 
 interface EnvironmentPageProps {
     settings: AppSettings;
@@ -124,7 +125,7 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({
                 } else if (event.code === 'CONFLICTS') {
                     appendLog(t('environment.conflictsFound', { count: event.conflicts || 0 }), 'error');
                 } else {
-                    appendLog(t('environment.taskFailed', { code: event.code || '' }), 'error');
+                    appendLog(resolveError('environment.errors', event.code, t('environment.taskFailed'), t), 'error');
                 }
             }
         });
@@ -202,9 +203,7 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({
         const upgrade = Boolean(installedVersion) && installedVersion !== selectedVersion;
         const result = await window.electronAPI.installEnvPackage(settings, { spec, upgrade });
         if (!result.ok && result.code !== 'BUSY') {
-            onNotify?.(t(`environment.errors.${result.code || 'FAILED'}`) === `environment.errors.${result.code || 'FAILED'}`
-                ? (result.message || result.code || 'failed')
-                : t(`environment.errors.${result.code || 'FAILED'}`), 'error');
+            onNotify?.(resolveError('environment.errors', result.code, result.message || result.code || 'failed', t), 'error');
         } else if (result.ok) {
             onNotify?.(t('environment.installedToast', { name: spec }), 'success');
         }
@@ -259,9 +258,7 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({
 
     const errorText = (() => {
         if (!failure) return '';
-        const key = `environment.errors.${failure.code}`;
-        const text = t(key);
-        return text === key ? (failure.message || failure.code) : text;
+        return resolveError('environment.errors', failure.code, failure.message || failure.code, t);
     })();
 
     const busy = Boolean(task);

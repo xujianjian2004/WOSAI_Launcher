@@ -26,7 +26,8 @@
     "release:verify": "node scripts/verify-release.cjs",
     "release:publish": "node scripts/publish-release.cjs",
     "test:theme": "node --test scripts/theme-contrast.test.cjs",
-    "i18n:tw": "node scripts/build-zh-tw.cjs"
+    "i18n:tw": "node scripts/build-zh-tw.cjs",
+    "docs:screenshots": "electron scripts/capture-docs.cjs"
   },
   "dependencies": {
     "extract-zip": "^2.0.1",

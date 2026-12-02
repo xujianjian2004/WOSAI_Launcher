@@ -1,17 +1,21 @@
-# ComfyUI Launcher User Manual
+# WOSAI Launcher User Manual
 
 [English](UserGuide.md) | [中文](UserGuide_CN.md)
 
 This manual follows the order of the sidebar in the launcher, providing a detailed introduction to the functions and operations of each page.
 
-## Table of Contents
+The launcher has six pages in the sidebar and two entries at the bottom:
 
-1.  [▶️ Dashboard](#1-dashboard)
-2.  [🖥️ Console](#2-console)
-3.  [📚 Versions](#3-versions)
-4.  [⚙️ Settings](#4-settings)
-5.  [📖 Tutorials](#5-tutorials)
-6.  [🌓 Themes](#6-themes)
+| # | Page | Purpose |
+|---|---|---|
+| 1 | [▶️ Dashboard](#1-dashboard) | Start ComfyUI, watch the hardware |
+| 2 | [🖥️ Console](#2-console) | Live logs and process control |
+| 3 | [📚 Versions](#3-versions) | Kernel history, installed extensions, extension store |
+| 4 | [📦 Resources](#4-resources) | Install and update the PS Bridge node |
+| 5 | [🧰 Maintenance](#5-maintenance) | Python packages, environment backup |
+| 6 | [⚙️ Settings](#6-settings) | Language, model sharing, arguments, environment, network |
+| — | [🎨 Appearance](#7-appearance) | Six colour themes |
+| — | [ℹ️ About](#8-about) | Product info, social links, user agreement |
 
 ---
 
@@ -19,19 +23,18 @@ This manual follows the order of the sidebar in the launcher, providing a detail
 The homepage of the launcher, used for daily basic operations.
 
 ### Core Features
-*   **Status Monitoring**: Displays the current status (`Stopped`, `Starting`, `Running`) in the bottom right corner.
+*   **Status Monitoring**: Displays the current status (`Stopped`, `Starting`, `Running`, `Stopping`) in the bottom right corner.
 *   **Mode Switching**:
     *   **CPU**: Uses only CPU for computation, suitable for environments without a dedicated GPU (slower).
     *   **GPU**: Uses NVIDIA GPU acceleration, recommended mode.
-*   **One-Click Start/Stop**: Click the large play button in the bottom right corner to start ComfyUI.
-*   **Quick Directories**:
-    *   `Root`: Opens the ComfyUI installation root directory.
-    *   `Input`: Opens the `ComfyUI/input` folder for placing images directly.
-    *   `Output`: Opens the `ComfyUI/output` folder to view generation results.
-    *   `Workflows`: Opens the user workflows directory.
+    *   The mode is remembered between launches and cannot be changed while ComfyUI is running.
+*   **One-Click Start/Stop**: Click the large play button in the bottom right corner to start ComfyUI; click it again to stop it.
+*   **Quick Directories**: Six tiles open the ComfyUI root, `custom_nodes`, `input`, `output`, the user workflow folder and `models`.
+*   **Hardware Panel**: Live processor, VRAM, memory, disk and GPU temperature / power readings.
+*   **Version Footer**: The launcher version and the currently checked-out ComfyUI commit, with its date.
 
 ### Operation Demo
-1.  Ensure the mode is set to **GPU** (if you have an NVIDIA card).
+1.  Confirm the mode is set to **GPU** (if you have an NVIDIA card).
 2.  Click the green **Play Button**.
 3.  The status changes to "Starting", then "Running", and the browser will automatically open the ComfyUI interface.
 
@@ -43,72 +46,124 @@ The homepage of the launcher, used for daily basic operations.
 A place to view background logs, used for troubleshooting and advanced operations.
 
 ### Core Features
-*   **Log Output**: Real-time display of Python console output from the ComfyUI backend. Any generation errors or missing nodes will be shown here (in red text).
-*   **Open Terminal**: Click the "Open Terminal" button at the top to open an independent CMD window. This window is pre-configured with Python and Git environment variables, allowing you to directly run commands like `pip install package_name` to install missing dependencies.
-*   **Clear Logs**: Clears the current screen display.
+*   **Log Output**: Real-time display of Python console output from the ComfyUI backend. If generation errors or missing nodes will be shown here (in red text).
+*   **Start / Stop**: Launch ComfyUI or terminate the running process from this page.
+*   **Open Terminal**: Click the "Open Terminal" button to open an independent CMD window. This window is pre-configured with Python and Git environment variables, allowing you to directly run commands like `pip install package_name` to install missing dependencies.
+*   **Export Logs**: Save the current output to a `.txt` file. A confirmation dialog shows how many lines will be written before the system save dialog opens.
+*   **Clear Logs**: Clears the current screen display. The previous buffer can be restored with **Undo** in the bottom-left corner within 8 seconds.
 
 > ![Console Overview](images/console1.png)
-> ![Terminal Environment Demo](images/console2.png)
 
 ---
 
 ## 3. 📚 Versions
-Manage ComfyUI kernel versions, supporting updates and rollbacks.
+Three tabs: the ComfyUI kernel history, the extensions you already have, and the extension store.
 
-### Core Features
+### 3.1 Kernel
 *   **Branch Switching**: Toggle between `Stable` and `Dev` (Development) branches via the top tabs.
-*   **Version List**: Displays the entire Git commit history, including update messages and dates.
-*   **Current Version**: The list highlights the currently active version (green background).
-*   **Switch Version**: Click the **"Switch"** button next to any historical version, and the launcher will automatically execute Git commands to rollback or update the kernel to that state.
-*   **GitHub Proxy**: Top toggle switch. If you experience slow downloads in mainland China, please **enable** the proxy to use a mirror source for acceleration.
-
-### Operation Demo
-1.  Go to the "Versions" page.
-2.  Enable "GitHub Proxy".
-3.  Click "Refresh List" to get the latest updates.
-4.  Find the latest version at the top of the list and click "Switch".
-5.  Wait for the "Version switch successful" prompt.
+*   **Version List**: Displays the Git commit history, including update messages and dates. The list loads in pages.
+*   **Current Version**: The header shows the remote address, the current branch and the active commit.
+*   **Switch Version**: Click the **"Switch"** button next to any historical version and confirm. The launcher runs the Git commands to roll the kernel back or forward, then installs the dependencies for the detected layout.
+*   **GitHub Proxy**: Toggle in the top right corner. If you experience slow downloads in mainland China, please **enable** the proxy to use a mirror source for acceleration.
 
 > ![Stable Version List](images/versions1.png)
 > ![Dev Version List](images/versions2.png)
 
+### 3.2 Extensions (installed)
+*   **Enable / Disable**: The switch in each row renames the folder with a `.disabled` suffix. Nothing is deleted, so disabling is always reversible.
+*   **Update**: A red **Update** label means upstream has new commits; a grey **Latest** means it is current.
+*   **Update All**: Updates every pending extension, one repository at a time.
+*   **Dependencies**: Reads each extension's `requirements.txt`, compares it against the packages installed in the environment and offers to install what is missing.
+*   **Tags**: Switch to another version tag of the extension.
+*   **Uninstall**: Moves the folder into `custom_nodes/.vlauncher-trash/` so it can be restored by hand.
+
+> ![Installed Extensions](images/extensions.png)
+
+### 3.3 Install (store)
+*   Searches the official extension registry (`api.comfy.org`).
+*   Enter a repository URL directly to install a plugin that is not in the registry.
+*   The install progress is reported as a percentage.
+
+> ![Extension Store](images/store.png)
+
 ---
 
-## 4. ⚙️ Settings
+## 4. 📦 Resources
+Install and update the PS Bridge node, the ComfyUI ↔ Photoshop link. See the [installation guide](PSBridgeInstallation.md).
+
+*   **Directory**: The detected `custom_nodes/comfyui-ps-bridge-nodes` path. It is read-only; the launcher decides where the node goes.
+*   **Install / Update**: Downloads the newest commit of the public `main` branch, installs the Python dependencies and verifies that all six nodes import.
+*   **Adoption**: If a copy was installed by hand (through Git or a node manager), installing replaces it with the official build and keeps the old folder as a backup.
+*   **Restart**: After a successful install or update, restart ComfyUI and refresh the browser with Ctrl+F5.
+
+> ![Resources Page](images/resources.png)
+
+---
+
+## 5. 🧰 Maintenance
+Two tabs: the Python environment and its backups.
+
+### 5.1 Environment
+*   **Package list**: Every package installed in the detected environment, searchable and filterable.
+*   **Install / Upgrade**: Enter a package name, pick a version from the index and install. The index is queried directly, so it is faster than asking pip.
+*   **Install .whl / from source**: Install a local wheel file or a source directory.
+*   **Uninstall**: Removes a package. Other packages may depend on it, so ComfyUI can fail to start afterwards.
+*   **Conflict check**: Runs `pip check` and reports the number of broken requirements.
+*   **Export / Import List**: Write the current package set to a `requirements.txt` and restore it later.
+*   **Mirror speed test**: Benchmarks the PyPI mirrors and applies the chosen one immediately.
+*   **Task log**: Every operation streams its output into the log panel; long jobs can be cancelled.
+
+> ![Environment Page](images/environment.png)
+
+### 5.2 Backup
+*   **Three modes**: **Backup** copies the environment elsewhere, **Restore** overwrites the environment from a backup, **Migrate** copies it to a new location without deleting the original.
+*   **Pre-checks**: The launcher measures the environment size, the file count and the free space on the target drive before copying, and warns when the space is tight.
+*   **Safety backup**: A restore first saves the current environment next to it as `<env>.bak-<timestamp>`, so a bad restore can be undone.
+*   **Progress and cancel**: The copy reports progress and can be stopped mid-way; already-copied files stay in the target.
+*   **History**: The last backup / restore / migrate runs are listed and can be reopened.
+
+> ![Backup Page](images/backup.png)
+
+---
+
+## 6. ⚙️ Settings
 Global configuration and environment management.
 
-### Core Features
-*   **Model Symlink**:
+*   **Interface language**: Simplified Chinese / Traditional Chinese / English. The choice applies immediately.
+*   **Model Sharing (Model Symlink)**:
     *   **Scenario**: If you have multiple ComfyUI packages and don't want to redownload gigabytes of models.
-    *   **Action**: Enter the path of your shared model folder in the "Shared Model Directory" box and click "Link". The launcher will create a symbolic link, allowing the current ComfyUI to read the shared models directly.
+    *   **Action**: Enter the path of your shared model folder and click "Link". The launcher creates a symbolic link, allowing the current ComfyUI to read the shared models directly.
 *   **Launch Arguments**:
     *   Enter custom commands, such as `--enable-manager` (enable manager), `--port 8888` (change port), `--preview-method auto` (preview mode).
-*   **Environment Override**:
-    *   If you prefer not to use the portable package's built-in environment, you can specify the paths to your local `Python.exe` and `Git.exe` here.
-*   **PS node installation and updates**:
-    *   Automatically detect the current ComfyUI node directory and install the latest public main commit of ComfyUI PS Bridge Nodes.
-    *   Stop ComfyUI first. If old PS nodes are detected, move the listed folders out of custom_nodes manually and check again.
-    *   Restart ComfyUI and refresh the browser with Ctrl+F5 after installation. See the [installation guide](PSBridgeInstallation.md).
+*   **Environment Settings**:
+    *   **ComfyUI Install Directory**: Leave empty to auto-detect. Desktop installs can be pointed at `D:\Comfy-Desktop\ComfyUI-Installs\ComfyUI`.
+    *   **Detection**: The detected layout, ComfyUI directory, Python and Git are shown read-only, with a button to re-detect.
+    *   **Python / Git Overrides**: If you prefer not to use the portable package's built-in environment, specify the paths to your local `Python.exe` and `Git.exe` here.
+*   **Network Settings**:
+    *   **Git mirror**: Speeds up version switching and the PS node download.
+    *   **PyPI mirror**: Speeds up the installation of Python dependency packages (pip).
+    *   **HuggingFace mirror**: Speeds up the download of AI models and datasets.
 
 > ![Settings Screenshot](images/settings.png)
 
 ---
 
-## 5. 📖 Tutorials
-One-click access to AIGCTV video tutorials, resource sharing, and best-of collections.
+## 7. 🎨 Appearance
+Six colour themes, each with its own banner.
 
-*   Includes FAQs, shortcut keys explanations, and relevant tutorial links.
+*   **Frost White** / **Pine Green** / **Clear Sky Blue** / **Aurora Purple** / **Sunset Orange** / **Dusk Black**: ordered as one day, from morning to night.
+*   Click a theme card to apply it. The new palette is revealed with a circle that grows out of the card you clicked.
+*   The banner changes with the theme.
 
-> ![Tutorials Screenshot](images/tutorials.png)
+> ![Appearance Page](images/appearance.png)
 
 ---
 
-## 6. 🌓 Themes
-Supports Dark and Light mode switching to meet requirements for different creative environments.
+## 8. ℹ️ About
+Product information and links.
 
-### Core Features
-*   **Dark Mode**: Default recommended mode, reduces eye strain, immersive creation.
-*   **Light Mode**: Suitable for bright environments, UI is more clean.
-*   **Switching Method**: Click the "Theme Button" in the bottom left corner to switch between dark and light modes with one click.
+*   **Publisher**: WOSAI STUDIO ｜ 穿山阅海.
+*   **Social links**: GitHub, Bilibili, QQ, WeChat and Xiaohongshu. Hovering a QR code shows it.
+*   **User Agreement**: The full agreement fits on one screen and is readable without scrolling.
 
-> ![Light Mode Demo](images/light_mode.png)
+> ![About Page](images/about.png)

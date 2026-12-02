@@ -5,12 +5,6 @@ import { AppStatus, RunMode } from '../types';
 import { useTranslation } from '../i18n';
 import { useTheme } from '../ThemeContext';
 import { HardwarePanel } from './HardwarePanel';
-import {
-    loadConfig,
-    getCachedConfig,
-    LauncherConfig,
-    DEFAULT_CONFIG,
-} from '../services/remoteConfig';
 
 interface DashboardProps {
     status: AppStatus;
@@ -42,18 +36,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
     onStop
 }) => {
     // i18n
-    const { t, language } = useTranslation();
-
-    // Remote config state - 使用共享配置服务
-    const [config, setConfig] = useState<LauncherConfig>(() => getCachedConfig() || DEFAULT_CONFIG);
-
-    // Load remote config on mount - 使用共享配置服务
-    useEffect(() => {
-        loadConfig((updatedConfig) => {
-            // 远程配置更新回调
-            setConfig(updatedConfig);
-        });
-    }, []);
+    const { t } = useTranslation();
 
     // Load saved mode from localStorage
     useEffect(() => {

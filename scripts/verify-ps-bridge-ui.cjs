@@ -2,6 +2,9 @@
 
 // Run with Electron, against a production Vite build. Uses the actual preload API.
 // Installation results are fixtures: this captures UI states without touching user nodes.
+//
+// The interface language is switched during the run, so every label is looked
+// up in both locales and the expected text is matched in either of them.
 const { app, BrowserWindow, ipcMain } = require('electron');
 const fs = require('fs/promises');
 const path = require('path');
@@ -29,6 +32,19 @@ async function main() {
     'get-launcher-version': () => ({ version: require('../package.json').version, buildDate: 'UI verification' }),
     'git-command': () => '3c5879d',
     'open-url': () => {},
+    'open-directory': () => {},
+    'get-environment-info': () => ({
+      comfyDir: 'C:\\ComfyUI_windows_portable\\ComfyUI',
+      layout: 'portable',
+      python: 'C:\\ComfyUI_windows_portable\\python_embeded\\python.exe',
+      pythonSource: 'portable',
+      git: 'C:\\ComfyUI_windows_portable\\git\\cmd\\git.exe',
+      gitSource: 'portable'
+    }),
+    'hardware-stats': () => ({ ok: true, cpu: { name: '', ghz: 0 }, memory: { total: 0, used: 0, free: 0, percent: 0 }, disk: null, gpu: null, pytorch: null }),
+    'env-packages': () => ({ ok: true, packages: [], pythonVersion: '3.12.7', python: '' }),
+    'custom-nodes-list': () => ({ ok: true, dir: '', items: [] }),
+    'backup-history': () => ({ ok: true, history: [] }),
     'get-ps-bridge-status': () => state,
     'open-ps-bridge-directory': () => { opened++; return { success: true }; },
     'update-ps-bridge': async () => {
@@ -46,54 +62,96 @@ async function main() {
 
   const errors = [];
   window = new BrowserWindow({ width: 1200, height: 900, show: false, backgroundColor: '#0a0e1a', webPreferences: { contextIsolation: true, nodeIntegration: false, offscreen: true, preload: path.resolve('electron/preload.cjs') } });
-  window.webContents.on('console-message', (_event, level, message) => { if (level === 3 && !/ERR_|Failed to load resource|fetch|content security/i.test(message)) errors.push(message); });
+  window.webContents.on('console-message', event => { if (event.level === 'error' && !/ERR_|Failed to load resource|fetch|content security/i.test(event.message)) errors.push(event.message); });
   // Keep this UI test offline; only bundled application assets may load.
   window.webContents.session.webRequest.onBeforeRequest({ urls: ['https://*/*', 'http://*/*'] }, (_details, callback) => callback({ cancel: true }));
   await window.loadFile(path.join(buildDirectory, 'index.html'));
   const evaluate = expression => window.webContents.executeJavaScript(expression);
-  const click = label => evaluate(`(() => { const button = [...document.querySelectorAll('button')].find(b => b.textContent.trim() === ${JSON.stringify(label)}); if (!button) throw new Error('Button missing: ' + ${JSON.stringify(label)}); button.click(); })()`);
+
+  // Pin the locale: the interface language lives in localStorage, so a run
+  // that inherits a previous one would assert against the wrong strings.
+  await evaluate(`localStorage.setItem('launcher_language', 'zh')`);
+  await window.reload();
+  await delay(1500);
+
+  /** Click the first button whose label matches one of the given names. */
+  const click = async (...labels) => {
+    const wanted = labels.map(label => JSON.stringify(label)).join(',');
+    await evaluate(`(() => {
+      const wanted = [${wanted}];
+      const button = [...document.querySelectorAll('button')].find(b => wanted.includes(b.textContent.trim()));
+      if (!button) throw new Error('Button missing: ' + wanted.join(' / ') + ' | lang=' + document.documentElement.lang
+        + ' | have: ' + [...document.querySelectorAll('button')].map(b => JSON.stringify(b.textContent.trim())).join(', '));
+      button.click();
+    })()`);
+    await delay(250);
+  };
   const text = () => evaluate(`document.querySelector('[data-testid="ps-bridge-settings"]')?.innerText || ''`);
-  const waitFor = async expected => { for (let i = 0; i < 80; i++) { if ((await text()).includes(expected)) return; await delay(100); } throw new Error(`UI text not found: ${expected}`); };
+  const waitFor = async (...expected) => {
+    for (let i = 0; i < 80; i += 1) {
+      const current = await text();
+      if (expected.some(value => current.includes(value))) return;
+      await delay(100);
+    }
+    throw new Error(`UI text not found: ${expected.join(' / ')}`);
+  };
   const screenshot = async (name, selector = '[data-testid="ps-bridge-settings"]') => {
     await evaluate(`document.querySelector(${JSON.stringify(selector)}).scrollIntoView({block:'center'})`);
     await delay(200);
     await fs.writeFile(path.join(output, name), (await window.webContents.capturePage()).toPNG());
   };
+  const setLanguage = async value => {
+    await click('设置', 'Settings');
+    await delay(400);
+    await evaluate(`(() => {
+      const select = document.querySelector('select[aria-label]');
+      if (!select) throw new Error('Language select missing');
+      select.value = ${JSON.stringify(value)};
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    })()`);
+    await delay(600);
+  };
+
   assert.equal(await evaluate(`[...document.querySelectorAll('button')].some(button => button.textContent.trim() === 'PS插件')`), false);
   assert.equal(await evaluate(`Object.keys(window.electronAPI).some(name => /RH/.test(name))`), false);
-  for (const label of ['启动', '控制台', '版本', '设置', '教程']) {
+  for (const label of ['启动', '控制台', '版本', '资源', '维护', '设置']) {
     assert.ok(await evaluate(`[...document.querySelectorAll('button')].some(button => button.textContent.trim() === ${JSON.stringify(label)})`));
   }
-  await click('设置');
-  await waitFor('安装节点');
+  // The PS Bridge panel lives on the Resources page.
+  await click('资源', 'Resources');
+  await waitFor('安装节点', 'Install nodes');
   assert.equal(await evaluate(`document.querySelector('#ps-bridge-path').readOnly`), true);
   await screenshot('01-not-installed.png');
-  await evaluate(`document.querySelector('button[aria-label="打开节点目录"]').click()`);
+  await evaluate(`document.querySelector('button[aria-label="打开节点目录"], button[aria-label="Open node directory"]').click()`);
   await delay(100);
   assert.equal(opened, 1);
-  await click('安装节点');
+  await click('安装节点', 'Install nodes');
   await waitFor('35%');
   assert.equal(await evaluate(`[...document.querySelectorAll('button')].find(b => b.textContent.trim() === '正在处理…').disabled`), true);
   await screenshot('02-downloading.png');
-  await waitFor('节点安装 / 更新完成');
+  await waitFor('节点安装 / 更新完成', 'Node installation / update completed');
   assert.equal(updateCalls, 1);
   assert.ok((await text()).includes('0.3.2 · 9acc82d'));
   await screenshot('03-completed.png');
   scenario = 'failure';
-  await click('更新节点');
-  await waitFor('Python 依赖安装失败');
+  await click('更新节点', 'Update nodes');
+  await waitFor('Python 依赖安装失败', 'Python dependency installation failed');
   await delay(5200);
   assert.ok((await text()).includes('Python 依赖安装失败'));
   await screenshot('04-failed.png');
-  await evaluate(`document.querySelector('button[title="Switch to English"]').click()`);
+  // The language picker lives on the Settings page as a select. Switch to
+  // English, confirm the panel follows, and switch back.
+  await setLanguage('en');
+  await click('Resources', '资源');
   await waitFor('Python dependency installation failed');
   await screenshot('05-english.png');
-  await evaluate(`document.querySelector('button[title="切换到中文"]').click()`);
+  await setLanguage('zh');
+  await click('资源', 'Resources');
   if (process.env.PS_BRIDGE_UI_REAL_ROOT) {
     state = await createPSBridgeService({ getRoot: () => process.env.PS_BRIDGE_UI_REAL_ROOT, getSettings: () => settings, isComfyRunning: () => false }).getStatus();
-    await click('重新检查');
+    await click('重新检查', 'Check again');
     // A previous fixture error is intentionally retained until a new operation; reload the component to display the real state.
-    await window.reload(); await delay(500); await click('设置');
+    await window.reload(); await delay(500); await click('资源', 'Resources');
     await waitFor('请安装 comfyui-ps-bridge-nodes');
     assert.equal(state.canUpdate, true);
     assert.ok(!(await text()).includes('移出 custom_nodes'));
@@ -103,8 +161,14 @@ async function main() {
   // Verify the actual preload also works from an ASAR archive and that Python is unpacked.
   const packageRoot = path.join(output, 'package-source');
   await fs.mkdir(path.join(packageRoot, 'electron'), { recursive: true });
-  for (const name of ['preload.cjs', 'ps-bridge-service.cjs', 'ps-bridge-download.cjs', 'ps-bridge-probe.py']) {
+  for (const name of ['preload.cjs', 'ps-bridge-service.cjs', 'ps-bridge-download.cjs', 'ps-bridge-probe.py', 'encoding.cjs', 'environment.cjs']) {
     await fs.copyFile(path.resolve('electron', name), path.join(packageRoot, 'electron', name));
+  }
+  // The download helper pulls in the archive libraries; the packed service
+  // needs them resolvable from inside the archive.
+  await fs.mkdir(path.join(packageRoot, 'node_modules'), { recursive: true });
+  for (const name of ['yauzl', 'extract-zip']) {
+    await fs.cp(path.resolve('node_modules', name), path.join(packageRoot, 'node_modules', name), { recursive: true });
   }
   const packed = path.join(output, 'app.asar');
   await asar.createPackageWithOptions(packageRoot, packed, { unpack: '*.py' });

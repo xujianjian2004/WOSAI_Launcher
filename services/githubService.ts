@@ -175,15 +175,6 @@ export async function fetchAllVersions(
   return { stable, dev };
 }
 
-export const fetchVersions = async (
-  type: 'stable' | 'dev',
-  forceRefresh = false,
-  settings?: AppSettings
-): Promise<VersionInfo[]> => {
-  const result = await fetchAllVersions(forceRefresh, settings);
-  return type === 'stable' ? result.stable : result.dev;
-};
-
 /** Stable releases from GitHub API (only valid for a GitHub-hosted origin). */
 async function fetchStableFromGitHub(): Promise<VersionInfo[]> {
   console.log('[fetchStableFromGitHub] Fetching releases from GitHub API...');

@@ -361,7 +361,6 @@ test('development, portable EXE and unpacked EXE resolve the same portable node 
       console: { log() {}, warn() {}, error() {} },
       require: name => {
         if (name === 'electron') return electron;
-        if (name === './license-service.cjs' || name === './update-service.cjs') return {};
         if (name.startsWith('./')) return require(path.resolve('electron', name));
         return require(name);
       },

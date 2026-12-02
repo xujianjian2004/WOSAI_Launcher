@@ -30,12 +30,12 @@ Report privately with:
 
 ## Sensitive Data / 敏感信息
 
-Never commit API keys, RunningHub credentials, local filesystem paths, private config, build logs, packaged binaries, or dependency folders. Use the example files in this repository as templates and keep real values in ignored local files.
+Never commit API keys, access tokens, local filesystem paths, private config, build logs, packaged binaries, or dependency folders. Use the example files in this repository as templates and keep real values in ignored local files.
 
-请勿提交 API Key、RunningHub 凭据、本地文件路径、私有配置、构建日志、打包二进制或依赖目录。请使用仓库中的示例文件作为模板，并把真实值保存在已忽略的本地文件中。
+请勿提交 API Key、访问令牌、本地文件路径、私有配置、构建日志、打包二进制或依赖目录。请使用仓库中的示例文件作为模板，并把真实值保存在已忽略的本地文件中。
 
 ## Secure Defaults / 安全默认值
 
-The launcher stores local user settings in `launcher-settings.json`. Legacy `rh-config.json` files remain ignored by Git after removal of the RunningHub page. Public remote launcher content belongs in `launcher-config.json`.
+The launcher stores local user settings in `launcher-settings.json`. Legacy `rh-config.json` files remain ignored by Git after removal of the RunningHub page. The launcher ships no remote configuration: the banner, the announcements and the resource links are bundled, so nothing is fetched from a remote endpoint at startup.
 
-启动器会把本地用户设置保存在 `launcher-settings.json`。RunningHub 页面移除后，旧的 `rh-config.json` 仍被 Git 忽略。公开远程启动器内容应放在 `launcher-config.json`。
+启动器会把本地用户设置保存在 `launcher-settings.json`。RunningHub 页面移除后，旧的 `rh-config.json` 仍被 Git 忽略。启动器不再下发远程配置：横幅、公告与资源链接都随程序打包，启动时不会访问任何远程地址。

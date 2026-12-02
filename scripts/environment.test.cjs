@@ -111,12 +111,12 @@ test('main.cjs resolves a desktop install with standalone-env and system git', a
     __dirname: path.join(root, 'launcher', 'electron'),
     process: { platform: process.platform, env: { ...process.env } },
     console: { log() {}, warn() {}, error() {} },
-    require: name => {
+require: name => {
       if (name === 'electron') return electron;
-      if (name === './license-service.cjs' || name === './update-service.cjs') return {};
       if (name.startsWith('./')) return require(path.resolve('electron', name));
       return require(name);
     },
+
   };
   vm.runInNewContext(mainSource + '\nmodule.exports = { getComfyDir, describeEnvironment };', context);
   const { getComfyDir, describeEnvironment } = context.module.exports;
