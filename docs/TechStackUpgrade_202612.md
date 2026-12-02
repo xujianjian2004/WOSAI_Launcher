@@ -177,3 +177,49 @@
 
 - builder 26 提示 `signAndEditExecutable: false` 会连图标/版本资源编辑一起跳过，并建议改用 `signExecutable: false`。当前保持原样：`scripts/afterPack.cjs` 已用 rcedit 自行写入图标与版本信息，行为不变；若以后去掉 afterPack 里的 rcedit，可一并切换到 `signExecutable: false`。
 - 下一批（① 构建链：Vite 8 / plugin-react 6 / TS 5.9.3）尚未开始，可直接在此提交之上继续。
+
+---
+
+## 附录 B：第 ① 批执行记录（构建链，2026-12-02）
+
+### 变更
+
+| 项 | 变更前 | 变更后 |
+|---|---|---|
+| vite | ^4.4.5（实装 4.5.14） | **^8.4.1** |
+| @vitejs/plugin-react | ^4.0.3 | **^6.3.1** |
+| typescript | ^5.0.2（实装 5.8.3） | **^5.9.3**（5.x 末版，按计划不越到 7.x） |
+| terser | ^5.44.1 | ^5.51.4 |
+| sharp | ^0.34.5 | ^0.35.6 |
+| autoprefixer | ^10.4.20 | ^10.7.1 |
+| png-to-ico | ^3.0.1 | ^3.0.2 |
+| wait-on / concurrently / cross-env | 7 / 8 / 7 | 9.5.1 / 10.1.0 / 10.1.0 |
+
+未动：`rcedit`（4.x，只在 `afterPack` 里写图标与版本号，属打包链路，留给后续批次）、`tailwindcss` 3.4.17（下一批 ④ 再动）、React 18（批次 ③）。
+
+`vite.config.ts` **零改动**即可工作：`base: './'`、`server.port/host/strictPort`、`build.minify: 'terser'` 与产物命名在 Vite 8 的 schema 中均未变。
+
+### 验收结果
+
+| 项 | 结果 |
+|---|---|
+| `tsc --noEmit`（TS 5.9.3） | 通过，无新增诊断 |
+| `node --test scripts/*.test.cjs` | 79/79 通过 |
+| `vite build` | 通过，1259 modules，js 336 KB / css 47 KB（与升级前基本持平，gzip 103 KB）；产物中无 dev-only 字符串（`react-dom.development`、`Warning: ` 均为 0） |
+| 开发服务器 | Vite 8.4.1 在 127.0.0.1:5174 正常启动，`strictPort` 生效 |
+| 开发态应用 | Electron 45 加载 Vite 8 的 dev server 正常渲染 |
+| 渲染进程异常 | 重新加载后零 exception / console error |
+| 主题揭示动画 | View Transition 正常；`prefers-reduced-motion` 下降级为瞬时（2ms 应用，无运行中过渡） |
+| PS 节点状态卡片 | 正常返回 `installed 0.3.6` |
+| 六个页面截图 | 启动 / 外观 / 版本 / 维护 / 控制台 / 关于：无错位、无样式丢失、协议双栏折行正常 |
+| 打包（portable） | `electron-builder --win portable` 通过，产出 exe 可启动并完整渲染（`file://` 下相对路径正常，验证了 `base: './'` 在 Vite 8 仍然成立） |
+
+### 备注
+
+- Vite 8 报的产物大小口径与 Vite 4 略有差异（Vite 8 报 352.94 kB，实际文件 336,351 字节），比较体积时以文件实际大小为准。
+- 下一批：③ React 19（含 lucide 1.x 图标名核对）；④ Tailwind 4 是改动最大的一批，需要六主题视觉回归。
+
+### 遗留
+
+- `.cache/v8-portable/win-unpacked`（约 388 MB）在打包后删除失败，疑似仍有文件句柄未释放；该目录在 `.gitignore` 内，不影响仓库，可在本机重启后清理。
+
