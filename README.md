@@ -1,46 +1,83 @@
-# WOSAI Launcher (V ComfyUI Launcher)
+# WOSAI Launcher
 
 [English](README.md) | [中文](README_CN.md)
 
 <p align="center">
   <img src="https://img.shields.io/github/v/release/AIGCTV/V-comfyui-launcher?color=orange&label=release" />
-  <img src="https://img.shields.io/badge/platform-Windows-blue" />
+  <img src="https://img.shields.io/badge/platform-Windows%20x64-blue" />
+  <img src="https://img.shields.io/badge/electron-45-47848F" />
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0--only-blue.svg" alt="License"></a>
 </p>
 
 <p align="center">
   <a href="https://www.youtube.com/@aigc_tv" target="_blank"><img src="https://img.shields.io/badge/YouTube-AIGCTV-red?logo=youtube&logoColor=white" alt="YouTube"></a>
-  <a href="https://space.bilibili.com/3546670109296710" target="_blank"><img src="https://img.shields.io/badge/Bilibili-AIGCTV-FF69B4?logo=bilibili&logoColor=white" alt="Bilibili"></a>
+  <a href="https://space.bilibili.com/343804503" target="_blank"><img src="https://img.shields.io/badge/Bilibili-WOSAI-FF69B4?logo=bilibili&logoColor=white" alt="Bilibili"></a>
 </p>
 
-**WOSAI Launcher** — a ComfyUI launcher built for creators: one-click startup, visual version management, model sharing, and Photoshop workflow support for ComfyUI portable packages.
+**WOSAI Launcher** is a Windows desktop launcher for ComfyUI, built for creators: it turns "install ComfyUI", "manage the Python environment", "manage extensions", "switch versions" and "watch your hardware" — all of which normally mean typing commands — into a graphical interface.
 
-## Highlights
+Current version **1.2.0**, licensed under GPL-3.0-only.
 
-### 1. Visual Git version management
+---
 
-- Browse Stable and Dev branch histories from the UI.
-- Switch ComfyUI versions without typing Git commands.
-- Use a GitHub mirror/proxy option when network access is slow.
+## What it does
 
-### 2. Portable environment management
+Seven sidebar destinations plus two bottom entries:
 
-- Use bundled Python/Git by default.
-- Override Python or Git paths when you need a custom local environment.
-- Switch CPU/GPU launch modes from the dashboard.
+| Destination | Purpose |
+|---|---|
+| **Dashboard** | Start ComfyUI in one click (CPU / GPU), six directory shortcuts, live hardware panel, current version and banner |
+| **Console** | Live logs, export logs, clear (with undo), terminate process, one-click launch, open terminal |
+| **Versions** | Three tabs: **Kernel** (Stable / Dev history and switching), **Extensions** (enable, update, switch tag, uninstall), **Store** (search and install from the official registry) |
+| **Resources** | Install and update the PS Bridge node (the ComfyUI ↔ Photoshop link) |
+| **Maintenance** | Two tabs: **Environment** (installed pip packages, mirror speed test), **Backup** (back up, restore, migrate) |
+| **Settings** | Interface language, model sharing, launch arguments, environment, network |
+| **Appearance** | Six colour themes with matching banners; switching plays a View Transition circle reveal |
+| **About** | Product info, social links, user agreement |
 
-### 3. Model sharing
+### Highlights
 
-- Create model-directory symlinks for multiple ComfyUI portable packages.
-- Reduce duplicated model downloads and disk usage.
+**1. All three ComfyUI layouts are supported**
+The launcher detects the install layout and picks the interpreter itself:
+
+| Layout | Detected by | Python used |
+|---|---|---|
+| Desktop | `standalone-env/` or `ComfyUI/.comfy_environment` | `ComfyUI/.venv/Scripts/python.exe` (falls back to `standalone-env/python.exe`) |
+| Portable | `python_embeded/` | `python_embeded/python.exe` (with `PYTHONHOME` injected) |
+| Qiuye / HuiShi | `python/python.exe` (a full CPython, not embedded) | `python/python.exe` (**no** `PYTHONHOME` injected) |
+| Custom | path you type in Settings | your path |
+
+The ComfyUI install directory, the Python path and the Git path can all be overridden manually.
+
+**2. Visual version management**
+Browse the Stable and Dev commit histories and switch ComfyUI versions with one click. Switching asks for confirmation first and installs the dependencies for the detected layout afterwards (`pip install -r requirements.txt` for Desktop / Qiuye). When the network is slow, a GitHub mirror can be enabled, with several mirrors tried in turn.
+
+**3. The full extension lifecycle**
+- Search and install extensions from the official registry (`api.comfy.org`)
+- Detect whether upstream has new commits: a clickable red **Update**, or a grey non-clickable **Latest**
+- Bulk update everything at once
+- Dependency health check: read each extension's `requirements.txt`, compare against the packages installed locally, then bulk-install what is missing
+- Enable/disable extensions (the directory is renamed with a `.disabled` suffix — nothing is deleted), switch tags, and uninstall (moved into `.vlauncher-trash/`, so it can be restored)
+
+**4. Python environment management**
+List and search installed packages, install / upgrade / uninstall, install from a `.whl` or from a source directory, run `pip check` for dependency conflicts, export and re-import a requirements list, and benchmark six PyPI mirrors (choosing one applies it immediately).
+
+**5. Environment backup, restore and migration**
+The unit of backup is the **environment root** — not the directory containing `python.exe`, which would produce a useless copy. Pre-checks cover size, file count and free space on the target drive; progress is reported and the job can be cancelled at any time. A safety backup before restoring is on by default and can be switched off.
+
+**6. Six colour themes**
+Frost White / Pine Green / Clear Sky Blue / Aurora Purple / Sunset Orange / Dusk Black, each with its own banner, ordered as a day running from morning to night. Switching reveals the new palette with a circle that grows out of the card you clicked.
+
+**7. Three languages**
+Simplified Chinese / Traditional Chinese / English. The Traditional build is generated from the Simplified one with `npm run i18n:tw` (OpenCC), with a protected-terms table so brand words are never mistranslated.
+
+---
 
 ## Installation
 
 ### 1. Git runtime
 
-The launcher uses Git for version management and updates. Install or unpack a Windows Git runtime before running version-management features.
-
-Suggested sources:
+Version management, updates and extension installs all need Git. Install or unpack a Windows Git build first:
 
 - [Git for Windows releases](https://github.com/git-for-windows/git/releases)
 - [Google Drive mirror](https://drive.google.com/file/d/12kELPaEiuC0DkMsCf3wOiDMp4_2UywR8/view?usp=sharing)
@@ -48,90 +85,150 @@ Suggested sources:
 
 ### 2. Directory layout
 
+Place the launcher in the ComfyUI install root (the directory that contains `ComfyUI/main.py`):
+
 ```text
 ComfyUI_windows_portable/
-├── git/                  # Git runtime
-├── ComfyUI/              # ComfyUI source directory
-├── python_embedded/      # Portable Python environment
-├── launcher/             # Launcher source/resources for ZIP builds
-└── AIGCTV_Launcher.exe   # Single-file launcher build
+├── ComfyUI/                 # ComfyUI source
+│   ├── main.py
+│   ├── custom_nodes/
+│   ├── models/
+│   └── ...
+├── python_embeded/          # portable Python
+├── git/                     # portable Git (bundled with some packages)
+├── standalone-env/          # desktop environment
+└── V_comfyui_launcher_1.2.0_windows_x64.exe
 ```
 
-### 3. ComfyUI Desktop (standalone-env)
+You can also put it elsewhere and set the absolute path under **Settings → Environment → ComfyUI install directory**.
 
-The launcher also supports ComfyUI Desktop installations, for example:
+### 3. Run
 
-```text
-D:\Comfy-Desktop\ComfyUI-Installs\ComfyUI\
-├── ComfyUI\             # ComfyUI source, with its .venv
-├── standalone-env\      # uv-managed Python runtime
-├── .launcher\
-└── logs\
-```
+Double-click `V_comfyui_launcher_1.2.0_windows_x64.exe`. On first launch the environment, Python and Git are detected; then pick **GPU** or **CPU** on the dashboard and start.
 
-- Place the launcher in that install root (or its `.launcher` folder), **or** set `comfyDir` in **Settings → Environment → ComfyUI Install Root** to that path.
-- ComfyUI is launched with `ComfyUI\.venv\Scripts\python.exe` when available, falling back to `standalone-env\python.exe`. `PYTHONHOME` is deliberately not set for this layout.
-- Desktop installs have no bundled `git/cmd/git.exe`; the launcher uses `git.exe` from `PATH` (Git for Windows). Set **Git Path Override** if Git is installed elsewhere.
-- The portable package's `update/update_comfyui.bat` is not present in Desktop installs; use the Versions page for Git-based version switching.
+---
 
-### 4. Quick start
+## Usage
 
-1. Organize your directories as shown above.
-2. Run `AIGCTV_Launcher.exe`.
-3. After environment detection is complete, select **GPU** or **CPU** and start ComfyUI.
+- **Dashboard**: the banner carries the product title; the six shortcut tiles open the root directory, custom nodes, input, output, workflows and models; the footer shows the current ComfyUI version, the CPU/GPU switch, the start button and the status. The hardware panel reports processor, VRAM, memory and disk usage plus GPU temperature and power draw, live.
+- **Console**: exporting logs opens a confirmation dialog and then the system save dialog; a cleared log can be undone within 8 seconds. "Terminate process / One-click launch" carry text, while "open terminal / clear" are icon-only.
+- **Versions → Extensions**: the row switch toggles an extension; **Update** is red and clickable, **Latest** is grey and not. "Update all" on the right shows a badge with the number of pending updates.
+- **Maintenance → Environment**: the search box filters the installed packages; picking a mirror in the dropdown applies it immediately and the speed test reports the latency of every source.
 
-## Documentation
+See [docs/UserGuide.md](docs/UserGuide.md) and [docs/UserGuide_CN.md](docs/UserGuide_CN.md) for the full walkthrough.
 
-[![ComfyUI V-Launcher Tutorial](docs/images/banner2.webp)](https://www.youtube.com/watch?v=OL3lZimy85s)
+---
 
-See the detailed manual: [V ComfyUI Launcher User Manual](docs/UserGuide.md)
-
-The manual covers:
-
-1. Dashboard: basic operation and directory shortcuts.
-2. Console: logs and dependency installation.
-3. Versions: ComfyUI update and rollback.
-4. Settings: model sharing and advanced configuration.
-5. Themes: dark and light mode.
-
-## Build and Development
+## Development
 
 ```bash
-# Install dependencies
-npm install
-
-# Start development environment
-npm run electron:dev
-
-# Build source bundle
-npm run build
-
-# Build portable release
-npm run electron:build:portable
+npm install          # install dependencies
+npm run electron:dev # run Vite and Electron together
+npm run build        # type-check with tsc, then build with Vite
 ```
 
-Release binaries or ZIP packages should be published with the corresponding source code for the exact release tag or commit.
+In development Electron loads `http://127.0.0.1:5174/index.html` (`base: './'`).
 
-## Modification Notice
+### Tests
 
-This project contains modifications by AIGCTV.
+```bash
+node --test scripts/*.test.cjs   # 84 tests
+```
 
-Modified date: 2026-06-01
+| Test file | Covers |
+|---|---|
+| `encoding.test.cjs` | Log decoding, ANSI stripping, emoji / control-character sanitising |
+| `environment.test.cjs` | Layout detection and Python / Git resolution for all four layouts |
+| `custom-nodes-service.test.cjs` | Listing, enabling, updating, uninstalling, path-escape guards |
+| `ps-bridge-service.test.cjs` | PS Bridge install, adoption of manual installs, verification, ZIP extraction |
+| `env-service.test.cjs` | pip operations, version lookup, requirements parsing |
+| `backup-service.test.cjs` | Backup / restore / migrate and the pre-checks |
+| `hardware-stats.test.cjs` | Hardware sampling and degradation |
+| `theme-contrast.test.cjs` | Contrast, chroma and gold/orange separation for all six themes |
+| `tailwind-theme.test.cjs` | Theme tokens must resolve per element (guards against a frozen `@theme`) |
+| `lucide-icons.test.cjs` | Every lucide icon name exists in the installed version |
+| `security-audit.test.cjs` | Source and history scanning rules |
 
-Major changes:
+### Security checks
 
-- Added RunningHub workflow integration.
-- Added visual Git version management.
-- Added model sharing and symlink management.
-- Added Photoshop workflow support.
-- Added public-source packaging hygiene and security documentation.
+```bash
+npm run security:check          # scan the source tree
+npm run security:history        # scan the commit history
+npm run security:install-hooks  # enable the local pre-commit / pre-push hooks
+```
 
-## Third-Party Plugin Notice
+### Release build
 
-`launcher-config.json` links to `https://github.com/AIGCTV/comfyui-photoshop-fix`, which is related to the upstream `NimaNzrii/comfyui-photoshop` project. That plugin is not licensed by this repository. If a release bundles that plugin or a modified copy of it, confirm and follow the plugin's own license and any required author permissions first.
+```bash
+npm run release:build   # audit → build → package → verify
+```
 
-## License
+Output lands in `dist-electron/release-<version>-<date>-<timestamp>/` and contains the portable exe, the zip, `SHA256SUMS_*.txt`, `security-audit.json` and `release-manifest.json`.
 
-This project is licensed under the GNU General Public License v3.0 only (`GPL-3.0-only`).
+The release policy requires a new numeric `major.minor.patch` version that does not collide with an existing tag; rebuilding the same version is refused.
 
-See [LICENSE](./LICENSE) for details.
+---
+
+## Tech stack
+
+| | Version |
+|---|---|
+| Electron | 45.6.0 (Chromium 156) |
+| React / React DOM | 19.3.1 |
+| TypeScript | 5.9.3 |
+| Vite | 8.4.1 |
+| Tailwind CSS | 4.3.5 (`@theme inline`) |
+| electron-builder | 26.18.0 |
+
+The batch plan, the breakages hit and the acceptance data for the stack upgrade are recorded in [docs/TechStackUpgrade_202612.md](docs/TechStackUpgrade_202612.md).
+
+---
+
+## Project layout
+
+```text
+electron/            main process (CommonJS)
+  main.cjs             window, IPC registration, starting ComfyUI
+  preload.cjs          renderer bridge
+  environment.cjs      layout detection and Python / Git resolution
+  custom-nodes-service.cjs  extension list / enable / update / install / uninstall
+  env-service.cjs      pip package queries and operations
+  backup-service.cjs   backup / restore / migrate
+  hardware-stats.cjs   CPU / VRAM / memory / disk / GPU
+  ps-bridge-service.cjs     PS Bridge install and update
+  encoding.cjs         log decoding and character sanitising
+components/         renderer pages
+  Dashboard.tsx        dashboard
+  Console.tsx          console
+  Versions.tsx         versions (kernel / extensions / store)
+  MaintenancePage.tsx  maintenance (environment / backup)
+  ResourcesPage.tsx    resources (PS Bridge)
+  AppearancePage.tsx   appearance (themes)
+  About.tsx            about
+services/           front-end services (themes, remote config, GitHub, mirrors)
+scripts/            build, audit, test and release scripts
+i18n/               zh.json / zh-TW.json / en.json
+public/             icon, logo, six theme banners
+docs/               design documents and user manuals
+```
+
+---
+
+## Known limitations
+
+- Windows x64 only.
+- Extension tasks are globally exclusive: while one clone is running, other extension operations report "a task is already running".
+- `.vlauncher-trash/` only grows; uninstalled extensions must be restored or removed from it by hand.
+- Interface language and theme live in `localStorage` (per installed instance) and do not travel with `launcher-settings.json` to another machine.
+
+---
+
+## License and credits
+
+This project is licensed under the **GPL-3.0-only**. See [LICENSE](LICENSE).
+
+- Includes [Electron](https://electronjs.org/) (MIT); the license copy is in [LICENSE.electron.txt](LICENSE.electron.txt).
+- Icons come from [Lucide](https://lucide.dev/) (ISC); the GitHub mark on the About page is Octicons' `mark-github` (MIT).
+- Traditional Chinese conversion uses [OpenCC JS](https://github.com/BYVoid/OpenCC-js) (Apache-2.0).
+
+See [NOTICE.md](NOTICE.md) for the modification notice and third-party components, [SECURITY.md](SECURITY.md) for the security policy, and [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidelines.

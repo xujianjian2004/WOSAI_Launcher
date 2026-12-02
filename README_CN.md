@@ -1,46 +1,83 @@
-# WOSAI 万象启动器（V ComfyUI Launcher）
+# WOSAI 万象启动器
 
 [English](README.md) | [中文](README_CN.md)
 
 <p align="center">
   <img src="https://img.shields.io/github/v/release/AIGCTV/V-comfyui-launcher?color=orange&label=release" />
-  <img src="https://img.shields.io/badge/platform-Windows-blue" />
+  <img src="https://img.shields.io/badge/platform-Windows%20x64-blue" />
+  <img src="https://img.shields.io/badge/electron-45-47848F" />
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0--only-blue.svg" alt="License"></a>
 </p>
 
 <p align="center">
   <a href="https://www.youtube.com/@aigc_tv" target="_blank"><img src="https://img.shields.io/badge/YouTube-AIGCTV-red?logo=youtube&logoColor=white" alt="YouTube"></a>
-  <a href="https://space.bilibili.com/3546670109296710" target="_blank"><img src="https://img.shields.io/badge/Bilibili-AIGCTV-FF69B4?logo=bilibili&logoColor=white" alt="Bilibili"></a>
+  <a href="https://space.bilibili.com/343804503" target="_blank"><img src="https://img.shields.io/badge/Bilibili-WOSAI-FF69B4?logo=bilibili&logoColor=white" alt="Bilibili"></a>
 </p>
 
-**WOSAI 万象启动器**：面向创作者的 ComfyUI 启动器：支持一键启动、可视化版本管理、模型共享，以及面向 Photoshop 工作流的 ComfyUI 辅助能力。
+**WOSAI 万象启动器** 是一款面向创作者的 Windows 桌面端 ComfyUI 启动器：把「装 ComfyUI」「管 Python 环境」「管插件」「换版本」「看硬件」这些原本要敲命令的活儿，收进一个图形界面。
 
-## 核心亮点
+当前版本 **1.2.0**，GPL-3.0-only 授权。
 
-### 1. 可视化 Git 版本管理
+---
 
-- 在界面中浏览 Stable 和 Dev 分支历史。
-- 不需要手动输入 Git 命令即可切换 ComfyUI 版本。
-- 网络较慢时可启用 GitHub 镜像/代理选项。
+## 功能一览
 
-### 2. 便携环境管理
+侧栏共七项，外加底部两个入口：
 
-- 默认使用整合包内置 Python/Git。
-- 支持指定本机 Python 或 Git 路径。
-- 可在启动页切换 CPU/GPU 运行模式。
+| 入口 | 做什么 |
+|---|---|
+| **启动** | 一键拉起 ComfyUI（CPU / GPU 切换）、六个目录快捷方式、硬件资源实时面板、当前版本与横幅 |
+| **控制台** | 实时日志、导出日志、清空（可撤销）、终止进程、一键启动、打开终端 |
+| **版本** | 三个子页：**内核**（Stable / Dev 分支历史与切换）、**插件**（已装插件的启停 / 更新 / 换版 / 卸载）、**安装插件**（官方 Registry 搜索与安装） |
+| **资源** | PS Bridge 节点的安装与更新（ComfyUI 与 Photoshop 联动） |
+| **维护** | 两个子页：**环境**（已装 pip 包管理、镜像源测速）、**备份**（备份 / 还原 / 迁移） |
+| **设置** | 界面语言、模型共享、启动参数、环境设置、网络设置 |
+| **外观** | 六套配色主题 + 对应横幅，切换带 View Transition 圆形揭示动画 |
+| **关于** | 产品信息、社媒入口、用户协议 |
 
-### 3. 模型共享
+### 亮点
 
-- 为多个 ComfyUI 整合包创建模型目录软链接。
-- 减少重复下载和磁盘占用。
+**1. 三种 ComfyUI 布局都能管**
+启动器自动识别安装结构并挑选解释器：
 
-## 安装说明
+| 布局 | 特征 | 使用的 Python |
+|---|---|---|
+| 桌面版 | `standalone-env/` 或 `ComfyUI/.comfy_environment` | `ComfyUI/.venv/Scripts/python.exe`（缺失时回退 `standalone-env/python.exe`） |
+| 便携版 | `python_embeded/` | `python_embeded/python.exe`（注入 `PYTHONHOME`） |
+| 秋枼 / 绘世 | `python/python.exe`（完整 CPython，非嵌入式） | `python/python.exe`（**不注入** `PYTHONHOME`） |
+| 自定义 | 设置里手动指定 | 你填的路径 |
+
+也可以在设置里手动覆盖 ComfyUI 安装目录、Python 路径、Git 路径。
+
+**2. 可视化版本管理**
+直接浏览 Stable / Dev 的提交历史，一键切换 ComfyUI 版本；切换前会二次确认，切换后按布局自动装依赖（桌面版 / 绘世走 `pip install -r requirements.txt`）。网络慢时可开启 GitHub 镜像，走多级镜像回退。
+
+**3. 插件全生命周期**
+- 从官方 Registry（`api.comfy.org`）搜索并安装扩展
+- 检测上游是否有新提交：有则显示红色可点的「更新」，没有则显示灰色不可点的「最新」
+- 一键批量更新
+- 依赖体检：逐个读插件的 `requirements.txt`，比对本机已装包，列出缺失项并批量补装
+- 启停插件（目录加 `.disabled` 后缀，不删文件）、切换 tag、卸载（移入 `.vlauncher-trash/`，可还原）
+
+**4. Python 环境管理**
+已装包列表 + 搜索、安装 / 升级 / 卸载 `.whl` / 从源码目录安装、`pip check` 依赖冲突检测、清单导出与导入还原、六个 PyPI 镜像源测速（选源即生效）。
+
+**5. 环境备份 / 还原 / 迁移**
+备份单位是**环境根目录**（不是 `python.exe` 所在目录，否则备份出来是废的）。支持预检（体积、文件数、目标盘剩余空间）、进度显示、随时取消；还原前自动备份默认开启，可取消勾选。
+
+**6. 六套配色主题**
+凝霜白 / 青松绿 / 晴空蓝 / 霞光紫 / 落日橙 / 暮色黑，每套自带横幅，颜色与横幅按「清晨 → 夜晚」的时间流排列。切换时新配色会从你点中的那张卡片扩散开来。
+
+**7. 三语界面**
+简体中文 / 繁體中文 / English。繁體由 `npm run i18n:tw` 从简体自动生成（OpenCC），品牌词有保护表，不会被误转。
+
+---
+
+## 安装
 
 ### 1. Git 运行环境
 
-启动器使用 Git 进行版本管理和更新。使用版本管理功能前，请先安装或解压 Windows Git 运行环境。
-
-推荐下载：
+版本管理、更新与插件安装都依赖 Git，请先安装或解压一份 Windows 版 Git：
 
 - [Git for Windows releases](https://github.com/git-for-windows/git/releases)
 - [Google Drive 镜像](https://drive.google.com/file/d/12kELPaEiuC0DkMsCf3wOiDMp4_2UywR8/view?usp=sharing)
@@ -48,90 +85,150 @@
 
 ### 2. 目录结构
 
+把启动器放在 ComfyUI 安装根目录里（该目录下应有 `ComfyUI/main.py`）：
+
 ```text
 ComfyUI_windows_portable/
-├── git/                  # Git 运行环境
-├── ComfyUI/              # ComfyUI 源码目录
-├── python_embedded/      # 便携 Python 环境
-├── launcher/             # ZIP 版本的启动器源码/资源
-└── AIGCTV_Launcher.exe   # 单文件启动器版本
+├── ComfyUI/                 # ComfyUI 源码
+│   ├── main.py
+│   ├── custom_nodes/
+│   ├── models/
+│   └── ...
+├── python_embeded/          # 便携版 Python
+├── git/                     # 便携版 Git（部分整合包自带）
+├── standalone-env/          # 桌面版环境
+└── V_comfyui_launcher_1.2.0_windows_x64.exe
 ```
 
-### 3. ComfyUI 桌面版（standalone-env）
+也可以放在别处，然后在 **设置 → 环境设置 → ComfyUI 安装目录** 里填绝对路径。
 
-启动器同样支持 ComfyUI 桌面版安装目录，例如：
+### 3. 运行
 
-```text
-D:\Comfy-Desktop\ComfyUI-Installs\ComfyUI\
-├── ComfyUI\             # ComfyUI 源码目录，内含 .venv
-├── standalone-env\      # uv 管理的 Python 运行环境
-├── .launcher\
-└── logs\
-```
+双击 `V_comfyui_launcher_1.2.0_windows_x64.exe`。首次启动会检测环境、Python 与 Git，随后在首页选择 **GPU** 或 **CPU** 并启动。
 
-- 可将启动器放在该安装根目录（或其 `.launcher` 子目录）中；也可以在 **设置 → 环境设置 → ComfyUI 安装目录** 中填写 `D:\Comfy-Desktop\ComfyUI-Installs\ComfyUI`。
-- 启动时优先使用 `ComfyUI\.venv\Scripts\python.exe`，若不存在则回退到 `standalone-env\python.exe`；该布局下不会设置 `PYTHONHOME`。
-- 桌面版没有便携包自带的 `git\cmd\git.exe`，启动器会使用 `PATH` 中的 `git.exe`（需安装 Git for Windows）；如 Git 安装在其他位置，请在 **Git 路径覆盖** 中指定。
-- 桌面版没有便携包的 `update\update_comfyui.bat`，版本切换请使用「版本管理」页面中的 Git 功能。
+---
 
-### 4. 快速开始
+## 使用
 
-1. 按上方结构组织目录。
-2. 运行 `AIGCTV_Launcher.exe`。
-3. 等待环境检测完成后，选择 **GPU** 或 **CPU** 并启动 ComfyUI。
+- **首页**：顶部横幅显示产品标题；左侧六格快捷入口分别打开 根目录 / 自定义插件 / 输入图片 / 输出图片 / 工作流 / 模型；底部显示当前 ComfyUI 版本、CPU/GPU 开关、启动按钮与状态；硬件资源面板实时显示处理器、显存、内存、磁盘占用与 GPU 温度功耗。
+- **控制台**：导出日志会先弹确认框再唤起系统另存对话框；清空后可 8 秒内撤销；「终止进程 / 一键启动」带文字，「打开终端 / 清空」只留图标。
+- **版本 → 插件**：行内开关即启停；「更新」为红色可点、「最新」为灰色不可点；工具栏右侧「一键更新」带待更新数量角标。
+- **维护 → 环境**：搜索框过滤已装包；右侧镜像源下拉选中即生效，测速结果显示各源延迟。
 
-## 使用文档
+更多细节见 [docs/UserGuide_CN.md](docs/UserGuide_CN.md) 与 [docs/UserGuide.md](docs/UserGuide.md)。
 
-[![ComfyUI V-Launcher Tutorial](docs/images/banner2.webp)](https://www.youtube.com/watch?v=OL3lZimy85s)
+---
 
-详细手册：[V ComfyUI Launcher 使用手册](docs/UserGuide_CN.md)
-
-手册内容包括：
-
-1. 启动：基础运行和快捷目录。
-2. 控制台：日志查看和依赖安装。
-3. 版本：ComfyUI 更新和回退。
-4. 设置：模型共享和高级配置。
-5. 主题：深色和浅色模式。
-
-## 构建与开发
+## 开发
 
 ```bash
-# 安装依赖
-npm install
-
-# 启动开发环境
-npm run electron:dev
-
-# 构建源码产物
-npm run build
-
-# 构建便携发布包
-npm run electron:build:portable
+npm install          # 安装依赖
+npm run electron:dev # 起 Vite + Electron 开发环境
+npm run build        # tsc 类型检查 + vite 产物构建
 ```
 
-发布 EXE 或 ZIP 时，应同时提供该发布版本对应 tag 或 commit 的完整源码。
+开发时 Electron 走 `http://127.0.0.1:5174/index.html`（`base: './'`）。
 
-## 修改说明
+### 测试
 
-本项目包含 AIGCTV 的修改内容。
+```bash
+node --test scripts/*.test.cjs   # 84 项
+```
 
-修改日期：2026-06-01
+| 测试文件 | 覆盖 |
+|---|---|
+| `encoding.test.cjs` | 日志解码、ANSI 剥离、emoji/控制符清洗 |
+| `environment.test.cjs` | 四种布局识别与 Python / Git 解析 |
+| `custom-nodes-service.test.cjs` | 插件启停、更新、卸载、目录越界防护 |
+| `ps-bridge-service.test.cjs` | PS Bridge 安装、接管、校验与 ZIP 解包 |
+| `env-service.test.cjs` | pip 操作、版本查询、清单解析 |
+| `backup-service.test.cjs` | 备份 / 还原 / 迁移与预检 |
+| `hardware-stats.test.cjs` | 硬件采样与降级 |
+| `theme-contrast.test.cjs` | 六套主题的对比度 / 彩度 / 金橙分离断言 |
+| `tailwind-theme.test.cjs` | 主题令牌必须逐元素解析（防止 `@theme` 冻结） |
+| `lucide-icons.test.cjs` | 所有 lucide 图标名在当前版本存在 |
+| `security-audit.test.cjs` | 源码 / 历史扫描规则 |
 
-主要修改：
+### 安全检查
 
-- 增加 RunningHub 工作流集成功能。
-- 增加可视化 Git 版本管理。
-- 增加模型共享和软链接管理。
-- 增加 Photoshop 工作流支持。
-- 增加公开源码打包清理和安全文档。
+```bash
+npm run security:check          # 扫描源码
+npm run security:history        # 扫描提交历史
+npm run security:install-hooks  # 启用本地 pre-commit / pre-push
+```
 
-## 第三方插件说明
+### 打包发布
 
-`launcher-config.json` 中链接到 `https://github.com/AIGCTV/comfyui-photoshop-fix`，该插件与上游 `NimaNzrii/comfyui-photoshop` 项目相关。该插件不由本仓库授权。如果发布包中直接打包该插件或其修改版，请先确认并遵守插件自身许可证以及可能需要的原作者授权。
+```bash
+npm run release:build   # 完整发布：审计 → 构建 → 打包 → 校验
+```
 
-## License
+产物落在 `dist-electron/release-<版本>-<日期>-<时间戳>/`，包含 portable exe、zip、`SHA256SUMS_*.txt`、`security-audit.json` 与 `release-manifest.json`。
 
-本项目使用 GNU General Public License v3.0 only (`GPL-3.0-only`) 授权。
+发布策略要求版本号必须是新的数字三元组（`major.minor.patch`）且不能与已有 tag 重复；同版本重建会被拒绝。
 
-详情请见 [LICENSE](./LICENSE)。
+---
+
+## 技术栈
+
+| | 版本 |
+|---|---|
+| Electron | 45.6.0（Chromium 156） |
+| React / React DOM | 19.3.1 |
+| TypeScript | 5.9.3 |
+| Vite | 8.4.1 |
+| Tailwind CSS | 4.3.5（`@theme inline`） |
+| electron-builder | 26.18.0 |
+
+技术栈升级的批次划分、断点与验收记录见 [docs/TechStackUpgrade_202612.md](docs/TechStackUpgrade_202612.md)。
+
+---
+
+## 项目结构
+
+```text
+electron/            主进程（CommonJS）
+  main.cjs             窗口、IPC 注册、启动 ComfyUI
+  preload.cjs          渲染进程桥接
+  environment.cjs      四种布局识别与 Python / Git 解析
+  custom-nodes-service.cjs  插件列表 / 启停 / 更新 / 安装 / 卸载
+  env-service.cjs      pip 包查询与操作
+  backup-service.cjs   备份 / 还原 / 迁移
+  hardware-stats.cjs   CPU / 显存 / 内存 / 磁盘 / GPU
+  ps-bridge-service.cjs     PS Bridge 安装与更新
+  encoding.cjs         日志解码与字符清洗
+components/         渲染进程页面
+  Dashboard.tsx        首页
+  Console.tsx          控制台
+  Versions.tsx         版本（内核 / 插件 / 安装插件）
+  MaintenancePage.tsx  维护（环境 / 备份）
+  ResourcesPage.tsx    资源（PS Bridge）
+  AppearancePage.tsx   外观（主题）
+  About.tsx            关于
+services/           前端服务（主题、远端配置、GitHub、镜像源）
+scripts/            构建、审计、测试与发布脚本
+i18n/               zh.json / zh-TW.json / en.json
+public/             图标、LOGO、六套主题横幅
+docs/               设计文档与用户手册
+```
+
+---
+
+## 已知限制
+
+- 仅支持 Windows x64。
+- 插件任务全局互斥：一次克隆期间，其它插件操作会提示「已有任务在跑」。
+- `.vlauncher-trash/` 只增不减，卸载的插件需要手动从该目录还原或清理。
+- 界面语言、主题等偏好存在 `localStorage`（按安装实例），不随 `launcher-settings.json` 迁移到其它机器。
+
+---
+
+## 许可与致谢
+
+本项目以 **GPL-3.0-only** 授权，详见 [LICENSE](LICENSE)。
+
+- 包含 [Electron](https://electronjs.org/)（MIT），许可副本见 [LICENSE.electron.txt](LICENSE.electron.txt)。
+- 图标素材来自 [Lucide](https://lucide.dev/)（ISC）；关于页的 GitHub 标志为 Octicons 的 `mark-github`（MIT）。
+- 繁體中文转换使用 [OpenCC JS](https://github.com/BYVoid/OpenCC-js)（Apache-2.0）。
+
+修改声明与第三方组件说明见 [NOTICE.md](NOTICE.md)，安全策略见 [SECURITY.md](SECURITY.md)，贡献指南见 [CONTRIBUTING.md](CONTRIBUTING.md)。
