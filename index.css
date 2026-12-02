@@ -593,6 +593,14 @@ html.light,
     transition: transform 220ms var(--ease-selection), width 220ms var(--ease-selection), opacity 140ms linear;
   }
 
+  /* Selected rail entry: a solid accent pill so the current page is never
+     ambiguous, even when the rail carries the palette tint. */
+  .ui-nav-active {
+    background-color: rgb(var(--blue-600));
+    color: var(--on-brand);
+    border-color: transparent;
+  }
+
   .ui-tab {
     position: relative;
     z-index: 1;

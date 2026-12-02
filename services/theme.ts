@@ -298,7 +298,7 @@ function paperAnchors(theme: ThemeDefinition): ThemeAnchors {
   return {
     page: fromHsl(hue, 0.22, 0.93),
     // Inset strips (tab tracks, table headers) sit one step below the page.
-    rail: fromHsl(hue, 0.16, 0.905),
+    rail: fromHsl(hue, 0.22, 0.8),
     card: fromHsl(hue, 0.1, 0.985),
     border: fromHsl(hue, 0.2, 0.87),
     text: fromHsl(hue, 0.14, 0.13),
@@ -313,8 +313,6 @@ function paperAnchors(theme: ThemeDefinition): ThemeAnchors {
  * accent for buttons, selection and focus. Bright accents are fills, so their
  * label variant is derived until it reads on paper.
  *
- * `--chrome` is the frame colour (title bar + rail): deep, low-chroma and
- * separate from the inset surfaces, which must stay light.
  */
 export function workspaceTokens(theme: ThemeDefinition): ThemeTokens {
   const definition: ThemeDefinition = theme.base === 'light'
@@ -325,8 +323,6 @@ export function workspaceTokens(theme: ThemeDefinition): ThemeTokens {
   tokens['--blue-300'] = ink;
   tokens['--blue-400'] = ink;
   tokens['--brand-ink'] = ink;
-  const [hue] = toHsl(theme.anchors.brand);
-  tokens['--chrome'] = `rgb(${triplet(theme.base === 'light' ? theme.anchors.rail : fromHsl(hue, 0.26, 0.2))})`;
   return tokens;
 }
 

@@ -46,12 +46,6 @@ const App: React.FC = () => {
   const { t } = useTranslation();
   const { themeId } = useTheme();
   const canvasTokens = useMemo(() => canvasTokensFor(themeId), [themeId]);
-  // The rail and the title bar share the calm rail tone of the workspace, so the
-  // frame stays identifiable without turning half the window into one colour.
-  const chromeTokens = useMemo<React.CSSProperties>(() => {
-    const chrome = (canvasTokens as Record<string, string>)['--chrome'];
-    return { '--chrome': chrome, backgroundColor: 'var(--chrome)' } as React.CSSProperties;
-  }, [canvasTokens]);
   const [currentTab, setCurrentTab] = useState<TabView>('dashboard');
   const [status, setStatus] = useState<AppStatus>(AppStatus.STOPPED);
   const [mode, setMode] = useState<RunMode>(RunMode.GPU);
@@ -477,7 +471,7 @@ const App: React.FC = () => {
   return (
     <div className="h-screen w-screen flex flex-col bg-gray-900 text-gray-100 overflow-hidden">
       {/* Custom Title Bar — double height so the product name reads as a header */}
-      <div className="h-16 flex items-center justify-between px-6 shrink-0 select-none" style={{ ...chromeTokens, WebkitAppRegion: 'drag' } as any}>
+      <div className="h-16 bg-gray-850 text-gray-200 flex items-center justify-between px-6 shrink-0 select-none" style={{ ...canvasTokens, WebkitAppRegion: 'drag' } as any}>
         <div className="flex items-center gap-3">
           <span className="text-[17px] font-semibold tracking-wide text-gray-100">{t('app.title')}</span>
           <span className="rounded-md border border-gray-700 bg-gray-800 px-2 py-0.5 text-[11px] tabular-nums text-gray-400">
@@ -527,7 +521,7 @@ const App: React.FC = () => {
       {/* Main Content */}
       <div className="flex-1 flex overflow-hidden">
         {/* Compact Sidebar */}
-        <div className="w-[88px] flex flex-col items-center pt-2 gap-1" style={chromeTokens}>
+        <div className="w-[88px] bg-gray-850 text-gray-300 flex flex-col items-center pt-2 gap-1" style={canvasTokens}>
           {/* Navigation Items */}
           <NavItem
             icon={<Play size={20} />}
@@ -685,8 +679,8 @@ const NavItem: React.FC<{
         w-[72px] h-[72px] flex flex-col items-center justify-center gap-1 rounded-lg
         transition-[background-color,border-color,color,transform] duration-150 active:scale-95
         ${active
-          ? 'bg-purple-600/20 text-purple-400 border border-purple-500/30'
-          : 'text-gray-400 border border-transparent hover:bg-wash hover:text-gray-200'
+          ? 'ui-nav-active border border-transparent'
+          : 'border border-transparent hover:bg-wash hover:text-gray-100'
         }
       `}
     >
