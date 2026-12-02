@@ -45,6 +45,7 @@ export interface ThemeDefinition {
   anchors: ThemeAnchors;
 }
 
+// Ordered as one day: 清晨 → 白昼 → 正午 → 黄昏 → 日落 → 夜晚.
 export const THEMES: ThemeDefinition[] = [
   {
     id: 'elegantWhite',
@@ -108,6 +109,21 @@ export const THEMES: ThemeDefinition[] = [
     }
   },
   {
+    id: 'sunset',
+    labelKey: 'sunset',
+    base: 'dark',
+    anchors: {
+      page: '#2A140B',
+      rail: '#391C11',
+      card: '#3E2318',
+      border: '#5C3B2D',
+      text: '#EFEDEC',
+      muted: '#B1A5A0',
+      brand: '#F2703A',
+      onBrand: '#220D04'
+    }
+  },
+  {
     id: 'dusk',
     labelKey: 'dusk',
     base: 'dark',
@@ -123,21 +139,6 @@ export const THEMES: ThemeDefinition[] = [
       muted: '#93A1B4',
       brand: '#3DABFF',
       onBrand: '#08111E'
-    }
-  },
-  {
-    id: 'sunset',
-    labelKey: 'sunset',
-    base: 'dark',
-    anchors: {
-      page: '#2A140B',
-      rail: '#391C11',
-      card: '#3E2318',
-      border: '#5C3B2D',
-      text: '#EFEDEC',
-      muted: '#B1A5A0',
-      brand: '#F2703A',
-      onBrand: '#220D04'
     }
   }
 ];
