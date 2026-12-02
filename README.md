@@ -100,7 +100,7 @@ ComfyUI_windows_portable/
 └── V_comfyui_launcher_1.2.0_windows_x64.exe
 ```
 
-You can also put it elsewhere and set the absolute path under **Settings → Environment → ComfyUI install directory**.
+You can also put it elsewhere and set the absolute path under **Settings → Environment → ComfyUI install directory**. [INSTALL.txt](INSTALL.txt) ships next to the executable with the same short version of these steps.
 
 ### 3. Run
 
@@ -132,7 +132,8 @@ In development Electron loads `http://127.0.0.1:5174/index.html` (`base: './'`).
 ### Tests
 
 ```bash
-node --test scripts/*.test.cjs   # 84 tests
+npm test                      # the whole suite: 87 tests
+node --test scripts/*.test.cjs  # same thing
 ```
 
 | Test file | Covers |
@@ -148,6 +149,7 @@ node --test scripts/*.test.cjs   # 84 tests
 | `tailwind-theme.test.cjs` | Theme tokens must resolve per element (guards against a frozen `@theme`) |
 | `lucide-icons.test.cjs` | Every lucide icon name exists in the installed version |
 | `security-audit.test.cjs` | Source and history scanning rules |
+| `license.test.cjs` | The GPL text and the install guide ship with every release |
 
 ### Security checks
 

@@ -22,7 +22,7 @@
 - `win-unpacked/`：与 ZIP 对应的应用目录。
 - `release-manifest.json`：版本、构建日期、允许文件、排除内容、运行配置和签名状态。
 
-打包内容为生产前端、Electron 应用代码、生产依赖、公开图片和构建版本信息。解压目录附带 GPL 许可证 `LICENSE`、`NOTICE.md` 以及 Electron/Chromium 许可证。`electron/ps-bridge-probe.py` 和 7-Zip 运行文件保持 ASAR 解包配置。
+打包内容为生产前端、Electron 应用代码、生产依赖、公开图片和构建版本信息。解压目录附带 GPL 许可证 `LICENSE`、`NOTICE.md`、安装说明 `INSTALL.txt` 以及 Electron/Chromium 许可证 `LICENSE.electron.txt`。`electron/ps-bridge-probe.py` 和 7-Zip 运行文件保持 ASAR 解包配置。
 
 不打包私有 `.env`、用户设置、ComfyUI、模型、已安装的 PS 节点、测试脚本与测试数据、日志、缓存或 Git 元数据。应用首次启动时读取或生成用户自己的本地设置。PS 节点由用户在资源页主动下载安装。
 

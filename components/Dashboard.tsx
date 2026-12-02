@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect } from 'react';
 import { Play, Square, Cpu, Zap, ChevronRight } from 'lucide-react';
 import buildInfo from '../build-info.json';
 import { AppStatus, RunMode } from '../types';

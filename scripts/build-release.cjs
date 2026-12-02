@@ -40,7 +40,9 @@ const config = {
     extraFiles: [
         ...(pkg.build.extraFiles || []),
         { from: 'LICENSE', to: 'LICENSE' },
-        { from: 'NOTICE.md', to: 'NOTICE.md' }
+        { from: 'NOTICE.md', to: 'NOTICE.md' },
+        { from: 'INSTALL.txt', to: 'INSTALL.txt' },
+        { from: 'LICENSE.electron.txt', to: 'LICENSE.electron.txt' }
     ],
     portable: {
         ...pkg.build.portable,

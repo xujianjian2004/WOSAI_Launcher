@@ -1,1 +1,14 @@
+# Normalise line endings in the repository itself: text files are stored with
+# LF, and the working copy keeps LF too, so a Windows clone does not produce a
+# whole-file diff on every checkout.
+* text=auto eol=lf
+
+# The hooks are shell scripts and must stay LF on every platform.
 .githooks/* text eol=lf
+
+# Binary assets are never touched.
+*.png binary
+*.webp binary
+*.jpg binary
+*.ico binary
+*.exe binary

@@ -100,7 +100,7 @@ ComfyUI_windows_portable/
 └── V_comfyui_launcher_1.2.0_windows_x64.exe
 ```
 
-也可以放在别处，然后在 **设置 → 环境设置 → ComfyUI 安装目录** 里填绝对路径。
+也可以放在别处，然后在 **设置 → 环境设置 → ComfyUI 安装目录** 里填绝对路径。同一份简短说明也随程序一起分发，见 [INSTALL.txt](INSTALL.txt)。
 
 ### 3. 运行
 
@@ -132,7 +132,8 @@ npm run build        # tsc 类型检查 + vite 产物构建
 ### 测试
 
 ```bash
-node --test scripts/*.test.cjs   # 84 项
+npm test                       # 全部测试：87 项
+node --test scripts/*.test.cjs  # 同上
 ```
 
 | 测试文件 | 覆盖 |
@@ -148,6 +149,7 @@ node --test scripts/*.test.cjs   # 84 项
 | `tailwind-theme.test.cjs` | 主题令牌必须逐元素解析（防止 `@theme` 冻结） |
 | `lucide-icons.test.cjs` | 所有 lucide 图标名在当前版本存在 |
 | `security-audit.test.cjs` | 源码 / 历史扫描规则 |
+| `license.test.cjs` | GPL 正文与安装说明随每次发布一起打包 |
 
 ### 安全检查
 

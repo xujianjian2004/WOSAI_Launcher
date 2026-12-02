@@ -179,14 +179,16 @@ const App: React.FC = () => {
           console.error("[Version Detection] Error:", e);
           setLocalComfyVersion({ hash: 'Error', fullHash: '', date: '' });
           setCurrentVersionId('Error');
-          addLog(`版本检测失败: ${e?.message || String(e)}`, 'error');
+          addLog(t('app.versionDetectFailed', { message: e?.message || String(e) }), 'error');
         }
       } else {
         setLocalComfyVersion({ hash: 'Demo-Mode', fullHash: '', date: '2025-01-01' });
       }
     };
     fetchLocalInfo();
-  }, []);  // 只在挂载时执行一次，避免 settings 变化导致重复调用
+    // Only on mount: a language change must not re-run the Git detection.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Fetch launcher version on startup
   useEffect(() => {
@@ -238,10 +240,10 @@ const App: React.FC = () => {
         unsubscribeStatus();
       };
     } else {
-      addLog("正在浏览器演示模式下运行 (未连接后端)", 'error');
+      addLog(t('app.demoMode'), 'error');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []); // Empty dependencies - only run once on mount
+  }, []); // Only on mount: the log stream is registered once.
 
   const handleStart = async () => {
     if (status === AppStatus.RUNNING || status === AppStatus.STARTING) return;
@@ -253,15 +255,15 @@ const App: React.FC = () => {
       if (window.electronAPI) {
         await window.electronAPI.startComfy(settings, mode);
       } else {
-        addLog("模拟启动...", 'system');
+        addLog(t('app.demoStart'), 'system');
         setTimeout(() => {
-          addLog("ComfyUI server started on port 8188", "info");
+          addLog(t('app.demoStarted'), "info");
           setStatus(AppStatus.RUNNING);
         }, 1000);
       }
     } catch (e) {
       setStatus(AppStatus.STOPPED);
-      addLog(`启动出错: ${e}`, 'error');
+      addLog(t('app.startFailed', { message: String(e) }), 'error');
       setNotice({ text: String(e), tone: 'error' });
     }
   };
@@ -283,10 +285,10 @@ const App: React.FC = () => {
 
   const handleOpenCmd = async () => {
     if (window.electronAPI) {
-      addLog("正在打开终端环境...", "system");
+      addLog(t('app.openTerminal'), "system");
       await window.electronAPI.openTerminal(settings);
     } else {
-      alert("请在桌面版中使用此功能");
+      alert(t('app.terminalDesktopOnly'));
     }
   };
 
@@ -295,10 +297,11 @@ const App: React.FC = () => {
     if (updatingRef.current) return;
     updatingRef.current = true;
     setIsUpdating(true);
-    // REMOVED: setCurrentTab('console');  <-- Requested change: Don't jump pages
+    // The page stays put: the switch reports itself through the log and the
+    // notice, so the user does not lose the version list they picked from.
 
     try {
-      addLog(`准备切换到版本: ${version.id}`, 'system');
+      addLog(t('app.switchPreparing', { version: version.id }), 'system');
 
       if (window.electronAPI) {
         // Use the full hash when available: a short hash from a different
@@ -313,7 +316,7 @@ const App: React.FC = () => {
           await window.electronAPI.gitCommand(`cat-file -e ${target}^{commit}`, settings);
           commitExists = true;
         } catch (_error) {
-          addLog(`提交 ${version.id} 不在本地仓库，尝试从远端获取...`, 'info');
+          addLog(t('app.switchCommitMissing', { version: version.id }), 'info');
           try {
             await window.electronAPI.gitCommand(`fetch origin ${target}`, settings);
           } catch (_fetchError) {
@@ -327,13 +330,13 @@ const App: React.FC = () => {
           } catch (_stillMissing) { /* reported below */ }
         }
         if (!commitExists) {
-          throw new Error(`提交 ${version.id} 不在当前仓库中。版本列表与 Git 远端不一致，请点击"刷新列表"后重试。`);
+          throw new Error(t('app.switchCommitUnknown', { version: version.id }));
         }
 
-        addLog(`执行: git checkout ${target}...`, "info");
+        addLog(t('app.switchCheckout', { target }), "info");
         await window.electronAPI.gitCommand(`checkout ${target}`, settings);
 
-        addLog('版本切换成功!', 'system');
+        addLog(t('app.switchDone'), 'system');
 
         // Re-fetch local version info after checkout
         try {
@@ -365,8 +368,8 @@ const App: React.FC = () => {
             date: formattedDate
           });
 
-          addLog(`当前版本已更新: ${shortHash}`, 'system');
-          setNotice({ text: `已切换到版本 ${shortHash}`, tone: 'success' });
+          addLog(t('app.switchUpdated', { version: shortHash }), 'system');
+          setNotice({ text: t('app.switchNotice', { version: shortHash }), tone: 'success' });
         } catch (error) {
           console.error('[Version Update] Failed to refresh version info:', error);
           setCurrentVersionId(version.id);
@@ -377,27 +380,27 @@ const App: React.FC = () => {
         try {
           const result = await window.electronAPI.runUpdateScript();
           if (result && !result.success && result.message) {
-            addLog(`依赖同步未执行: ${result.message}`, 'info');
+            addLog(t('app.depsSkipped', { message: result.message }), 'info');
           }
         } catch (depError) {
-          addLog(`依赖同步失败: ${depError}`, 'error');
+          addLog(t('app.depsFailed', { message: String(depError) }), 'error');
         }
       } else {
         setTimeout(() => {
-          addLog('模拟切换成功', 'system');
+          addLog(t('app.demoSwitched'), 'system');
           setCurrentVersionId(version.id);
           setIsUpdating(false);
         }, 2000);
         return;
       }
     } catch (e) {
-      addLog(`操作失败: ${e}`, 'error');
+      addLog(t('app.operationFailed', { message: String(e) }), 'error');
       setNotice({ text: String(e), tone: 'error' });
     } finally {
       updatingRef.current = false;
       setIsUpdating(false);
     }
-  }, [addLog, settings]);
+  }, [addLog, settings, t]);
 
   const renderContent = () => {
     switch (currentTab) {
@@ -436,7 +439,7 @@ const App: React.FC = () => {
               const newSettings = { ...settings, useGitHubProxy: enabled };
               setSettings(newSettings);
               if (window.electronAPI) window.electronAPI.saveSettings(newSettings);
-              addLog(`GitHub代理已${enabled ? '启用' : '关闭'}`, 'system');
+              addLog(t(enabled ? 'app.proxyEnabled' : 'app.proxyDisabled'), 'system');
             }}
             localVersion={localComfyVersion}
             settings={settings}

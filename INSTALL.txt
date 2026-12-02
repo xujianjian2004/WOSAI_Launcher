@@ -1,0 +1,31 @@
+WOSAI Launcher - Installation Guide
+===================================
+
+[IMPORTANT]
+Place the launcher in the ComfyUI install root: the directory that holds
+ComfyUI\main.py.
+
+Correct installation path example:
+  ComfyUI_windows_portable\
+
+After installation, the directory structure should look like:
+  ComfyUI_windows_portable\
+    +-- ComfyUI\
+    +-- python_embeded\
+    +-- VLauncher.exe          <- Launcher installed here
+    +-- ...
+
+[Portable Version Users]
+If you downloaded the portable zip, extract it into the directory above.
+
+[Notes]
+1. The launcher needs to access the ComfyUI directories to work properly.
+2. If it cannot find ComfyUI, set the install directory explicitly under
+   Settings -> Environment -> ComfyUI install directory.
+3. Creating a model symlink asks for administrator rights once; the rest of
+   the launcher runs as a normal user.
+
+The launcher itself is licensed under the GNU General Public License v3.0
+only; the full text is in the LICENSE file next to this guide.
+
+Copyright (C) 2026 AIGCTV. All rights reserved.

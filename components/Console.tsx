@@ -1,5 +1,5 @@
 ﻿import React, { useEffect, useRef, useState } from 'react';
-import { Terminal, Trash2, Play, Square, Download, X, Undo2, ArrowDown } from 'lucide-react';
+import { Terminal, Trash2, Play, Square, Download, X, ArrowDown } from 'lucide-react';
 import { LogEntry, AppStatus } from '../types';
 import { useTranslation } from '../i18n';
 

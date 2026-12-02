@@ -515,10 +515,6 @@ html.light,
     @apply hover:bg-wash hover:text-gray-100 disabled:opacity-45 disabled:cursor-not-allowed disabled:active:scale-100;
   }
 
-  .ui-card {
-    @apply rounded-lg border border-gray-700 bg-gray-800;
-  }
-
   /* Page scaffolding: the content uses the full width of the window */
   .ui-page {
     @apply w-full px-6 py-8;
@@ -637,14 +633,6 @@ html.light,
   .ui-toggle:focus-visible {
     outline: 2px solid var(--brand);
     outline-offset: 2px;
-  }
-
-  .ui-panel-title {
-    @apply text-sm font-semibold text-gray-100;
-  }
-
-  .ui-muted {
-    color: var(--text-muted);
   }
 
   /* Segmented control: fixed slots, deterministic sliding thumb */
@@ -837,10 +825,6 @@ html.light,
 .animate-pop { animation: ui-pop var(--duration-snap) var(--ease-selection); }
 
 /* Scrollbars */
-.scrollbar-hide::-webkit-scrollbar {
-  display: none;
-}
-
 .scrollbar-default::-webkit-scrollbar {
   width: 8px;
   height: 8px;
@@ -872,11 +856,9 @@ html.light,
   }
 }
 
-/* Short windows have to fit the banner, the notice strip, the shortcuts and
-   the hardware block above the run bar. The banner is the only element that
-   can give space back without losing any information. */
-/* The banner now covers the band the announcement used to occupy, so the
-   notice can float on the artwork without costing a row. */
+/* Short windows have to fit the banner, the shortcuts and the hardware block
+   above the run bar. The banner is the only element that can give space back
+   without losing any information. */
 .dash-hero {
   height: 204px;
   margin: 16px 32px 0;

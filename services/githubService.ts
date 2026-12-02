@@ -27,7 +27,6 @@ export interface RepoInfo {
 }
 
 const CACHE_KEY_PREFIX = 'comfyui_versions_';
-const CACHE_KEY_TIMESTAMP = 'comfyui_versions_timestamp';
 
 interface CacheData {
   stable: VersionInfo[];

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import React, { createContext, useCallback, useContext, useState, useEffect, ReactNode } from 'react';
 import zh from './zh.json';
 import zhTW from './zh-TW.json';
 import en from './en.json';
@@ -46,10 +46,14 @@ export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }
 
     useEffect(() => {
         document.documentElement.lang = HTML_LANG[language];
+        // The window title belongs to the interface language too, otherwise it
+        // stays Chinese in the English and Taiwanese builds.
+        document.title = translations[language].app.title;
     }, [language]);
 
     // 翻译函数：支持嵌套 key 和参数替换
-    const t = (key: string, params?: Record<string, string | number>): string => {
+    // 身份随语言而定：稳定的引用让依赖它的 effect 不会在每次渲染时重跑。
+    const t = useCallback((key: string, params?: Record<string, string | number>): string => {
         const keys = key.split('.');
         let result: any = translations[language];
 
@@ -72,7 +76,7 @@ export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }
         }
 
         return text;
-    };
+    }, [language]);
 
     return (
         <LanguageContext.Provider value={{ language, setLanguage, t }}>
