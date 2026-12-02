@@ -38,6 +38,8 @@ export interface ThemeDefinition {
   labelKey: string;
   /** Surface polarity this theme is built on. */
   base: ThemeMode;
+  /** Strictly achromatic: decorative hues (metric tiles) fold down to grey. */
+  monochrome?: boolean;
   anchors: ThemeAnchors;
 }
 
@@ -46,14 +48,15 @@ export const THEMES: ThemeDefinition[] = [
     id: 'elegantWhite',
     labelKey: 'elegantWhite',
     base: 'light',
+    monochrome: true,
     anchors: {
-      page: '#F4F3F1',
-      rail: '#EDEBE8',
-      card: '#FEFEFE',
-      border: '#DEDAD3',
-      text: '#231F1A',
-      muted: '#70685C',
-      brand: '#23201D',
+      page: '#FFFFFF',
+      rail: '#FFFFFF',
+      card: '#FFFFFF',
+      border: '#E3E3E3',
+      text: '#0F0F0F',
+      muted: '#6E6E6E',
+      brand: '#111111',
       onBrand: '#FFFFFF'
     }
   },

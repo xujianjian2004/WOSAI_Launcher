@@ -259,7 +259,7 @@ export const Versions: React.FC<VersionsProps> = ({ onUpdate, currentVersionId, 
             {topTab === 'kernel' && (<>
 
             {/* Header Section */}
-            <div className="px-6 pt-4 pb-2">
+            <div className="px-6 pt-4">
                 <div className="flex justify-between items-start mb-4">
                     <div>
                         <div className="flex items-center gap-2 mb-1">

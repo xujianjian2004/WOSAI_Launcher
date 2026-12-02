@@ -389,6 +389,29 @@ html.light {
     @apply text-lg font-semibold text-gray-100;
   }
 
+  /* Hero copy sits straight on the artwork: no white or black wash, because a
+     scrim greys the render and makes it look dirty. A shadow carries contrast
+     instead, so the image keeps its own colour. */
+  .hero-eyebrow {
+    color: rgba(255, 255, 255, 0.74);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+  }
+
+  .hero-title {
+    color: #ffffff;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.62), 0 10px 30px rgba(0, 0, 0, 0.45);
+  }
+
+  .hero-sub {
+    color: rgba(255, 255, 255, 0.86);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+  }
+
+  .hero-note {
+    color: rgba(255, 255, 255, 0.62);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+  }
+
   .ui-section-title {
     @apply text-sm font-semibold text-gray-200;
   }

@@ -12,8 +12,7 @@ import { THEMES, ThemeId, bannerFor } from '../services/theme';
  */
 export const AppearancePage: React.FC = () => {
     const { t } = useTranslation();
-    const { themeId, setThemeId, resetTheme, base } = useTheme();
-    const lightHero = base === 'light';
+    const { themeId, setThemeId, resetTheme } = useTheme();
 
     return (
         <div className="h-full overflow-y-auto scrollbar-default px-6 pt-4 pb-6">
@@ -104,18 +103,13 @@ export const AppearancePage: React.FC = () => {
                             className="absolute inset-0 h-full w-full object-cover"
                             style={{ objectPosition: '50% 86%' }}
                         />
-                        <div
-                            className={`absolute inset-0 bg-gradient-to-r ${lightHero
-                                ? 'from-white/95 via-white/80 to-white/40'
-                                : 'from-black/75 via-black/35 to-transparent'}`}
-                        />
                         <div className="absolute left-8 top-1/2 -translate-y-1/2">
-                            <div className={`text-[11px] font-medium ${lightHero ? 'text-gray-500' : 'text-white/70'}`}>ComfyUI</div>
-                            <div className={`mt-1 text-2xl font-bold tracking-tight ${lightHero ? 'text-gray-100' : 'text-white'}`}>
+                            <div className="hero-eyebrow text-[11px] font-medium">ComfyUI</div>
+                            <div className="hero-title mt-1 text-2xl font-bold tracking-tight">
                                 {t('app.title')}
                             </div>
                         </div>
-                        <div className={`absolute bottom-4 right-6 text-[11px] ${lightHero ? 'text-gray-500' : 'text-white/60'}`}>
+                        <div className="hero-note absolute bottom-4 right-6 text-[11px]">
                             {t('appearance.bannerNote')}
                         </div>
                     </div>

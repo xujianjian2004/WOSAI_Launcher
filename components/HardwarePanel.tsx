@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { HardwareStats } from '../types';
 import { useTranslation } from '../i18n';
+import { useTheme } from '../ThemeContext';
 
 const GB = 1073741824;
 
@@ -33,8 +34,9 @@ const Tile: React.FC<{
     compact?: boolean;
     wrap?: boolean;
     tone?: Tone;
-}> = ({ label, value, sub, percent, compact, wrap, tone = 'neutral' }) => (
-    <div className={`min-w-0 rounded-lg border px-3 py-2 ${TILE_TONE[tone]}`}>
+    mono?: boolean;
+}> = ({ label, value, sub, percent, compact, wrap, tone = 'neutral', mono = false }) => (
+    <div className={`min-w-0 rounded-lg border px-3 py-2 ${mono ? TILE_TONE.neutral : TILE_TONE[tone]}`}>
         <div className="truncate text-[11px] text-gray-400" title={label}>{label}</div>
         <div
             className={`mt-1 text-gray-100 ${compact ? 'text-xs leading-4 font-medium' : 'text-lg leading-6 font-semibold'} ${wrap ? 'line-clamp-2 break-words' : 'truncate'}`}
@@ -46,7 +48,7 @@ const Tile: React.FC<{
         {typeof percent === 'number' && (
             <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-gray-700/70">
                 <div
-                    className={`h-full rounded-full transition-[width] duration-500 ease-out ${BAR_TONE[tone]}`}
+                    className={`h-full rounded-full transition-[width] duration-500 ease-out ${mono ? 'bg-gray-500' : BAR_TONE[tone]}`}
                     style={{ width: `${Math.min(Math.max(percent, 0), 100)}%` }}
                 />
             </div>
@@ -56,6 +58,7 @@ const Tile: React.FC<{
 
 export const HardwarePanel: React.FC = () => {
     const { t } = useTranslation();
+    const { monochrome } = useTheme();
     const [stats, setStats] = useState<HardwareStats | null>(null);
     const timer = useRef<number | null>(null);
 
@@ -127,6 +130,7 @@ export const HardwarePanel: React.FC = () => {
                             compact
                             wrap
                             tone="brand"
+                            mono={monochrome}
                         />
                         {gpu ? (
                             <Tile
@@ -135,9 +139,10 @@ export const HardwarePanel: React.FC = () => {
                                 sub={`${gb(gpu.used)} / ${gb(gpu.total)} GB`}
                                 percent={gpu.percent}
                                 tone="cyan"
+                                mono={monochrome}
                             />
                         ) : (
-                            <Tile label={t('hardware.vram')} value="—" sub={t('hardware.noGpu')} tone="cyan" />
+                            <Tile label={t('hardware.vram')} value="—" sub={t('hardware.noGpu')} tone="cyan" mono={monochrome} />
                         )}
                         <Tile
                             label={t('hardware.memory')}
@@ -145,6 +150,7 @@ export const HardwarePanel: React.FC = () => {
                             sub={memory ? `${gb(memory.used)} / ${gb(memory.total)} GB` : undefined}
                             percent={memory?.percent ?? null}
                             tone="green"
+                            mono={monochrome}
                         />
                         <Tile
                             label={`${t('hardware.disk')} ${disk?.path || ''}`.trim()}
@@ -152,10 +158,11 @@ export const HardwarePanel: React.FC = () => {
                             sub={disk ? `${gb(disk.used)} / ${gb(disk.total)} GB` : undefined}
                             percent={disk?.percent ?? null}
                             tone="amber"
+                            mono={monochrome}
                         />
                     </div>
 
-                    <div className="flex min-w-0 flex-col justify-center rounded-lg border border-cyan-500/20 bg-cyan-500/5 px-3 py-2">
+                    <div className={`flex min-w-0 flex-col justify-center rounded-lg border px-3 py-2 ${monochrome ? 'border-gray-700/60 bg-gray-900/50' : 'border-cyan-500/20 bg-cyan-500/5'}`}>
                         {gpu ? (
                             <>
                                 <div className="flex min-w-0 items-baseline gap-2">

@@ -82,8 +82,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
         }
     };
 
-    const { banner, base } = useTheme();
-    const lightHero = base === 'light';
+    const { banner } = useTheme();
     const isRunning = status === AppStatus.RUNNING || status === AppStatus.STARTING;
     const comfyVersionFailed = !comfyVersion.hash || comfyVersion.hash === 'Error' || comfyVersion.hash === 'Unknown';
 
@@ -106,18 +105,12 @@ export const Dashboard: React.FC<DashboardProps> = ({
                     style={{ objectPosition: '50% 86%' }}
                     onError={(event) => { (event.currentTarget as HTMLImageElement).style.opacity = '0'; }}
                 />
-                {/* The hero artwork is the same for both modes; a dark scrim
-                    keeps white text readable on dark themes, a light one keeps
-                    dark text readable on light themes. */}
-                <div
-                    className={`absolute inset-0 bg-gradient-to-r ${lightHero
-                        ? 'from-white/95 via-white/80 to-white/40'
-                        : 'from-black/75 via-black/35 to-transparent'}`}
-                />
+                {/* No scrim: a wash of white or black greys the artwork, so the
+                    text carries its own shadow instead. */}
                 <div className="absolute left-8 top-1/2 -translate-y-1/2">
-                    <div className={`text-xs font-medium ${lightHero ? 'text-gray-500' : 'text-white/70'}`}>ComfyUI</div>
-                    <h1 className={`mt-1 text-2xl font-bold tracking-wide ${lightHero ? 'text-gray-100' : 'text-white'}`}>{t('dashboard.heroTitle')}</h1>
-                    <p className={`mt-1 text-sm ${lightHero ? 'text-gray-400' : 'text-white/75'}`}>{t('dashboard.heroDesc')}</p>
+                    <div className="hero-eyebrow text-xs font-medium">ComfyUI</div>
+                    <h1 className="hero-title mt-1 text-2xl font-bold tracking-wide">{t('dashboard.heroTitle')}</h1>
+                    <p className="hero-sub mt-1 text-sm">{t('dashboard.heroDesc')}</p>
                 </div>
             </div>
 

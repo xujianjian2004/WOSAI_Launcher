@@ -5,6 +5,8 @@ interface ThemeContextType {
     themeId: ThemeId;
     /** Surface polarity of the current theme, for anything that cares (hero scrim). */
     base: 'dark' | 'light';
+    /** Achromatic theme: decorative hues are folded to grey. */
+    monochrome: boolean;
     banner: string;
     setThemeId: (id: ThemeId) => void;
     resetTheme: () => void;
@@ -47,10 +49,11 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     const value = useMemo<ThemeContextType>(() => ({
         themeId,
         base: definition.base,
+        monochrome: Boolean(definition.monochrome),
         banner: bannerFor(themeId),
         setThemeId: next => setThemeIdState(next),
         resetTheme: () => setThemeIdState(DEFAULT_THEME_ID)
-    }), [themeId, definition.base]);
+    }), [themeId, definition.base, definition.monochrome]);
 
     return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 };

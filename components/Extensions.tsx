@@ -739,11 +739,43 @@ export const ExtensionStore: React.FC<{
                     {loading ? <Loader2 size={13} className="animate-spin" /> : <Search size={13} />} {t('extensions.search')}
                 </button>
                 {total > 0 && (
-                    <span className="text-xs text-gray-400">{t('extensions.resultCount', { total })}</span>
+                    <span className="shrink-0 text-xs text-gray-400">{t('extensions.resultCount', { total })}</span>
                 )}
+
+                {/* Manual install sits in the same row as the search: it is the
+                    escape hatch for nodes that are not published to the registry. */}
+                <input
+                    value={manualUrl}
+                    onChange={event => setManualUrl(event.target.value)}
+                    placeholder={t('extensions.installUrlHint')}
+                    aria-label={t('extensions.installUrlHint')}
+                    className="ui-field min-w-0 flex-1 tabular-nums text-xs"
+                    onKeyDown={event => {
+                        if (event.key === 'Enter' && manualUrl.trim()) {
+                            event.preventDefault();
+                            startInstall(manualUrl.trim(), repoFolderName(manualUrl));
+                        }
+                    }}
+                />
+                <button
+                    type="button"
+                    onClick={() => manualUrl.trim() && startInstall(manualUrl.trim(), repoFolderName(manualUrl))}
+                    disabled={!manualUrl.trim() || !!installJob}
+                    className="ui-btn-primary shrink-0 px-4 py-1.5 tabular-nums"
+                >
+                    {installJob && installJob.url === manualUrl.trim() ? (
+                        <>
+                            <Loader2 size={13} className="animate-spin" /> {installJob.percent}%
+                        </>
+                    ) : (
+                        <>
+                            <Upload size={13} /> {t('extensions.install')}
+                        </>
+                    )}
+                </button>
                 {comfyRunning && (
-                    <span className="ml-auto flex items-center gap-1 text-xs text-statusWarning">
-                        <AlertTriangle size={12} /> {t('extensions.restartHint')}
+                    <span className="shrink-0 text-statusWarning" title={t('extensions.restartHint')} aria-label={t('extensions.restartHint')}>
+                        <AlertTriangle size={14} />
                     </span>
                 )}
             </form>
@@ -850,37 +882,6 @@ export const ExtensionStore: React.FC<{
                         )}
                     </div>
                 )}
-            </div>
-
-            {/* Manual install: the escape hatch for nodes that are not published
-                to the registry (a plain repository URL). */}
-            <div className="mt-3 flex items-center gap-2">
-                <input
-                    value={manualUrl}
-                    onChange={event => setManualUrl(event.target.value)}
-                    placeholder={t('extensions.installUrlHint')}
-                    className="ui-field flex-1 tabular-nums text-xs"
-                    onKeyDown={event => {
-                        if (event.key === 'Enter' && manualUrl.trim()) {
-                            startInstall(manualUrl.trim(), repoFolderName(manualUrl));
-                        }
-                    }}
-                />
-                <button
-                    onClick={() => manualUrl.trim() && startInstall(manualUrl.trim(), repoFolderName(manualUrl))}
-                    disabled={!manualUrl.trim() || !!installJob}
-                    className="ui-btn-primary px-4 py-1.5 tabular-nums"
-                >
-                    {installJob && installJob.url === manualUrl.trim() ? (
-                        <>
-                            <Loader2 size={13} className="animate-spin" /> {installJob.percent}%
-                        </>
-                    ) : (
-                        <>
-                            <Upload size={13} /> {t('extensions.install')}
-                        </>
-                    )}
-                </button>
             </div>
 
             {installFailure && (
