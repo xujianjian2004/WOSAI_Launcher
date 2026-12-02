@@ -745,15 +745,27 @@ html.light,
 /* Short windows have to fit the banner, the notice strip, the shortcuts and
    the hardware block above the run bar. The banner is the only element that
    can give space back without losing any information. */
+/* The banner now covers the band the announcement used to occupy, so the
+   notice can float on the artwork without costing a row. */
 .dash-hero {
-  height: 152px;
+  height: 204px;
   margin: 16px 32px 0;
   border-radius: 12px;
 }
 
+/* Floating notice: a dark glass strip, readable over any artwork while the
+   image still shows through. */
+.dash-notice {
+  border-radius: 10px;
+  background: rgba(10, 12, 16, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+  backdrop-filter: blur(12px) saturate(120%);
+}
+
 @media (max-height: 780px) {
   .dash-hero {
-    height: 88px;
+    height: 140px;
     margin: 12px 32px 0;
   }
 }
