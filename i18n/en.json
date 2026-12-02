@@ -239,9 +239,7 @@
     "interfaceLanguageDesc": "Choose the language used across the interface. Changes apply immediately."
   },
   "about": {
-    "pageTitle": "About",
     "publisher": "Published by WOSAI STUDIO ｜ 穿山阅海",
-    "tagline": "Create with AI, at the pace of your own inspiration",
     "qrHint": "Hover to see the QR code",
     "cards": {
       "github": {
@@ -266,20 +264,20 @@
       }
     },
     "termsTitle": "User agreement",
-    "termsIntro": "By using this launcher you confirm that you have read and accept this user agreement, and you agree not to do any of the following, nor to help anyone else do them:",
+    "termsIntro": "By using this launcher you accept this agreement and agree not to:",
     "terms": {
-      "1": "oppose the basic principles established by the Constitution;",
-      "2": "endanger national security, disclose state secrets, subvert state power or undermine national unity;",
-      "3": "harm national honour and interests;",
-      "4": "incite ethnic hatred or discrimination, or undermine ethnic solidarity;",
-      "5": "undermine state religious policy, or promote cults and feudal superstition;",
-      "6": "spread rumours, disrupt public order or undermine social stability;",
-      "7": "distribute obscene, pornographic, gambling, violent, homicidal or terror content, or incite crime;",
-      "8": "insult or slander others, or infringe their lawful rights and interests;",
-      "9": "commit other acts that violate the \"seven bottom lines\";",
-      "10": "create, upload or distribute any other content prohibited by laws and administrative regulations."
+      "1": "oppose the Constitution’s basic principles;",
+      "2": "endanger national security or unity, or leak state secrets;",
+      "3": "harm national honour or interests;",
+      "4": "incite ethnic hatred, discrimination or division;",
+      "5": "undermine religious policy, promote cults or superstition;",
+      "6": "spread rumours, or disrupt public order and stability;",
+      "7": "distribute obscene, pornographic, gambling, violent or terror content;",
+      "8": "insult or slander others, or infringe their lawful rights;",
+      "9": "breach any of the “seven bottom lines”;",
+      "10": "create or share content prohibited by law or regulation."
     },
-    "termsLiability": "Liability: any consequence and responsibility arising from your collection, processing or use of data in violation of laws and regulations rests entirely with you.",
+    "termsLiability": "Liability: any consequence of your unlawful collection, processing or use of data rests with you.",
     "copyright": "© 2026 WOSAI STUDIO ｜ 穿山阅海"
   },
   "common": {

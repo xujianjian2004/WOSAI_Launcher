@@ -239,9 +239,7 @@
     "interfaceLanguageDesc": "选择界面显示所用的语言，切换后立即生效。"
   },
   "about": {
-    "pageTitle": "关于",
     "publisher": "由 WOSAI STUDIO ｜ 穿山阅海 发布",
-    "tagline": "让 AI 与你一同创作，让灵感随心所欲",
     "qrHint": "悬停查看二维码",
     "cards": {
       "github": {

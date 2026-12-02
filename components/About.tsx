@@ -67,23 +67,25 @@ export const About: React.FC<AboutProps> = ({ version }) => {
         },
     ];
 
+    // The banner absorbs whatever height is left over, so the agreement needs no
+    // scrolling; if a locale's copy ever outgrows the window, the column scrolls
+    // rather than clipping the last clause.
     return (
         <div className="h-full overflow-y-auto scrollbar-default">
-            <div className="mx-auto w-full max-w-[1040px] px-8 pb-10 pt-4">
-                <h1 className="ui-page-title">{t('about.pageTitle')}</h1>
-
-                {/* The theme's own artwork keeps About inside the same world. */}
-                <div className="mt-4 overflow-hidden rounded-xl border border-gray-700 bg-gray-800">
+            <div className="mx-auto flex h-full min-h-full w-full max-w-[1040px] flex-col px-8 pb-6 pt-4">
+                {/* No page heading: the rail already says 关于, and the room is
+                    better spent keeping the agreement on one screen. */}
+                <div className="min-h-[104px] max-h-[280px] flex-1 overflow-hidden rounded-xl border border-gray-700 bg-gray-800">
                     <img
                         src={banner}
                         alt=""
-                        className="h-[230px] w-full object-cover"
+                        className="h-full w-full object-cover"
                         style={{ objectPosition: '50% 86%' }}
                         onError={(event) => { (event.currentTarget as HTMLImageElement).style.opacity = '0'; }}
                     />
                 </div>
 
-                <div className="mt-6 flex flex-col items-center text-center">
+                <div className="mt-5 shrink-0 flex flex-col items-center text-center">
                     <div className="text-2xl font-semibold tracking-wide text-gray-100">{t('app.title')}</div>
                     {version && (
                         <div className="mt-1 text-sm tabular-nums text-gray-400">V{version}</div>
@@ -91,7 +93,7 @@ export const About: React.FC<AboutProps> = ({ version }) => {
                     <div className="mt-1 text-sm text-gray-400">{t('about.publisher')}</div>
                 </div>
 
-                <div className="mt-6 grid grid-cols-5 gap-2.5">
+                <div className="mt-5 grid shrink-0 grid-cols-5 gap-2.5">
                     {cards.map((card) => (
                         <div key={card.id} className="relative">
                             <button
@@ -127,17 +129,22 @@ export const About: React.FC<AboutProps> = ({ version }) => {
                     ))}
                 </div>
 
-                <p className="mt-7 text-center text-sm text-gray-400">{t('about.tagline')}</p>
-
-                <section className="mt-9">
+                <section className="mt-5 shrink-0">
                     <h2 className="ui-section-title">{t('about.termsTitle')}</h2>
-                    <div className="ui-panel px-5 py-4 text-[13px] leading-6 text-gray-300">
+                    <div className="ui-panel px-5 py-3.5 text-[13px] leading-[21px] text-gray-300">
                         <p>{t('about.termsIntro')}</p>
-                        <ol className="mt-2 list-decimal space-y-0.5 pl-5">
-                            {TERMS.map((n) => (
-                                <li key={n}>{t(`about.terms.${n}`)}</li>
-                            ))}
-                        </ol>
+                        <div className="mt-2 grid grid-cols-2 gap-x-8">
+                            <ol className="list-decimal space-y-0.5 pl-5">
+                                {TERMS.slice(0, 5).map((n) => (
+                                    <li key={n}>{t(`about.terms.${n}`)}</li>
+                                ))}
+                            </ol>
+                            <ol start={6} className="list-decimal space-y-0.5 pl-5">
+                                {TERMS.slice(5).map((n) => (
+                                    <li key={n}>{t(`about.terms.${n}`)}</li>
+                                ))}
+                            </ol>
+                        </div>
                         <p className="mt-3">{t('about.termsLiability')}</p>
                     </div>
                     <div className="mt-6 text-center text-xs text-gray-500">{t('about.copyright')}</div>
