@@ -9,7 +9,7 @@
 /* The palette is a set of runtime variables: the theme switcher rewrites the
    tokens on <html>, so every colour below stays a var() and never a baked
    value. `<alpha-value>` keeps the opacity modifiers (bg-gray-800/50) working. */
-@theme {
+@theme inline {
   --color-wash: var(--wash);
   --color-control: rgb(var(--control-border));
   --color-brand: rgb(var(--blue-400));
@@ -593,7 +593,7 @@ html.light,
   }
 
   .ui-field::placeholder {
-    color: var(--color-gray-500);
+    color: rgb(var(--gray-400));
   }
 
   .ui-field:focus {

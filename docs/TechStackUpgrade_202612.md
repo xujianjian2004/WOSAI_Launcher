@@ -321,3 +321,39 @@
 
 方案 B 四批全部完成：① 构建链（Vite 8 / plugin-react 6 / TS 5.9.3）、② 内核与打包（Electron 45 / builder 26）、
 ③ 渲染层（React 19 / lucide 1.86）、④ 样式层（Tailwind 4）。TypeScript 仍停在 5.9.3，等 7.x 成熟再单独评估。
+---
+
+## 附录 E：Tailwind 4 迁移后的配色修正（2026-12-02）
+
+### 现象
+
+升级后浅纸工作区（霞光紫、青松绿、晴空蓝、落日橙）出现「反差过强」：画布是浅色纸面，卡片却仍是主题自己的深色（霞光紫的卡片实测 `#3A1D27`），画布与卡片的对比度高达 **12.7:1**，而「外观」页的预览色块（由 `workspaceTokens` 直接算出）始终是浅色——预览与实际对不上。
+
+### 原因
+
+不是配色本身变了，而是 Tailwind 4 的编译方式变了：
+
+| | 编译结果 | 变量在哪一层替换 |
+|---|---|---|
+| Tailwind 3 | `.bg-gray-800 { background-color: rgb(var(--gray-800) / 1) }` | 在**元素**上替换，画布的 `--gray-800` 覆盖能传到每张卡片 |
+| Tailwind 4 | `.bg-gray-800 { background-color: var(--color-gray-800) }` | `--color-gray-800: rgb(var(--gray-800))` 声明在 `:root`，自定义属性会**在声明处**把 var() 解析掉，于是整棵树继承的是升级前就冻结的深色值 |
+
+换句话说，`index.css` 里给浅色画布准备的那套 `--gray-*` 覆盖（`html.light, .ui-canvas:not(.is-dark)`）在 v4 下对所有 Tailwind 工具类失效了，只有画布自身因为带内联 `canvasTokens` 才是浅色。
+
+### 修正
+
+- `index.css`：`@theme` 改为 **`@theme inline`**——Tailwind 把取值直接写进工具类（`background-color: rgb(var(--gray-800))`），替换重新回到元素层，覆盖恢复生效。
+- `index.css`：`.ui-field::placeholder` 改用 `rgb(var(--gray-400))`（v3 的占位符基准色，比先前的 gray-500 更轻），同样走元素层。
+- 新增 `scripts/tailwind-theme.test.cjs`：断言 `@theme inline` 存在、调色板没有写死颜色、没有任何规则通过 `var(--color-*)` 读取主题色（那会把调色板冻结在 `:root`）。
+
+### 结果
+
+| 主题 | 画布 | 卡片 | 画布↔卡片对比度 |
+|---|---|---|---|
+| 霞光紫 | `#F1E9EC` | `#3A1D27` → **`#FCFBFB`** | 12.71 → **1.15** |
+| 青松绿 | `#ECF1E9` | **`#FBFCFB`** | → 1.1x |
+| 晴空蓝 | `#E9EDF1` | **`#FBFBFC`** | → 1.1x |
+| 落日橙 | `#F1ECE9` | **`#FCFBFB`** | → 1.1x |
+| 暮色黑（自带深色） | `#1A212E` | `#202635` | 1.07（不变） |
+
+界面重新回到「外观」页预览所展示的那套纸面配色，层级改由发丝描边承担（描边/卡片 1.31–1.37），文字对比度保持不变（正文 15.9:1，辅助文字 7.7:1）。暮色黑不受影响。
