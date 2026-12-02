@@ -6,10 +6,9 @@ import { THEMES, ThemeId, bannerFor } from '../services/theme';
 
 /**
  * Appearance gets its own destination instead of hiding inside Settings: the
- * whole page is the palette, so picking a colour is one click rather than
- * scrolling a long form. Each card is a miniature of the real chrome painted
- * with that theme's tokens plus a slice of its home banner, so the preview
- * cannot drift from what the theme actually looks like.
+ * whole page is the palette, so picking a colour is one click. Each card is a
+ * miniature of the real chrome — rail, page, card, one brand control — painted
+ * with that theme's own tokens, so the preview cannot drift from the result.
  */
 export const AppearancePage: React.FC = () => {
     const { t } = useTranslation();
@@ -26,9 +25,9 @@ export const AppearancePage: React.FC = () => {
             <section>
                 <h2 className="ui-section-title">{t('appearance.themes')}</h2>
                 <div className="ui-panel">
-                    <div className="grid grid-cols-2 gap-3 px-5 py-4 md:grid-cols-3 lg:grid-cols-5">
+                    <div className="grid grid-cols-2 gap-3 px-5 py-4 md:grid-cols-3 lg:grid-cols-6">
                         {THEMES.map(theme => {
-                            const { page, card, border, brand, muted } = theme.anchors;
+                            const { page, rail, card, border, brand, muted } = theme.anchors;
                             const active = themeId === theme.id;
                             const label = t(`themes.${theme.labelKey}`);
                             return (
@@ -39,28 +38,26 @@ export const AppearancePage: React.FC = () => {
                                     title={label}
                                     className={`group overflow-hidden rounded-xl border text-left transition-[border-color,background-color] duration-150 ${active ? 'border-brand bg-brandSoft' : 'border-gray-700 hover:border-gray-600'}`}
                                 >
-                                    <span className="relative block h-24 w-full overflow-hidden" style={{ background: page }}>
-                                        <img
-                                            src={bannerFor(theme.id)}
-                                            alt=""
-                                            className="absolute inset-x-0 top-0 h-10 w-full object-cover"
-                                            style={{ objectPosition: '50% 75%' }}
+                                    <span className="relative block h-[92px] w-full overflow-hidden" style={{ background: page }}>
+                                        <span
+                                            className="absolute left-0 top-0 h-full w-[14px]"
+                                            style={{ background: rail, borderRight: `1px solid ${border}` }}
                                         />
                                         <span
-                                            className="absolute left-0 top-0 h-full w-4"
-                                            style={{ background: card, borderRight: `1px solid ${border}` }}
-                                        />
-                                        <span
-                                            className="absolute left-7 top-11 h-7 w-[calc(100%-2.25rem)] rounded-md"
+                                            className="absolute left-[22px] top-[13px] h-[42px] w-[calc(100%-34px)] rounded-md"
                                             style={{ background: card, border: `1px solid ${border}` }}
                                         />
                                         <span
-                                            className="absolute bottom-2.5 left-7 h-2 w-10 rounded-full"
-                                            style={{ background: brand }}
+                                            className="absolute left-[28px] top-[21px] h-[10px] w-[42%] rounded-sm"
+                                            style={{ background: brand, opacity: 0.85 }}
                                         />
                                         <span
-                                            className="absolute bottom-2.5 left-[4.5rem] h-2 w-6 rounded-full"
+                                            className="absolute left-[28px] top-[37px] h-[6px] w-[58%] rounded-sm"
                                             style={{ background: muted, opacity: 0.45 }}
+                                        />
+                                        <span
+                                            className="absolute bottom-[12px] left-[22px] h-[12px] w-[46%] rounded"
+                                            style={{ background: brand }}
                                         />
                                     </span>
                                     <span className="flex items-center justify-between gap-2 px-3 py-2">
@@ -95,8 +92,8 @@ export const AppearancePage: React.FC = () => {
                 <p className="mt-3 text-xs text-gray-500">{t('appearance.hint')}</p>
             </section>
 
-            {/* The banner is part of the theme, so show the one that belongs to
-                the current pick rather than describing it in prose. */}
+            {/* The banner belongs to the theme, so show the one that ships with
+                the current pick instead of describing it in prose. */}
             <section className="mt-5">
                 <h2 className="ui-section-title">{t('appearance.bannerTitle')}</h2>
                 <div className="ui-panel overflow-hidden">
@@ -114,7 +111,7 @@ export const AppearancePage: React.FC = () => {
                         />
                         <div className="absolute left-8 top-1/2 -translate-y-1/2">
                             <div className={`text-[11px] font-medium ${lightHero ? 'text-gray-500' : 'text-white/70'}`}>ComfyUI</div>
-                            <div className={`mt-1 text-2xl font-bold tracking-tight ${lightHero ? 'text-gray-900' : 'text-white'}`}>
+                            <div className={`mt-1 text-2xl font-bold tracking-tight ${lightHero ? 'text-gray-100' : 'text-white'}`}>
                                 {t('app.title')}
                             </div>
                         </div>

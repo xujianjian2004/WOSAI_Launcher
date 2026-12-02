@@ -192,7 +192,7 @@ export const Console: React.FC<ConsoleProps> = ({
           <div key={log.id} className="break-all flex gap-2 hover:bg-white/5 p-0.5 rounded">
             <span className="text-gray-400 select-none shrink-0">[{log.timestamp}]</span>
             <span className={`${log.type === 'error' ? 'text-statusDanger' :
-              log.type === 'system' ? 'text-brand font-bold' : 'text-gray-300'
+              log.type === 'system' ? 'text-brandInk font-bold' : 'text-gray-300'
               }`}>
               {log.message}
             </span>

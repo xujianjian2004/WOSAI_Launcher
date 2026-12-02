@@ -14,25 +14,25 @@
 
 :root {
   /* dark is the default surface of the launcher */
-  --gray-950: 11 10 20;
-  --gray-900: 17 16 29;
-  --gray-850: 27 26 40;
-  --gray-800: 38 36 51;
-  --gray-750: 44 42 59;
-  --gray-700: 53 51 69;
-  --gray-600: 138 136 156;
-  --gray-500: 133 131 154;
-  --gray-400: 163 161 179;
-  --gray-300: 195 194 209;
-  --gray-200: 234 234 243;
-  --gray-100: 246 245 251;
+  --gray-950: 25 10 16;
+  --gray-900: 39 15 24;
+  --gray-850: 53 21 33;
+  --gray-800: 58 29 39;
+  --gray-750: 69 41 51;
+  --gray-700: 88 50 64;
+  --gray-600: 141 115 125;
+  --gray-500: 177 160 166;
+  --gray-400: 196 183 187;
+  --gray-300: 215 207 210;
+  --gray-200: 239 236 237;
+  --gray-100: 243 241 242;
 
   /* brand ramp (terracotta) */
-  --blue-300: 239 171 141;
-  --blue-400: 232 139 100;
-  --blue-500: 221 111 74;
-  --blue-600: 194 86 47;
-  --blue-700: 161 68 31;
+  --blue-300: 203 130 156;
+  --blue-400: 191 102 133;
+  --blue-500: 187 91 124;
+  --blue-600: 178 74 110;
+  --blue-700: 142 59 88;
 
   --purple-300: 239 171 141;
   --purple-400: 232 139 100;
@@ -87,8 +87,8 @@
   --surface-hover: rgb(var(--gray-700));
   --surface-active: rgb(var(--gray-600));
   /* hover / pressed washes: a 4-8% text mix, not a solid grey block */
-  --wash: rgba(235, 235, 245, 0.08);
-  --wash-strong: rgba(235, 235, 245, 0.14);
+  --wash: rgba(239, 236, 237, 0.08);
+  --wash-strong: rgba(239, 236, 237, 0.14);
 
   /* semantic text */
   --text-primary: rgb(var(--gray-200));
@@ -102,7 +102,7 @@
   --border-strong: rgb(var(--gray-600));
 
   /* form control border (Wosai: readable control outline) */
-  --control-border: 140 138 156;
+  --control-border: 134 116 122;
 
   /* brand */
   /* Ink on a brand fill: light themes use dark ink, dark themes light ink. */
@@ -111,9 +111,9 @@
   --brand-hover: rgb(var(--blue-500));
   --brand-active: rgb(var(--blue-700));
   --brand-text: rgb(var(--blue-300));
-  --brand-ink: 239 171 141;
-  --brand-soft: rgba(221, 111, 74, 0.16);
-  --brand-border: rgba(221, 111, 74, 0.42);
+  --brand-ink: 203 130 156;
+  --brand-soft: rgba(178, 74, 110, 0.18);
+  --brand-border: rgba(178, 74, 110, 0.42);
 
 
 
@@ -146,27 +146,27 @@
 }
 
 html.light {
-  --gray-950: 236 234 231;
-  --gray-900: 246 245 243;
-  --gray-850: 240 239 236;
-  --gray-800: 255 255 255;
-  --gray-750: 242 240 238;
-  --gray-700: 216 213 209;
-  --gray-600: 118 115 112;
-  --gray-500: 111 108 104;
-  --gray-400: 85 83 82;
-  --gray-300: 74 72 69;
-  --gray-200: 51 50 49;
-  --gray-100: 31 30 29;
+  --gray-950: 234 232 230;
+  --gray-900: 244 243 241;
+  --gray-850: 237 235 232;
+  --gray-800: 254 254 254;
+  --gray-750: 247 247 247;
+  --gray-700: 222 218 211;
+  --gray-600: 110 106 100;
+  --gray-500: 112 104 92;
+  --gray-400: 89 82 72;
+  --gray-300: 64 59 51;
+  --gray-200: 35 31 26;
+  --gray-100: 29 25 21;
 
   /* form control border (Wosai: readable control outline) */
-  --control-border: 148 145 140;
+  --control-border: 145 143 140;
 
-  --blue-300: 194 112 79;
-  --blue-400: 161 68 31;
-  --blue-500: 176 78 43;
-  --blue-600: 194 86 47;
-  --blue-700: 124 51 24;
+  --blue-300: 39 36 32;
+  --blue-400: 2 1 1;
+  --blue-500: 18 17 15;
+  --blue-600: 35 32 29;
+  --blue-700: 0 0 0;
 
   --purple-300: 194 112 79;
   --purple-400: 161 68 31;
@@ -219,8 +219,8 @@ html.light {
   --surface-raised: rgb(var(--gray-750));
   --surface-hover: rgb(var(--gray-700));
   --surface-active: rgb(var(--gray-600));
-  --wash: rgba(39, 38, 37, 0.05);
-  --wash-strong: rgba(39, 38, 37, 0.1);
+  --wash: rgba(35, 31, 26, 0.05);
+  --wash-strong: rgba(35, 31, 26, 0.1);
 
   --text-primary: rgb(var(--gray-200));
   --text-secondary: rgb(var(--gray-300));
@@ -235,9 +235,9 @@ html.light {
   --brand-hover: rgb(var(--blue-700));
   --brand-active: rgb(var(--blue-700));
   --brand-text: rgb(var(--blue-400));
-  --brand-ink: 124 51 24;
-  --brand-soft: rgba(194, 86, 47, 0.1);
-  --brand-border: rgba(194, 86, 47, 0.34);
+  --brand-ink: 39 36 32;
+  --brand-soft: rgba(35, 32, 29, 0.12);
+  --brand-border: rgba(35, 32, 29, 0.32);
 
   
 

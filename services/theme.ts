@@ -5,17 +5,25 @@
  * index.css (`--gray-*` surfaces, `--blue-*` brand ramp, `--brand-ink`, ...).
  * A theme therefore only has to provide those values; components stay untouched.
  *
- * One colour is one theme: each theme has a single fixed appearance, so there is
- * no light/dark switch to reason about. 优雅白 / 抹茶绿 / 晴空蓝 are light, 旧绛紫 and
- * 流沙金 are dark.
+ * One colour is one theme. Five of the six themes are dark so the colour can own
+ * the large surfaces (page, rail, cards); 优雅白 is the single light option, a
+ * warm paper that keeps the launcher readable in a bright room. Every theme pins
+ * its own anchor colours instead of deriving them from a neutral grey, which is
+ * what makes the interface read as "green" or "rust" rather than "grey with a
+ * coloured button".
  */
 
 export type ThemeMode = 'dark' | 'light';
-export type ThemeId = 'elegantWhite' | 'matcha' | 'sky' | 'plum' | 'gold';
+export type ThemeId = 'elegantWhite' | 'matcha' | 'sky' | 'plum' | 'gold' | 'sunset';
 
 export interface ThemeAnchors {
+  /** Page background: the largest surface, carries the theme hue. */
   page: string;
+  /** Sidebar, title bar, inset strips: one step away from the page. */
+  rail: string;
+  /** Panels and tables. */
   card: string;
+  /** Hairlines, dividers, panel outlines. */
   border: string;
   text: string;
   muted: string;
@@ -38,31 +46,91 @@ export const THEMES: ThemeDefinition[] = [
     id: 'elegantWhite',
     labelKey: 'elegantWhite',
     base: 'light',
-    anchors: { page: '#F7F5F2', card: '#FFFFFF', border: '#DED8D0', text: '#241F1B', muted: '#6E6459', brand: '#23201D', onBrand: '#FFFFFF' }
+    anchors: {
+      page: '#F4F3F1',
+      rail: '#EDEBE8',
+      card: '#FEFEFE',
+      border: '#DEDAD3',
+      text: '#231F1A',
+      muted: '#70685C',
+      brand: '#23201D',
+      onBrand: '#FFFFFF'
+    }
   },
   {
     id: 'matcha',
     labelKey: 'matcha',
-    base: 'light',
-    anchors: { page: '#F4F7EF', card: '#FFFFFF', border: '#D8E1CA', text: '#1F2418', muted: '#67705A', brand: '#4F7A2A', onBrand: '#FFFFFF' }
+    base: 'dark',
+    anchors: {
+      page: '#14270F',
+      rail: '#1C3515',
+      card: '#233A1D',
+      border: '#395832',
+      text: '#ECEFEC',
+      muted: '#A3B1A0',
+      brand: '#8CC46A',
+      onBrand: '#12200A'
+    }
   },
   {
     id: 'sky',
     labelKey: 'sky',
-    base: 'light',
-    anchors: { page: '#F3F6FB', card: '#FFFFFF', border: '#D5DEEB', text: '#151B24', muted: '#5D6879', brand: '#1E63C8', onBrand: '#FFFFFF' }
+    base: 'dark',
+    anchors: {
+      page: '#0C1929',
+      rail: '#122238',
+      card: '#18293E',
+      border: '#2D425C',
+      text: '#ECEDEF',
+      muted: '#A0A7B1',
+      brand: '#6AA9FF',
+      onBrand: '#08111F'
+    }
   },
   {
     id: 'plum',
     labelKey: 'plum',
     base: 'dark',
-    anchors: { page: '#120D11', card: '#1C151A', border: '#2F242C', text: '#F2E9ED', muted: '#A8939D', brand: '#B24A6E', onBrand: '#FFFFFF' }
+    anchors: {
+      page: '#270F18',
+      rail: '#351521',
+      card: '#3A1D27',
+      border: '#583240',
+      text: '#EFECED',
+      muted: '#B1A0A6',
+      brand: '#B24A6E',
+      onBrand: '#FFFFFF'
+    }
   },
   {
     id: 'gold',
     labelKey: 'gold',
     base: 'dark',
-    anchors: { page: '#130F09', card: '#1D1810', border: '#322A1B', text: '#F5EEE1', muted: '#B0A28A', brand: '#D9A441', onBrand: '#1A1206' }
+    anchors: {
+      page: '#231E13',
+      rail: '#30291A',
+      card: '#372F20',
+      border: '#544A36',
+      text: '#EFEEEC',
+      muted: '#B1ABA0',
+      brand: '#D9A441',
+      onBrand: '#1A1206'
+    }
+  },
+  {
+    id: 'sunset',
+    labelKey: 'sunset',
+    base: 'dark',
+    anchors: {
+      page: '#2A140B',
+      rail: '#391C11',
+      card: '#3E2318',
+      border: '#5C3B2D',
+      text: '#EFEDEC',
+      muted: '#B1A5A0',
+      brand: '#F2703A',
+      onBrand: '#220D04'
+    }
   }
 ];
 
@@ -118,49 +186,39 @@ function withLightness(hex: string, lightness: number): string {
 }
 
 const triplet = (hex: string) => parse(hex).join(' ');
-const alpha = (hex: string, a: number) => `rgba(${parse(hex).join(' ')}, ${a})`;
+const alpha = (hex: string, a: number) => `rgba(${parse(hex).join(', ')}, ${a})`;
 
 export interface ThemeTokens {
   [variable: string]: string;
 }
 
 /**
- * Build the complete variable set for one theme. Surfaces are mixed between the
- * page colour and the text colour so every theme keeps the same perceived
- * elevation steps, whatever its hue.
+ * Build the complete variable set for one theme.
+ *
+ * `page`, `rail`, `card` and `border` come straight from the theme so the hue
+ * survives on the large surfaces; only the intermediate hover steps are mixed,
+ * and they keep the same perceived distance in every theme.
  */
 export function buildTokens(theme: ThemeDefinition): ThemeTokens {
   const a = theme.anchors;
   const dark = theme.base === 'dark';
-  const toward = (base: string, target: string, t: number) => mix(base, target, t);
-
-  const page = a.page;
-  const card = a.card;
-  const border = a.border;
-  const text = a.text;
-  const muted = a.muted;
-
-  // Surfaces: page → card are the only "real" colours; the rest interpolate.
-  const inset = dark ? toward(page, text, 0.045) : toward(page, text, 0.025);
-  const raised = dark ? toward(card, text, 0.06) : toward(card, text, 0.03);
-  const sunken = dark ? toward(page, '#000000', 0.25) : toward(page, text, 0.05);
 
   const gray: Record<string, string> = {
-    950: sunken,
-    900: page,
-    850: inset,
-    800: card,
-    750: raised,
-    700: border,
-    600: toward(border, text, 0.35),
-    500: muted,
-    400: toward(muted, text, 0.28),
-    300: toward(muted, text, 0.62),
-    200: text,
-    100: toward(text, dark ? '#FFFFFF' : '#000000', dark ? 0.25 : 0.18)
+    950: dark ? mix(a.page, '#000000', 0.35) : mix(a.page, a.text, 0.05),
+    900: a.page,
+    850: a.rail,
+    800: a.card,
+    750: dark ? mix(a.card, a.text, 0.06) : mix(a.card, a.text, 0.03),
+    700: a.border,
+    600: mix(a.border, a.text, dark ? 0.35 : 0.6),
+    500: a.muted,
+    400: mix(a.muted, a.text, 0.3),
+    300: mix(a.muted, a.text, 0.62),
+    200: a.text,
+    100: mix(a.text, dark ? '#FFFFFF' : '#000000', dark ? 0.25 : 0.18)
   };
 
-  // Brand ramp: 600 is the button fill, 300 is brand text on surfaces.
+  // Brand ramp: 600 is the button fill, 300 is brand-coloured text on surfaces.
   const [, , brandL] = toHsl(a.brand);
   const ramp = dark
     ? { 300: Math.min(0.86, brandL + 0.16), 400: brandL + 0.08, 500: brandL + 0.05, 600: brandL, 700: brandL - 0.1 }
@@ -177,7 +235,13 @@ export function buildTokens(theme: ThemeDefinition): ThemeTokens {
     '--on-brand': a.onBrand,
     '--brand-ink': triplet(brand[300]),
     '--brand-soft': alpha(a.brand, dark ? 0.18 : 0.12),
-    '--brand-border': alpha(a.brand, dark ? 0.42 : 0.32)
+    '--brand-border': alpha(a.brand, dark ? 0.42 : 0.32),
+    // Hover washes follow the theme instead of a hard-coded neutral, otherwise
+    // they read as grey smudges on a coloured surface.
+    '--wash': alpha(a.text, dark ? 0.08 : 0.05),
+    '--wash-strong': alpha(a.text, dark ? 0.14 : 0.1),
+    // Form outlines need 3:1 against the card, so they sit closer to the text.
+    '--control-border': triplet(mix(a.card, a.text, dark ? 0.42 : 0.5))
   };
 
   for (const [step, value] of Object.entries(gray)) tokens[`--gray-${step}`] = triplet(value);
@@ -190,7 +254,7 @@ export function buildTokens(theme: ThemeDefinition): ThemeTokens {
 }
 
 export function themeById(id: ThemeId): ThemeDefinition {
-  return THEMES.find(theme => theme.id === id) || THEMES[3];
+  return THEMES.find(theme => theme.id === id) || THEMES.find(theme => theme.id === DEFAULT_THEME_ID) || THEMES[0];
 }
 
 /** Bundled hero artwork per theme. */

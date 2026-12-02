@@ -11,7 +11,7 @@ module.exports = {
       colors: {
         // Subtle hover / pressed washes (a text mix, not a solid grey block)
         wash: 'var(--wash)',
-        control: 'var(--control-border)',
+        control: 'rgb(var(--control-border) / <alpha-value>)',
         brand: 'rgb(var(--blue-400) / <alpha-value>)',
         brandInk: 'rgb(var(--brand-ink) / <alpha-value>)',
         brandSoft: 'var(--brand-soft)',

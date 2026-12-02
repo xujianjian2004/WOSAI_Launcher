@@ -24,7 +24,8 @@
     "test:security": "node --test scripts/security-audit.test.cjs",
     "security:install-hooks": "git config core.hooksPath .githooks",
     "release:verify": "node scripts/verify-release.cjs",
-    "release:publish": "node scripts/publish-release.cjs"
+    "release:publish": "node scripts/publish-release.cjs",
+    "test:theme": "node --test scripts/theme-contrast.test.cjs"
   },
   "dependencies": {
     "extract-zip": "^2.0.1",
