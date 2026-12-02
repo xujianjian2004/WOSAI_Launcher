@@ -50,12 +50,12 @@ export const THEMES: ThemeDefinition[] = [
     base: 'light',
     monochrome: true,
     anchors: {
-      page: '#FFFFFF',
-      rail: '#FFFFFF',
+      page: '#F2F2F2',
+      rail: '#EAEAEA',
       card: '#FFFFFF',
-      border: '#E3E3E3',
-      text: '#0F0F0F',
-      muted: '#6E6E6E',
+      border: '#DCDCDC',
+      text: '#111111',
+      muted: '#6A6A6A',
       brand: '#111111',
       onBrand: '#FFFFFF'
     }
