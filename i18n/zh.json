@@ -458,7 +458,8 @@
     "exported": "已导出到 {{path}}",
     "importDone": "依赖清单已还原",
     "installedToast": "已安装 {{name}}",
-    "uninstalledToast": "已卸载 {{name}}"
+    "uninstalledToast": "已卸载 {{name}}",
+    "mirrorOn": "已启用"
   },
   "backup": {
     "title": "备份与迁移",

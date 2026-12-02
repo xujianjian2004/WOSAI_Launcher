@@ -188,9 +188,11 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({
         }
     };
 
-    const applyMirror = () => {
-        onSaveSettings({ ...settings, usePypiMirror: true, pypiMirrorUrl: mirror });
-        onNotify?.(t('environment.mirrorApplied', { mirror: mirrorLabel(mirror) }), 'success');
+    const chooseMirror = (value: string) => {
+        setMirror(value);
+        if (value === settings.pypiMirrorUrl && settings.usePypiMirror) return;
+        onSaveSettings({ ...settings, usePypiMirror: true, pypiMirrorUrl: value });
+        onNotify?.(t('environment.mirrorApplied', { mirror: mirrorLabel(value) }), 'success');
     };
 
     const doInstall = async () => {
@@ -263,6 +265,7 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({
     })();
 
     const busy = Boolean(task);
+    const activeMirror = mirror === settings.pypiMirrorUrl && Boolean(settings.usePypiMirror);
 
     return (
         <div className={`h-full flex flex-col px-6 pb-6 overflow-hidden ${compactTop ? 'pt-2' : 'pt-4'}`}>
@@ -367,25 +370,41 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({
                     </div>
                 </section>
 
-                <aside className="w-[340px] shrink-0 overflow-y-auto scrollbar-default pr-1">
-                    <div className="rounded-xl border border-gray-700 bg-gray-800">
-                    <div className="px-4 py-3">
-                        <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-gray-100">
+                <aside className="w-[340px] shrink-0 overflow-hidden">
+                    <div className="flex flex-col rounded-xl border border-gray-700 bg-gray-800">
+                    <div className="px-4 py-1.5">
+                        <div className="mb-1 flex items-center gap-2 text-sm font-semibold text-gray-100">
                             <Download size={14} className="text-brand" />
                             {t('environment.installTitle')}
+                            {installedVersion && (
+                                <span className="ml-auto text-[11px] font-normal tabular-nums text-gray-500" title={t('environment.installedHint', { version: installedVersion })}>
+                                    {installedVersion}
+                                </span>
+                            )}
                         </div>
                         <div className="flex items-center gap-2">
                             <input
                                 value={pkgName}
                                 onChange={event => setPkgName(event.target.value)}
                                 placeholder={t('environment.namePlaceholder')}
-                                className="ui-field flex-1 tabular-nums text-xs"
+                                className="ui-field min-w-0 flex-1 tabular-nums text-xs"
                                 aria-label={t('environment.namePlaceholder')}
                             />
+                            <button
+                                onClick={doInstall}
+                                disabled={!pkgName.trim() || busy}
+                                className="ui-btn-primary shrink-0 px-3 py-1.5"
+                                title={t('environment.installHint')}
+                            >
+                                <Download size={13} />
+                                {installedVersion ? t('environment.upgrade') : t('environment.install')}
+                            </button>
+                        </div>
+                        <div className="mt-1 flex items-center gap-2">
                             <select
                                 value={selectedVersion}
                                 onChange={event => setSelectedVersion(event.target.value)}
-                                className="ui-field w-[128px] tabular-nums text-xs"
+                                className="ui-field min-w-0 flex-1 tabular-nums text-xs"
                                 aria-label={t('environment.version')}
                             >
                                 {querying && <option value="">{t('environment.querying')}</option>}
@@ -394,116 +413,97 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({
                                     <option key={version} value={version}>{version}</option>
                                 ))}
                             </select>
-                        </div>
-
-                        <div className="mt-2 flex gap-2">
-                            <button
-                                onClick={doInstall}
-                                disabled={!pkgName.trim() || busy}
-                                className="ui-btn-primary flex-1 px-3 py-2"
-                            >
-                                <Download size={13} />
-                                {installedVersion ? t('environment.upgrade') : t('environment.install')}
-                            </button>
-                        </div>
-                        <div className="mt-2 flex gap-2">
-                            <button onClick={doInstallWhl} disabled={busy} className="ui-btn-secondary flex-1 px-2 py-2 text-[11px]">
+                            <button onClick={doInstallWhl} disabled={busy} className="ui-btn-secondary shrink-0 px-2 py-1.5 text-[11px]">
                                 <Upload size={12} /> {t('environment.installWhl')}
                             </button>
-                            <button onClick={doInstallSource} disabled={busy} className="ui-btn-secondary flex-1 px-2 py-2 text-[11px]">
+                            <button onClick={doInstallSource} disabled={busy} className="ui-btn-secondary shrink-0 px-2 py-1.5 text-[11px]">
                                 <Upload size={12} /> {t('environment.installSource')}
                             </button>
                         </div>
-
-                        {(installedVersion || versions.length > 0) && (
-                            <p className="mt-2 text-[11px] leading-5 text-gray-500">
-                                {installedVersion
-                                    ? t('environment.installedHint', { version: installedVersion })
-                                    : t('environment.installHint')}
-                            </p>
-                        )}
                     </div>
 
-                    <div className="border-t border-gray-700/70 px-4 py-2.5">
-                        <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-gray-100">
+                    <div className="border-t border-gray-700/70 px-4 py-1.5">
+                        <div className="mb-1 flex items-center gap-2 text-sm font-semibold text-gray-100">
                             <Wrench size={14} className="text-brand" />
                             {t('environment.toolsTitle')}
                         </div>
                         <div className="grid grid-cols-4 gap-2">
-                            <button onClick={doCheck} disabled={busy} className="ui-btn-secondary h-12 flex-col gap-0.5 px-1 text-[10px] leading-tight">
-                                <CheckCircle2 size={14} />
+                            <button onClick={doCheck} disabled={busy} className="ui-btn-secondary h-8 flex-col gap-0.5 px-1 text-[10px] leading-tight">
+                                <CheckCircle2 size={13} />
                                 {t('environment.checkConflicts')}
                             </button>
-                            <button onClick={doExport} disabled={busy} className="ui-btn-secondary h-12 flex-col gap-0.5 px-1 text-[10px] leading-tight">
-                                <FileDown size={14} />
+                            <button onClick={doExport} disabled={busy} className="ui-btn-secondary h-8 flex-col gap-0.5 px-1 text-[10px] leading-tight">
+                                <FileDown size={13} />
                                 {t('environment.exportList')}
                             </button>
-                            <button onClick={doImport} disabled={busy} className="ui-btn-secondary h-12 flex-col gap-0.5 px-1 text-[10px] leading-tight">
-                                <FileUp size={14} />
+                            <button onClick={doImport} disabled={busy} className="ui-btn-secondary h-8 flex-col gap-0.5 px-1 text-[10px] leading-tight">
+                                <FileUp size={13} />
                                 {t('environment.importList')}
                             </button>
                             <button
                                 onClick={() => window.electronAPI.openDirectory('ComfyUI')}
-                                className="ui-btn-secondary h-12 flex-col gap-0.5 px-1 text-[10px] leading-tight"
+                                className="ui-btn-secondary h-8 flex-col gap-0.5 px-1 text-[10px] leading-tight"
                             >
-                                <Package size={14} />
+                                <Package size={13} />
                                 {t('environment.openDir')}
                             </button>
                         </div>
                     </div>
 
-                    <div className="border-t border-gray-700/70 px-4 py-2.5">
-                        <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-gray-100">
+                    <div className="border-t border-gray-700/70 px-4 py-1.5">
+                        <div className="mb-1 flex items-center gap-2 text-sm font-semibold text-gray-100">
                             <Globe size={14} className="text-brand" />
                             {t('environment.mirrorTitle')}
+                            {activeMirror && (
+                                <span className="ml-auto flex items-center gap-1 text-[11px] font-normal text-gray-400">
+                                    <CheckCircle2 size={12} className="text-statusSuccess" />
+                                    {t('environment.mirrorOn')}
+                                </span>
+                            )}
                         </div>
+                        {/* Picking a source applies it: the extra "选用" step only
+                            added a row that did not fit at short window heights. */}
                         <div className="flex items-center gap-2">
                             <select
                                 value={mirror}
-                                onChange={event => setMirror(event.target.value)}
-                                className="ui-field flex-1"
+                                onChange={event => chooseMirror(event.target.value)}
+                                className="ui-field min-w-0 flex-1"
                                 aria-label={t('environment.mirrorTitle')}
                             >
                                 {PYPI_MIRRORS.map(source => (
                                     <option key={source.value} value={source.value}>{source.label}</option>
                                 ))}
                             </select>
-                            <button onClick={runMirrorTest} disabled={testing} className="ui-btn-secondary px-3 py-2">
+                            <button onClick={runMirrorTest} disabled={testing} className="ui-btn-secondary shrink-0 px-3 py-1.5">
                                 {testing ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />}
                                 {t('environment.test')}
                             </button>
                         </div>
 
-                        <button
-                            onClick={applyMirror}
-                            disabled={mirror === settings.pypiMirrorUrl && settings.usePypiMirror}
-                            className="ui-btn-primary mt-2 w-full px-3 py-2"
-                        >
-                            {mirror === settings.pypiMirrorUrl && settings.usePypiMirror
-                                ? t('environment.mirrorActive')
-                                : t('environment.apply')}
-                        </button>
-
-                        <div className="mt-3 space-y-1.5">
-                            {latency ? PYPI_MIRRORS.map(source => {
-                                const ms = latency[source.value];
-                                const reachable = typeof ms === 'number';
-                                return (
-                                    <div key={source.value} className="flex items-center gap-2 text-[11px]">
-                                        <span className={`h-1.5 w-1.5 rounded-full ${reachable ? (ms < 150 ? 'bg-statusSuccess' : 'bg-statusWarning') : 'bg-statusDanger'}`} />
-                                        <span className="flex-1 truncate text-gray-400">{source.label}</span>
-                                        <span className={`tabular-nums ${reachable ? 'text-gray-300' : 'text-statusDanger'}`}>
-                                            {reachable ? `${ms} ms` : t('environment.timeout')}
-                                        </span>
-                                    </div>
-                                );
-                            }) : (
+                        <div className="mt-1">
+                            {latency ? (
+                                <div className="grid grid-cols-2 gap-x-3 gap-y-0.5">
+                                    {PYPI_MIRRORS.map(source => {
+                                        const ms = latency[source.value];
+                                        const reachable = typeof ms === 'number';
+                                        return (
+                                            <div key={source.value} className="flex min-w-0 items-center gap-1.5 text-[11px]">
+                                                <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${reachable ? (ms < 150 ? 'bg-statusSuccess' : 'bg-statusWarning') : 'bg-statusDanger'}`} />
+                                                <span className="min-w-0 flex-1 truncate text-gray-400" title={source.label}>{source.label}</span>
+                                                <span className={`shrink-0 tabular-nums ${reachable ? 'text-gray-300' : 'text-statusDanger'}`}>
+                                                    {reachable ? `${ms} ms` : t('environment.timeout')}
+                                                </span>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            ) : (
                                 <p className="text-[11px] text-gray-500">{t('environment.testHint')}</p>
                             )}
                         </div>
 
                         {!settings.usePypiMirror && (
-                            <p className="mt-3 flex items-start gap-1.5 text-[11px] text-statusWarning">
+                            <p className="mt-1 flex items-start gap-1.5 text-[11px] text-statusWarning">
                                 <AlertTriangle size={12} className="mt-0.5 shrink-0" />
                                 {t('environment.mirrorDisabled')}
                             </p>
@@ -540,7 +540,7 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({
                         </button>
                     </div>
                 </div>
-                <div ref={logRef} className="h-[132px] overflow-y-auto scrollbar-default px-4 py-2 font-mono text-[11px] leading-5">
+                <div ref={logRef} className="task-log overflow-y-auto scrollbar-default px-4 py-2 font-mono text-[11px] leading-5">
                     {logs.length === 0 ? (
                         <div className="text-gray-500">{t('environment.logEmpty')}</div>
                     ) : logs.map(line => (

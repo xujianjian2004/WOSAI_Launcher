@@ -458,7 +458,8 @@
     "exported": "Exported to {{path}}",
     "importDone": "Requirements restored",
     "installedToast": "Installed {{name}}",
-    "uninstalledToast": "Uninstalled {{name}}"
+    "uninstalledToast": "Uninstalled {{name}}",
+    "mirrorOn": "On"
   },
   "backup": {
     "title": "Backup & migration",

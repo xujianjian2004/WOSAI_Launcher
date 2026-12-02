@@ -707,3 +707,16 @@ html.light {
 .scrollbar-default::-webkit-scrollbar-thumb:hover {
   background: var(--scrollbar-thumb-hover);
 }
+
+/* Task output: keeps a useful number of lines on a normal window and gives the
+   space back to the side panel when the window is short, so the panel never
+   needs a scrollbar of its own. */
+.task-log {
+  height: 132px;
+}
+
+@media (max-height: 780px) {
+  .task-log {
+    height: 96px;
+  }
+}
