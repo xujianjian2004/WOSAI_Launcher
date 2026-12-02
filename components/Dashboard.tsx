@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Play, Square, Cpu, Zap, Folder, FolderInput, FolderOutput, FileJson, Boxes, HardDrive, ChevronRight, X } from 'lucide-react';
+import { Play, Square, Cpu, Zap, ChevronRight, X } from 'lucide-react';
 import buildInfo from '../build-info.json';
 import { AppStatus, RunMode } from '../types';
 import { useTranslation } from '../i18n';
@@ -24,12 +24,12 @@ interface DashboardProps {
 
 // 目录快捷方式配置（label 为翻译 key，path 相对于 ComfyUI 安装根目录）
 const DIRECTORY_SHORTCUTS = [
-    { labelKey: 'dashboard.rootDir', path: '', icon: Folder },
-    { labelKey: 'dashboard.customNodes', path: 'ComfyUI\\custom_nodes', icon: Boxes },
-    { labelKey: 'dashboard.inputDir', path: 'ComfyUI\\input', icon: FolderInput },
-    { labelKey: 'dashboard.outputDir', path: 'ComfyUI\\output', icon: FolderOutput },
-    { labelKey: 'dashboard.workflowDir', path: 'ComfyUI\\user\\default\\workflows', icon: FileJson },
-    { labelKey: 'dashboard.modelsDir', path: 'ComfyUI\\models', icon: HardDrive }
+    { labelKey: 'dashboard.rootDir', path: '' },
+    { labelKey: 'dashboard.customNodes', path: 'ComfyUI\\custom_nodes' },
+    { labelKey: 'dashboard.inputDir', path: 'ComfyUI\\input' },
+    { labelKey: 'dashboard.outputDir', path: 'ComfyUI\\output' },
+    { labelKey: 'dashboard.workflowDir', path: 'ComfyUI\\user\\default\\workflows' },
+    { labelKey: 'dashboard.modelsDir', path: 'ComfyUI\\models' }
 ];
 
 export const Dashboard: React.FC<DashboardProps> = ({
@@ -121,16 +121,13 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 <section className="flex-1 min-w-0 flex flex-col overflow-y-auto scrollbar-default pr-1">
                     <h2 className="ui-section-title mb-3">{t('dashboard.folders')}</h2>
                     <div className="grid grid-cols-3 gap-3 content-start">
-                        {DIRECTORY_SHORTCUTS.map((dir) => {
-                            const Icon = dir.icon;
-                            return (
+                        {DIRECTORY_SHORTCUTS.map((dir) => (
                                 <button
                                     key={dir.labelKey}
                                     onClick={() => handleOpenDirectory(dir.path)}
                                     className="group flex items-center gap-3 rounded-lg border border-gray-700 bg-gray-800 px-4 py-2.5 text-left transition-[background-color,border-color] duration-150 hover:bg-wash hover:border-brand"
                                     title={dir.path || 'ComfyUI'}
                                 >
-                                    <Icon size={18} className="shrink-0 text-gray-400 transition-colors duration-150 group-hover:text-brand" />
                                     <span className="min-w-0 flex-1">
                                         <span className="block text-sm text-gray-200 transition-colors duration-150 group-hover:text-gray-100">
                                             {t(dir.labelKey)}
@@ -141,8 +138,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                                     </span>
                                     <ChevronRight size={14} className="shrink-0 text-gray-600 transition-colors duration-150 group-hover:text-brand" />
                                 </button>
-                            );
-                        })}
+                            ))}
                     </div>
 
                     <HardwarePanel />
