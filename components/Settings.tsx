@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { AppSettings, EnvironmentInfo } from '../types';
 import { Folder, Link, RefreshCw, CheckCircle2 } from 'lucide-react';
-import { useTranslation } from '../i18n';
+import { useTranslation, Language } from '../i18n';
 
 import { PYPI_MIRRORS } from '../services/mirrorSources';
 
@@ -11,7 +11,7 @@ interface SettingsProps {
 }
 
 export const Settings: React.FC<SettingsProps> = ({ settings, onSave }) => {
-    const { t } = useTranslation();
+    const { t, language, setLanguage } = useTranslation();
     
     const [formData, setFormData] = useState<AppSettings>(settings);
     const [symlinkStatus, setSymlinkStatus] = useState<string>('');
@@ -154,6 +154,34 @@ export const Settings: React.FC<SettingsProps> = ({ settings, onSave }) => {
                         {t('settings.saved')}
                     </span>
                 </div>
+
+                {/* SECTION: INTERFACE — the language picker used to live in the
+                    rail as an EN/中文 toggle; three locales no longer fit there. */}
+                <section className="mt-4">
+                    <h2 className="ui-section-title">{t('settings.interfaceSettings')}</h2>
+                    <div className="ui-panel">
+                        <div className="ui-row">
+                            <div className="ui-row-label">
+                                <div className="ui-row-title">{t('settings.interfaceLanguage')}</div>
+                                <div className="ui-row-desc">{t('settings.interfaceLanguageDesc')}</div>
+                            </div>
+                            <div className="ui-row-control">
+                                <select
+                                    value={language}
+                                    onChange={(e) => setLanguage(e.target.value as Language)}
+                                    className="ui-field w-40"
+                                    aria-label={t('settings.interfaceLanguage')}
+                                >
+                                    {/* Each language names itself: a reader who landed
+                                        in the wrong locale still recognises their own. */}
+                                    <option value="zh">简体中文</option>
+                                    <option value="zh-TW">繁體中文</option>
+                                    <option value="en">English</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </section>
 
                 {/* SECTION: MODEL SHARING */}
                 <section className="mt-4">

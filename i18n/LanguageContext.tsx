@@ -1,12 +1,17 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import zh from './zh.json';
+import zhTW from './zh-TW.json';
 import en from './en.json';
 
 // 支持的语言类型
-export type Language = 'zh' | 'en';
+export type Language = 'zh' | 'zh-TW' | 'en';
 
 // 翻译资源映射
-const translations: Record<Language, typeof zh> = { zh, en };
+const translations: Record<Language, typeof zh> = { zh, 'zh-TW': zhTW, en };
+
+// <html lang> per locale: it decides which glyph forms the font picks, so the
+// Taiwanese build must not render 骨/角 with mainland shapes.
+const HTML_LANG: Record<Language, string> = { zh: 'zh-CN', 'zh-TW': 'zh-TW', en: 'en' };
 
 // Context 类型定义
 interface LanguageContextType {
@@ -26,7 +31,11 @@ export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }
     // 从 localStorage 读取，默认中文
     const [language, setLanguageState] = useState<Language>(() => {
         const saved = localStorage.getItem(STORAGE_KEY);
-        return (saved === 'en' || saved === 'zh') ? saved : 'zh';
+        // Earlier builds stored a two-language value; anything that is not a
+        // known locale falls back to Simplified rather than breaking the UI.
+        if (saved === 'en' || saved === 'zh' || saved === 'zh-TW') return saved;
+        if (saved === 'zh_tw' || saved === 'zh-Hant') return 'zh-TW';
+        return 'zh';
     });
 
     // 切换语言时保存到 localStorage
@@ -34,6 +43,10 @@ export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }
         setLanguageState(lang);
         localStorage.setItem(STORAGE_KEY, lang);
     };
+
+    useEffect(() => {
+        document.documentElement.lang = HTML_LANG[language];
+    }, [language]);
 
     // 翻译函数：支持嵌套 key 和参数替换
     const t = (key: string, params?: Record<string, string | number>): string => {

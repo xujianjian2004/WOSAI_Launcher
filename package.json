@@ -25,7 +25,8 @@
     "security:install-hooks": "git config core.hooksPath .githooks",
     "release:verify": "node scripts/verify-release.cjs",
     "release:publish": "node scripts/publish-release.cjs",
-    "test:theme": "node --test scripts/theme-contrast.test.cjs"
+    "test:theme": "node --test scripts/theme-contrast.test.cjs",
+    "i18n:tw": "node scripts/build-zh-tw.cjs"
   },
   "dependencies": {
     "extract-zip": "^2.0.1",
@@ -48,6 +49,7 @@
     "electron-builder": "^24.9.1",
     "electron-packager": "^17.1.2",
     "javascript-obfuscator": "^4.1.0",
+    "opencc-js": "^1.4.2",
     "png-to-ico": "^3.0.1",
     "rcedit": "^4.0.1",
     "sharp": "^0.34.5",

@@ -21,7 +21,8 @@
     "backupShort": "Backup",
     "maintenance": "Maintenance",
     "appearance": "Appearance",
-    "resources": "Resources"
+    "resources": "Resources",
+    "about": "About"
   },
   "dashboard": {
     "announcement": "Announcement",
@@ -232,35 +233,54 @@
       "symlinkCreateFailed": "Creation failed: "
     },
     "directMode": "Direct connection (depends on your network)",
-    "layoutHuishi": "Qiuye / HuiShi launcher"
+    "layoutHuishi": "Qiuye / HuiShi launcher",
+    "interfaceSettings": "User interface",
+    "interfaceLanguage": "Interface language",
+    "interfaceLanguageDesc": "Choose the language used across the interface. Changes apply immediately."
   },
   "about": {
-    "title": "Tutorial",
-    "version": "Version",
-    "author": "Author",
-    "github": "GitHub",
-    "documentation": "Docs",
-    "desc": "Focusing on AIGC technology sharing, providing high-quality ComfyUI workflows and tutorials.",
-    "syncUpdate": "Social Media",
-    "shareResources": "Resources",
-    "tutorials": "Tutorials",
-    "viewMore": "More",
-    "searchTip": "Search WOSAI",
-    "links": {
-      "comfyPack": "ComfyUI Pack",
-      "modelLib": "Model Library",
-      "knowledgeBase": "Wiki",
-      "codeRepo": "Repository",
-      "welfare": "Benefits"
+    "pageTitle": "About",
+    "publisher": "Published by WOSAI STUDIO ｜ 穿山阅海",
+    "tagline": "Create with AI, at the pace of your own inspiration",
+    "qrHint": "Hover to see the QR code",
+    "cards": {
+      "github": {
+        "name": "GitHub",
+        "handle": "xujianjian2004"
+      },
+      "bilibili": {
+        "name": "Bilibili",
+        "handle": "穿山阅海"
+      },
+      "qq": {
+        "name": "QQ group",
+        "handle": "981188085"
+      },
+      "wechat": {
+        "name": "WeChat",
+        "handle": "@穿山阅海"
+      },
+      "xiaohongshu": {
+        "name": "Xiaohongshu",
+        "handle": "@穿山阅海"
+      }
     },
-    "social": {
-      "douyin": "Douyin",
-      "bilibili": "Bilibili",
-      "xiaohongshu": "Xiaohongshu",
-      "channels": "WeChat Channels",
-      "publicAccount": "Public Account",
-      "zsxq": "Knowledge Planet"
-    }
+    "termsTitle": "User agreement",
+    "termsIntro": "By using this launcher you confirm that you have read and accept this user agreement, and you agree not to do any of the following, nor to help anyone else do them:",
+    "terms": {
+      "1": "oppose the basic principles established by the Constitution;",
+      "2": "endanger national security, disclose state secrets, subvert state power or undermine national unity;",
+      "3": "harm national honour and interests;",
+      "4": "incite ethnic hatred or discrimination, or undermine ethnic solidarity;",
+      "5": "undermine state religious policy, or promote cults and feudal superstition;",
+      "6": "spread rumours, disrupt public order or undermine social stability;",
+      "7": "distribute obscene, pornographic, gambling, violent, homicidal or terror content, or incite crime;",
+      "8": "insult or slander others, or infringe their lawful rights and interests;",
+      "9": "commit other acts that violate the \"seven bottom lines\";",
+      "10": "create, upload or distribute any other content prohibited by laws and administrative regulations."
+    },
+    "termsLiability": "Liability: any consequence and responsibility arising from your collection, processing or use of data in violation of laws and regulations rests entirely with you.",
+    "copyright": "© 2026 WOSAI STUDIO ｜ 穿山阅海"
   },
   "common": {
     "confirm": "Confirm",

@@ -107,7 +107,7 @@ export interface CustomNodeRefs {
   current: string;
 }
 
-export type TabView = 'dashboard' | 'console' | 'versions' | 'maintenance' | 'appearance' | 'settings' | 'resources';
+export type TabView = 'dashboard' | 'console' | 'versions' | 'maintenance' | 'appearance' | 'settings' | 'resources' | 'about';
 
 export interface EnvPackage {
   name: string;

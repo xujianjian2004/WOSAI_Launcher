@@ -1,202 +1,147 @@
-import React, { useState, useEffect } from 'react';
-import { ExternalLink, Youtube, Music, Tv, Heart, Video as VideoIcon, MessageSquare, Globe, Package, Database, BookOpen, Gift, Github } from 'lucide-react';
+import React, { useState } from 'react';
+import { ChevronRight, Github, Heart, MessageCircle, MessageSquare, Tv } from 'lucide-react';
 import { useTranslation } from '../i18n';
-import {
-    loadConfig,
-    getResourcesConfig,
-    getTutorialsConfig,
-    ResourceConfig,
-    TutorialsConfig,
-    DEFAULT_RESOURCES,
-    DEFAULT_TUTORIALS,
-} from '../services/remoteConfig';
+import { useTheme } from '../ThemeContext';
 
-// 资源 ID 到图标的映射
-const RESOURCE_ICON_MAP: Record<string, React.ReactNode> = {
-    comfyPack: <Package size={18} />,
-    modelLib: <Database size={18} />,
-    knowledgeBase: <BookOpen size={18} />,
-    codeRepo: <Github size={18} />,
-    welfare: <Gift size={18} />,
+interface AboutProps {
+    version?: string;
+}
+
+/** The agreement list is numbered in the copy itself. */
+const TERMS = Array.from({ length: 10 }, (_, i) => String(i + 1));
+
+const openLink = (url: string) => {
+    if (window.electronAPI) {
+        window.electronAPI.openUrl(url);
+    } else {
+        window.open(url, '_blank');
+    }
 };
 
-// 资源 ID 到颜色样式的映射
-const RESOURCE_COLOR_MAP: Record<string, string> = {
-    comfyPack: 'hover:bg-wash hover:border-brand',
-    modelLib: 'hover:bg-wash hover:border-brand',
-    knowledgeBase: 'hover:bg-wash hover:border-brand',
-    codeRepo: 'hover:bg-wash hover:border-brand',
-    welfare: 'hover:bg-wash hover:border-brand',
-};
-
-export const About: React.FC = () => {
+/**
+ * About answers "what is this and who made it", so it borrows the launcher's
+ * own artwork instead of introducing a second visual language, and keeps the
+ * community links in one row the way a release page would.
+ */
+export const About: React.FC<AboutProps> = ({ version }) => {
     const { t } = useTranslation();
-    const [hoveredSocial, setHoveredSocial] = useState<string | null>(null);
+    const { banner } = useTheme();
+    const [qr, setQr] = useState<string | null>(null);
 
-    // 远程配置状态
-    const [resources, setResources] = useState<ResourceConfig[]>(getResourcesConfig());
-    const [tutorials, setTutorials] = useState<TutorialsConfig>(getTutorialsConfig());
-
-    // 加载远程配置
-    useEffect(() => {
-        // 先立即使用缓存配置
-        setResources(getResourcesConfig());
-        setTutorials(getTutorialsConfig());
-
-        // 后台拉取最新配置
-        loadConfig((updatedConfig) => {
-            // 远程配置更新回调
-            if (updatedConfig.resources) {
-                setResources(updatedConfig.resources);
-            }
-            if (updatedConfig.tutorials) {
-                setTutorials(updatedConfig.tutorials);
-            }
-        });
-    }, []);
-
-    const openLink = (url: string) => {
-        // Don't show alert, tooltip handles it
-        if (window.electronAPI) {
-            window.electronAPI.openUrl(url);
-        } else {
-            window.open(url, '_blank');
-        }
-    };
-
-    // 社交链接（硬编码，不需要远程配置）
-    const socialLinks = [
-        { name: "Youtube", icon: <Youtube size={18} />, color: "hover:bg-wash hover:border-brand", url: "https://www.youtube.com/@AIGC_TV" },
-        { name: t('about.social.douyin'), icon: <Music size={18} />, color: "hover:bg-wash hover:border-brand", url: "https://v.douyin.com/oxJOXC5R5EI" },
-        { name: t('about.social.bilibili'), icon: <Tv size={18} />, color: "hover:bg-wash hover:border-brand", url: "https://space.bilibili.com/3546670109296710" },
-        { name: t('about.social.xiaohongshu'), icon: <Heart size={18} />, color: "hover:bg-wash hover:border-brand", url: "https://xiaohongshu.com/user/profile/6629cdd10000000003030bc5" },
-        { name: t('about.social.channels'), icon: <VideoIcon size={18} />, color: "hover:bg-wash hover:border-brand", url: "#", tooltip: t('about.searchTip') },
-        { name: t('about.social.publicAccount'), icon: <MessageSquare size={18} />, color: "hover:bg-wash hover:border-brand", url: "#", tooltip: t('about.searchTip') },
-        { name: t('about.social.zsxq'), icon: <Globe size={18} />, color: "hover:bg-wash hover:border-brand", url: "https://wx.zsxq.com/group/88888418288522" },
+    // Cards either open a page or, for the QQ/WeChat groups, reveal a code.
+    const cards = [
+        {
+            id: 'github',
+            icon: <Github size={18} />,
+            name: t('about.cards.github.name'),
+            handle: t('about.cards.github.handle'),
+            url: 'https://github.com/xujianjian2004',
+        },
+        {
+            id: 'bilibili',
+            icon: <Tv size={18} />,
+            name: t('about.cards.bilibili.name'),
+            handle: t('about.cards.bilibili.handle'),
+            url: 'https://space.bilibili.com/343804503',
+        },
+        {
+            id: 'qq',
+            icon: <MessageCircle size={18} />,
+            name: t('about.cards.qq.name'),
+            handle: t('about.cards.qq.handle'),
+            qr: './QQ群.webp',
+        },
+        {
+            id: 'wechat',
+            icon: <MessageSquare size={18} />,
+            name: t('about.cards.wechat.name'),
+            handle: t('about.cards.wechat.handle'),
+            qr: './微信号.webp',
+        },
+        {
+            id: 'xiaohongshu',
+            icon: <Heart size={18} />,
+            name: t('about.cards.xiaohongshu.name'),
+            handle: t('about.cards.xiaohongshu.handle'),
+            url: 'https://www.xiaohongshu.com/user/profile/5caff9bb0000000011014602',
+        },
     ];
 
-    // 从远程配置生成资源链接列表
-    const resourceLinks = resources.map((r) => ({
-        id: r.id,
-        name: t(`about.links.${r.id}`),
-        icon: RESOURCE_ICON_MAP[r.id] || <Package size={18} />,
-        color: RESOURCE_COLOR_MAP[r.id] || 'hover:bg-wash hover:border-brand',
-        url: r.url,
-    }));
-
     return (
-        <div className="h-full overflow-y-auto scrollbar-default bg-gray-900">
+        <div className="h-full overflow-y-auto scrollbar-default">
+            <div className="mx-auto w-full max-w-[1040px] px-8 pb-10 pt-4">
+                <h1 className="ui-page-title">{t('about.pageTitle')}</h1>
 
-            {/* Compact Hero Section */}
-            <div className="relative bg-gray-800 py-6 text-center border-b border-gray-700">
-                <div className="flex flex-col items-center justify-center gap-2">
-                    {/* Smaller Logo */}
-                    <div className="w-20 h-20 flex items-center justify-center">
-                        <img src="./logo.svg" alt="WOSAI Logo" className="w-full h-full object-contain" />
-                    </div>
-
-                    <div>
-                        <h1 className="text-2xl font-bold text-gray-100 tracking-wide mb-1">WOSAI 万象</h1>
-                        <p className="text-sm text-gray-300">
-                            {t('about.desc')}
-                        </p>
-                    </div>
+                {/* The theme's own artwork keeps About inside the same world. */}
+                <div className="mt-4 overflow-hidden rounded-xl border border-gray-700 bg-gray-800">
+                    <img
+                        src={banner}
+                        alt=""
+                        className="h-[230px] w-full object-cover"
+                        style={{ objectPosition: '50% 86%' }}
+                        onError={(event) => { (event.currentTarget as HTMLImageElement).style.opacity = '0'; }}
+                    />
                 </div>
-            </div>
 
-            <div className="w-full px-6 py-8 space-y-10">
+                <div className="mt-6 flex flex-col items-center text-center">
+                    <div className="text-2xl font-semibold tracking-wide text-gray-100">{t('app.title')}</div>
+                    {version && (
+                        <div className="mt-1 text-sm tabular-nums text-gray-400">V{version}</div>
+                    )}
+                    <div className="mt-1 text-sm text-gray-400">{t('about.publisher')}</div>
+                </div>
 
-                {/* Social Grid - Smaller Square Icons */}
-                <section>
-                    <h2 className="ui-section-title mb-4">
-                        {t('about.syncUpdate')}
-                    </h2>
-                    <div className="grid grid-cols-4 md:grid-cols-7 gap-3">
-                        {socialLinks.map((item, idx) => (
-                            <div key={idx} className="relative">
-                                <div
-                                    onClick={() => !item.tooltip && openLink(item.url)}
-                                    onMouseEnter={() => setHoveredSocial(item.name)}
-                                    onMouseLeave={() => setHoveredSocial(null)}
-                                    className={`bg-gray-800 border border-gray-700 rounded-lg p-3 flex flex-col items-center justify-center gap-2 cursor-pointer transition-[background-color,border-color] duration-150 group ${item.color}`}
-                                >
-                                    <div className="text-gray-400 transition-colors duration-150 group-hover:text-brand">
-                                        {item.icon}
-                                    </div>
-                                    <span className="font-medium text-gray-300 text-xs whitespace-nowrap">{item.name}</span>
-                                </div>
-
-                                {/* Tooltip for 视频号 and 公众号 */}
-                                {item.tooltip && hoveredSocial === item.name && (
-                                    <div className="absolute -top-10 left-1/2 -translate-x-1/2 bg-gray-800 border border-gray-600 rounded-lg px-3 py-1.5 text-xs text-gray-100 whitespace-nowrap shadow-lg z-10">
-                                        {item.tooltip}
-                                        <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-2 h-2 bg-gray-800 border-r border-b border-gray-600 rotate-45"></div>
-                                    </div>
-                                )}
-                            </div>
-                        ))}
-                    </div>
-                </section>
-
-                {/* Resource Links Section - 使用远程配置 */}
-                <section>
-                    <h2 className="ui-section-title mb-4">
-                        {t('about.shareResources')}
-                    </h2>
-                    <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-                        {resourceLinks.map((item, idx) => (
-                            <div
-                                key={item.id || idx}
-                                onClick={() => openLink(item.url)}
-                                className={`bg-gray-800 border border-gray-700 rounded-lg p-3 flex flex-col items-center justify-center gap-2 cursor-pointer transition-[background-color,border-color] duration-150 group ${item.color}`}
+                <div className="mt-6 grid grid-cols-5 gap-2.5">
+                    {cards.map((card) => (
+                        <div key={card.id} className="relative">
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    if (card.url) openLink(card.url);
+                                    else setQr(qr === card.id ? null : card.id);
+                                }}
+                                onMouseEnter={() => card.qr && setQr(card.id)}
+                                onMouseLeave={() => card.qr && setQr(null)}
+                                onFocus={() => card.qr && setQr(card.id)}
+                                onBlur={() => card.qr && setQr(null)}
+                                title={card.qr ? t('about.qrHint') : card.url}
+                                className="flex w-full items-center gap-2.5 rounded-lg border border-gray-700 bg-gray-800 px-3 py-3 text-left transition-[background-color,border-color] duration-150 hover:border-brand hover:bg-wash"
                             >
-                                <div className="text-gray-400 transition-colors group-hover:text-inherit">
-                                    {item.icon}
+                                <span className="shrink-0 text-gray-400">{card.icon}</span>
+                                <span className="min-w-0 flex-1">
+                                    <span className="block truncate text-sm text-gray-200">{card.name}</span>
+                                    <span className="block truncate text-xs text-gray-500">{card.handle}</span>
+                                </span>
+                                {!card.qr && <ChevronRight size={13} className="shrink-0 text-gray-500" />}
+                            </button>
+
+                            {/* Below the card, never above it: up there the
+                                code would cover the product name and version. */}
+                            {card.qr && qr === card.id && (
+                                <div className="pointer-events-none absolute left-1/2 top-full z-20 mt-2 w-[120px] -translate-x-1/2 rounded-lg border border-gray-600 bg-white p-1.5 shadow-xl">
+                                    <img src={card.qr} alt={card.name} className="h-[104px] w-[104px] object-contain" />
+                                    <div className="mt-1 text-center text-[10px] text-gray-600">{card.name}</div>
                                 </div>
-                                <span className="font-medium text-gray-300 text-xs">{item.name}</span>
-                            </div>
-                        ))}
+                            )}
+                        </div>
+                    ))}
+                </div>
+
+                <p className="mt-7 text-center text-sm text-gray-400">{t('about.tagline')}</p>
+
+                <section className="mt-9">
+                    <h2 className="ui-section-title">{t('about.termsTitle')}</h2>
+                    <div className="ui-panel px-5 py-4 text-[13px] leading-6 text-gray-300">
+                        <p>{t('about.termsIntro')}</p>
+                        <ol className="mt-2 list-decimal space-y-0.5 pl-5">
+                            {TERMS.map((n) => (
+                                <li key={n}>{t(`about.terms.${n}`)}</li>
+                            ))}
+                        </ol>
+                        <p className="mt-3">{t('about.termsLiability')}</p>
                     </div>
+                    <div className="mt-6 text-center text-xs text-gray-500">{t('about.copyright')}</div>
                 </section>
-
-                {/* Tutorials List - 使用远程配置 */}
-                <section>
-                    <div className="flex items-center justify-between mb-4">
-                        <h2 className="text-lg font-bold text-gray-200 flex items-center gap-2">
-                            {t('about.tutorials')}
-                        </h2>
-                        <button
-                            onClick={() => openLink(tutorials.viewMoreUrl)}
-                            className="text-sm text-blue-400 hover:text-blue-300 flex items-center gap-1 transition-colors"
-                        >
-                            {t('about.viewMore')} <ExternalLink size={12} />
-                        </button>
-                    </div>
-
-                    <div className="bg-gray-800 rounded-xl border border-gray-700 overflow-hidden shadow-sm">
-                        {tutorials.list.map((tutorial, i) => (
-                            <div
-                                key={i}
-                                className="p-4 flex items-center justify-between border-b border-gray-700/50 hover:bg-wash transition-colors cursor-pointer group"
-                                onClick={() => openLink(tutorial.url)}
-                            >
-                                <div className="flex items-center gap-4">
-                                    <span className="text-gray-400 tabular-nums text-sm w-6">0{i + 1}</span>
-                                    <span className="text-gray-200 font-medium group-hover:text-blue-400 transition-colors">
-                                        {tutorial.title}
-                                    </span>
-                                </div>
-                                <div className="flex items-center gap-6 text-sm text-gray-400">
-                                    <span className="hidden sm:inline">{tutorial.platform}</span>
-                                    <span className="tabular-nums text-gray-400 font-semibold">
-                                        {tutorial.views}
-                                    </span>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                </section>
-
             </div>
         </div>
     );

@@ -1,5 +1,5 @@
 import React, { useMemo, useState, useCallback, useEffect, useRef } from 'react';
-import { Play, Terminal, Layers, Settings as SettingsIcon, Boxes, Palette, Globe, AlertCircle, CheckCircle2, Info, X, Undo2, Minus, Square, Wrench } from 'lucide-react';
+import { Play, Terminal, Layers, Settings as SettingsIcon, Boxes, Palette, Info, AlertCircle, CheckCircle2, X, Undo2, Minus, Square, Wrench, HelpCircle } from 'lucide-react';
 import { useTranslation } from './i18n';
 import buildInfo from './build-info.json';
 import { Dashboard } from './components/Dashboard';
@@ -9,6 +9,7 @@ import { Console } from './components/Console';
 import { MaintenancePage } from './components/MaintenancePage';
 import { AppearancePage } from './components/AppearancePage';
 import { ResourcesPage } from './components/ResourcesPage';
+import { About } from './components/About';
 import { AppStatus, RunMode, LogEntry, AppSettings, TabView, VersionInfo } from './types';
 import { themeById, workspaceTokens } from './services/theme';
 import { useTheme } from './ThemeContext';
@@ -466,6 +467,8 @@ const App: React.FC = () => {
         }} />;
       case 'resources':
         return <ResourcesPage settings={settings} onViewLogs={() => setCurrentTab('console')} />;
+      case 'about':
+        return <About version={launcherVersion.version} />;
       default:
         return null;
     }
@@ -575,8 +578,12 @@ const App: React.FC = () => {
             onClick={() => setCurrentTab('appearance')}
           />
 
-          {/* Language Toggle */}
-          <LanguageToggleButton />
+          <NavItem
+            icon={<HelpCircle size={20} />}
+            label={t('sidebar.about')}
+            active={currentTab === 'about'}
+            onClick={() => setCurrentTab('about')}
+          />
           <div className="h-2" />
         </div>
 
@@ -649,21 +656,6 @@ const App: React.FC = () => {
         </div>
       )}
     </div>
-  );
-};
-
-// Language Toggle Button Component
-const LanguageToggleButton: React.FC = () => {
-  const { language, setLanguage } = useTranslation();
-  return (
-    <button
-      onClick={() => setLanguage(language === 'zh' ? 'en' : 'zh')}
-      className="w-[72px] h-[72px] flex flex-col items-center justify-center gap-1 rounded-lg transition-[background-color,color,transform] duration-150 active:scale-95 text-gray-300 hover:bg-wash hover:text-gray-100"
-      title={language === 'zh' ? 'Switch to English' : '切换到中文'}
-    >
-      <Globe size={20} />
-      <span className="text-xs font-medium">{language === 'zh' ? 'EN' : '中文'}</span>
-    </button>
   );
 };
 

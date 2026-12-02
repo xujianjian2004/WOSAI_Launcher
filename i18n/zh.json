@@ -21,7 +21,8 @@
     "backupShort": "备份",
     "maintenance": "维护",
     "appearance": "外观",
-    "resources": "资源"
+    "resources": "资源",
+    "about": "关于"
   },
   "dashboard": {
     "announcement": "最新公告",
@@ -232,35 +233,54 @@
       "symlinkCreateFailed": "创建失败: "
     },
     "directMode": "直连模式 (由网络环境决定)",
-    "layoutHuishi": "秋枼 / 绘世启动器"
+    "layoutHuishi": "秋枼 / 绘世启动器",
+    "interfaceSettings": "用户界面设置",
+    "interfaceLanguage": "界面语言",
+    "interfaceLanguageDesc": "选择界面显示所用的语言，切换后立即生效。"
   },
   "about": {
-    "title": "使用教程",
-    "version": "版本",
-    "author": "作者",
-    "github": "GitHub 仓库",
-    "documentation": "使用文档",
-    "desc": "专注 AIGC 技术分享，提供最优质的 ComfyUI 工作流与前沿教程。",
-    "syncUpdate": "同步更新",
-    "shareResources": "资源分享",
-    "tutorials": "精彩教程合集",
-    "viewMore": "查看更多",
-    "searchTip": "搜索 WOSAI",
-    "links": {
-      "comfyPack": "ComfyUI整合包",
-      "modelLib": "模型库",
-      "knowledgeBase": "知识库",
-      "codeRepo": "代码库",
-      "welfare": "专属福利"
+    "pageTitle": "关于",
+    "publisher": "由 WOSAI STUDIO ｜ 穿山阅海 发布",
+    "tagline": "让 AI 与你一同创作，让灵感随心所欲",
+    "qrHint": "悬停查看二维码",
+    "cards": {
+      "github": {
+        "name": "GitHub",
+        "handle": "xujianjian2004"
+      },
+      "bilibili": {
+        "name": "Bilibili",
+        "handle": "穿山阅海"
+      },
+      "qq": {
+        "name": "QQ 群",
+        "handle": "981188085"
+      },
+      "wechat": {
+        "name": "微信号",
+        "handle": "@穿山阅海"
+      },
+      "xiaohongshu": {
+        "name": "小红书",
+        "handle": "@穿山阅海"
+      }
     },
-    "social": {
-      "douyin": "抖音",
-      "bilibili": "Bilibili",
-      "xiaohongshu": "小红书",
-      "channels": "视频号",
-      "publicAccount": "公众号",
-      "zsxq": "知识星球"
-    }
+    "termsTitle": "用户协议",
+    "termsIntro": "使用本启动器即表示您已阅读并同意本用户协议，并承诺不实施下列行为，也不为任何违反法律法规的行为提供便利：",
+    "terms": {
+      "1": "反对宪法确定的基本原则；",
+      "2": "危害国家安全，泄露国家秘密，颠覆国家政权，破坏国家统一；",
+      "3": "损害国家荣誉和利益；",
+      "4": "煽动民族仇恨、民族歧视，破坏民族团结；",
+      "5": "破坏国家宗教政策，宣扬邪教和封建迷信；",
+      "6": "散布谣言，扰乱社会秩序，破坏社会稳定；",
+      "7": "散布淫秽、色情、赌博、暴力、凶杀、恐怖内容，或教唆犯罪；",
+      "8": "侮辱、诽谤他人，侵害他人合法权益；",
+      "9": "实施违背「七条底线」要求的其他行为；",
+      "10": "制作、上传、传播法律、行政法规禁止的其他内容。"
+    },
+    "termsLiability": "责任承担：因您产生、收集、处理、使用数据等相关事项违反法律法规，由此产生的全部后果及责任由您自行承担。",
+    "copyright": "© 2026 WOSAI STUDIO ｜ 穿山阅海"
   },
   "common": {
     "confirm": "确认",
