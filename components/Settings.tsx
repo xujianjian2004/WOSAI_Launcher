@@ -262,21 +262,21 @@ export const Settings: React.FC<SettingsProps> = ({ settings, onSave }) => {
                                 <div className="ui-row-desc">{t('settings.envDetectionDesc')}</div>
                             </div>
                             <div className="ui-row-control flex-col items-stretch">
-                                <div className="text-xs tabular-nums space-y-1">
+                                <div className="text-xs tabular-nums space-y-1 text-gray-200">
                                     <div className="truncate" title={envInfo?.comfyDir || ''}>
-                                        <span className="text-gray-400">{t('settings.comfyDir')}: </span>
+                                        <span className="text-gray-200">{t('settings.comfyDir')}: </span>
                                         <span className="text-gray-200">{envInfo?.comfyDir || t('common.loading')}</span>
                                     </div>
                                     <div className="truncate">
-                                        <span className="text-gray-400">{t('settings.layout')}: </span>
+                                        <span className="text-gray-200">{t('settings.layout')}: </span>
                                         <span className="text-gray-200">{layoutLabel}</span>
                                     </div>
                                     <div className="truncate" title={envInfo?.python || ''}>
-                                        <span className="text-gray-400">Python ({envInfo ? t(`settings.source.${envInfo.pythonSource}`) : ''}): </span>
+                                        <span className="text-gray-200">Python ({envInfo ? t(`settings.source.${envInfo.pythonSource}`) : ''}): </span>
                                         <span className="text-gray-200">{envInfo?.python || t('common.loading')}</span>
                                     </div>
                                     <div className="truncate" title={envInfo?.git || ''}>
-                                        <span className="text-gray-400">Git ({envInfo ? t(`settings.source.${envInfo.gitSource}`) : ''}): </span>
+                                        <span className="text-gray-200">Git ({envInfo ? t(`settings.source.${envInfo.gitSource}`) : ''}): </span>
                                         <span className="text-gray-200">{envInfo?.git || t('common.loading')}</span>
                                     </div>
                                 </div>
