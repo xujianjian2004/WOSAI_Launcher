@@ -97,7 +97,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
         <div className="h-full flex flex-col bg-gray-900 overflow-hidden">
 
             {/* Banner — compact, with the product title on the left */}
-            <div className="relative h-[168px] shrink-0 overflow-hidden">
+            <div className="dash-hero relative shrink-0 overflow-hidden">
                 <img
                     src={banner}
                     alt=""
@@ -114,13 +114,45 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 </div>
             </div>
 
-            {/* Body: folders on the left, announcement on the right */}
-            <div className="flex-1 flex gap-6 px-8 py-6 overflow-hidden min-h-0">
+            {/* Body: one column — announcement strip, shortcuts, hardware */}
+            <div className="flex-1 flex flex-col gap-4 px-8 py-5 overflow-hidden min-h-0">
+
+                {/* Announcement — a single line above the shortcuts, so it reads
+                    as a notice rather than a column competing with them. */}
+                <div className="shrink-0 flex items-center gap-3 rounded-lg border border-gray-700 bg-gray-800 px-3.5 h-9">
+                    <span className="shrink-0 text-[11px] font-semibold tracking-wide text-gray-500">
+                        {t('dashboard.announcementTitle')}
+                    </span>
+                    <span aria-hidden="true" className="h-3.5 w-px shrink-0 bg-gray-700" />
+                    {announcementVisible ? (
+                        <>
+                            <span className="min-w-0 truncate text-[13px] text-gray-300" title={announcementTitle}>
+                                {announcementTitle}
+                            </span>
+                            <span className="shrink-0 text-xs text-gray-500 tabular-nums">{config.announcement.time}</span>
+                            <button
+                                onClick={() => {
+                                    setAnnouncementVisible(false);
+                                    localStorage.setItem('comfyui_announcement_dismissed', '1');
+                                }}
+                                className="ml-auto shrink-0 text-gray-500 hover:text-gray-300 transition-colors"
+                                title={t('dashboard.dismiss')}
+                                aria-label={t('dashboard.dismiss')}
+                            >
+                                <X size={13} />
+                            </button>
+                        </>
+                    ) : (
+                        <span className="min-w-0 flex-1 truncate text-[13px] text-gray-500">
+                            {t('dashboard.noAnnouncement')}
+                        </span>
+                    )}
+                </div>
 
                 {/* Folders */}
                 <section className="flex-1 min-w-0 flex flex-col overflow-y-auto scrollbar-default pr-1">
                     <h2 className="ui-section-title mb-3">{t('dashboard.folders')}</h2>
-                    <div className="grid grid-cols-3 gap-3 content-start">
+                    <div className="grid grid-cols-6 gap-3 content-start">
                         {DIRECTORY_SHORTCUTS.map((dir) => (
                                 <button
                                     key={dir.labelKey}
@@ -143,34 +175,6 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
                     <HardwarePanel />
                 </section>
-
-                {/* Announcement */}
-                <aside className="w-[300px] shrink-0 flex flex-col">
-                    <h2 className="ui-section-title mb-3">{t('dashboard.announcementTitle')}</h2>
-                    <div className="flex-1 min-h-0 overflow-y-auto scrollbar-default rounded-lg border border-gray-700 bg-gray-800 p-4">
-                        {announcementVisible ? (
-                            <div className="space-y-3">
-                                <div className="flex items-start justify-between gap-3">
-                                    <p className="text-sm leading-6 text-gray-300">{announcementTitle}</p>
-                                    <button
-                                        onClick={() => {
-                                            setAnnouncementVisible(false);
-                                            localStorage.setItem('comfyui_announcement_dismissed', '1');
-                                        }}
-                                        className="shrink-0 text-gray-500 hover:text-gray-300 transition-colors"
-                                        title={t('dashboard.dismiss')}
-                                        aria-label={t('dashboard.dismiss')}
-                                    >
-                                        <X size={13} />
-                                    </button>
-                                </div>
-                                <p className="text-xs text-gray-500">{config.announcement.time}</p>
-                            </div>
-                        ) : (
-                            <p className="text-sm text-gray-500">{t('dashboard.noAnnouncement')}</p>
-                        )}
-                    </div>
-                </aside>
             </div>
 
             {/* Bottom bar: version info on the left, run controls on the right.

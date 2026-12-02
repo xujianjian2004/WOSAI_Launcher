@@ -720,3 +720,16 @@ html.light {
     height: 96px;
   }
 }
+
+/* Short windows have to fit the banner, the notice strip, the shortcuts and
+   the hardware block above the run bar. The banner is the only element that
+   can give space back without losing any information. */
+.dash-hero {
+  height: 168px;
+}
+
+@media (max-height: 780px) {
+  .dash-hero {
+    height: 100px;
+  }
+}

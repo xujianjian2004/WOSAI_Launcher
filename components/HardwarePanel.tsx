@@ -112,15 +112,15 @@ export const HardwarePanel: React.FC = () => {
         ].filter(part => part.bytes > 0);
     })();
 
-    // Flex-1 fills the leftover column height so the panel bottom lines up with
-    // the announcement panel at every window size.
+    // The card stays the height of its tiles: stretching it to the window only
+    // wraps the numbers in a large empty panel.
     return (
-        <section className="mt-3 flex min-h-0 flex-1 flex-col">
+        <section className="mt-4 flex min-h-0 flex-col">
             <h2 className="ui-section-title mb-3">
                 {t('hardware.title')}
             </h2>
 
-            <div className="flex flex-1 flex-col justify-center rounded-xl border border-gray-700 bg-gray-800 p-3">
+            <div className="flex flex-col rounded-xl border border-gray-700 bg-gray-800 p-3">
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
                     <div className="grid grid-cols-2 gap-3">
                         <Tile
