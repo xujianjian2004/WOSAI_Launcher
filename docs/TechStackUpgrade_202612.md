@@ -268,3 +268,56 @@
 ### 遗留
 
 - .cache/r19-portable/win-unpacked（约 399 MB）与上一批的 .cache/v8-portable/win-unpacked（约 388 MB）删除失败（Windows 文件句柄未释放），两者都在 .gitignore 内，重启后可清理。
+---
+
+## 附录 D：第 ④ 批执行记录（Tailwind 4，2026-12-02）
+
+### 变更
+
+| 项 | 变更前 | 变更后 |
+|---|---|---|
+| tailwindcss | ^3.4.17 | **^4.3.5** |
+| 新增 @tailwindcss/vite | — | **^4.3.5**（Vite 插件，取代 PostCSS 管线） |
+| autoprefixer | ^10.7.1 | 删除（Tailwind 4 自带前缀处理） |
+| tailwind.config.cjs | 139 行配置 | **删除**，内容迁入 index.css 的 @theme |
+| postcss.config.cjs | tailwind + autoprefixer | **删除** |
+| vite.config.ts | plugins: [react()] | plugins: [react(), tailwindcss()] |
+| index.css | @tailwind base/components/utilities | @import "tailwindcss" + @source + @theme |
+
+### 迁移要点
+
+1. **颜色仍是运行时变量。** 主题切换器在 <html> 上改写 `--gray-900` 等三元组，Tailwind 只是引用它们：
+   `--color-gray-900: rgb(var(--gray-900));`
+2. **Tailwind 4 不再支持 `<alpha-value>`。** 照搬 v3 的写法会生成
+   `color-mix(in srgb, rgb(var(--gray-700) / <alpha-value>) 70%, transparent)`——浏览器直接丢弃这条声明，
+   所有带透明度的颜色（`border-gray-700/70`、`bg-red-600/80`…）会失效。去掉占位符后，
+   同样的修饰符编译成合法的 `color-mix(in srgb, rgb(var(--gray-700)) 70%, transparent)`。
+3. **`@apply` 不能引用自定义类。** `.ui-btn-primary { @apply ui-btn … }` 在 v4 会失败，
+   改成把基础配方写成一个选择器列表（.ui-btn, .ui-btn-primary, …），类名契约不变。
+4. **`placeholder:` 变体在 `@apply` 里会被丢掉。** v3 的 `@apply placeholder:text-gray-500`
+   在 v4 里静默消失，输入框占位文字退回正文颜色。改为手写 `.ui-field::placeholder { color: var(--color-gray-500) }`。
+5. **圆角刻度按 v3 数值对齐**，避免升级后转角变大：--radius-sm 0.125rem、DEFAULT/md 0.25rem、lg 0.375rem、xl 0.5rem。
+
+### 验收结果
+
+| 项 | 结果 |
+|---|---|
+| `tsc --noEmit` | 通过 |
+| `node --test scripts/*.test.cjs` | **81/81 通过** |
+| `vite build` | 通过；css 47 KB → 61 KB（gzip 9.4 → 11.8 KB，v4 的 preflight 与主题变量更多） |
+| 六主题配色 | 逐一核对：卡片背景、边框、品牌色、导航高亮与各主题 anchor 完全一致（canvas 为设计上的浅纸工作区，非主题 page 色） |
+| 组件类声明审计 | 逐条核对 .ui-btn / .ui-btn-* / .ui-icon-btn / .ui-card / .ui-panel / .ui-row* / .ui-field / .ui-toggle / .ui-page-title / .ui-section-title 的编译结果，属性齐全 |
+| 占位符颜色 | 深色 rgb(177,160,166)、浅色 rgb(99,99,99)，与正文有明显区分（迁移后曾退化为正文色，已修） |
+| 启动页 / 设置页截图 | 深浅两套主题均无错位、无样式丢失 |
+| 主题揭示动画 | View Transition 正常（与本批无关，仍可用） |
+| 打包（portable） | electron-builder --win portable 通过，exe 启动并完整渲染；设置页占位符颜色正确 |
+
+### 备注
+
+- v4 的 preflight 与 v3 不同（默认边框色改为 currentColor、placeholder 默认色不同），本项目所有边框都显式给了颜色，因此没有受影响。
+- `.cache` 下三个打包中间目录（v8/r19/tw4 的 win-unpacked）删除失败，Windows 文件句柄未释放；均在 .gitignore 内，重启后可清理。
+
+### 收尾
+
+方案 B 四批全部完成：① 构建链（Vite 8 / plugin-react 6 / TS 5.9.3）、② 内核与打包（Electron 45 / builder 26）、
+③ 渲染层（React 19 / lucide 1.86）、④ 样式层（Tailwind 4）。TypeScript 仍停在 5.9.3，等 7.x 成熟再单独评估。

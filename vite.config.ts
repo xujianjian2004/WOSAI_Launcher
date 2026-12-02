@@ -1,9 +1,12 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import tailwindcss from '@tailwindcss/vite'
 
 // https://vitejs.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  // Tailwind 4 runs as a Vite plugin; the PostCSS pipeline and the JS config
+  // are gone, the theme tokens now live in index.css.
+  plugins: [react(), tailwindcss()],
   base: './', // Crucial for Electron: ensures assets are loaded relatively
   server: {
     port: 5174, // Keep separate from the Vplugins development server on 5173

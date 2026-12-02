@@ -1,6 +1,126 @@
-﻿@tailwind base;
-@tailwind components;
-@tailwind utilities;
+﻿@import "tailwindcss";
+
+/* The launcher lives in this folder, so point Tailwind at the places that
+   actually use these utilities instead of relying on auto-detection. */
+@source "./components";
+@source "./App.tsx";
+@source "./index.html";
+
+/* The palette is a set of runtime variables: the theme switcher rewrites the
+   tokens on <html>, so every colour below stays a var() and never a baked
+   value. `<alpha-value>` keeps the opacity modifiers (bg-gray-800/50) working. */
+@theme {
+  --color-wash: var(--wash);
+  --color-control: rgb(var(--control-border));
+  --color-brand: rgb(var(--blue-400));
+  --color-brand-ink: rgb(var(--brand-ink));
+  --color-brandInk: rgb(var(--brand-ink));
+  --color-brand-soft: var(--brand-soft);
+  --color-brandSoft: var(--brand-soft);
+  --color-wash-strong: var(--wash-strong);
+  --color-washStrong: var(--wash-strong);
+  --color-status-success: rgb(var(--status-success));
+  --color-statusSuccess: rgb(var(--status-success));
+  --color-status-warning: rgb(var(--status-warning));
+  --color-statusWarning: rgb(var(--status-warning));
+  --color-status-danger: rgb(var(--status-danger));
+  --color-statusDanger: rgb(var(--status-danger));
+  --color-status-info: rgb(var(--status-info));
+  --color-statusInfo: rgb(var(--status-info));
+  --color-status-success-soft: var(--status-success-soft);
+  --color-statusSuccessSoft: var(--status-success-soft);
+  --color-status-success-strong: var(--status-success-strong);
+  --color-statusSuccessStrong: var(--status-success-strong);
+  --color-status-success-border: var(--status-success-border);
+  --color-statusSuccessBorder: var(--status-success-border);
+  --color-status-warning-soft: var(--status-warning-soft);
+  --color-statusWarningSoft: var(--status-warning-soft);
+  --color-status-warning-strong: var(--status-warning-strong);
+  --color-statusWarningStrong: var(--status-warning-strong);
+  --color-status-warning-border: var(--status-warning-border);
+  --color-statusWarningBorder: var(--status-warning-border);
+  --color-status-danger-soft: var(--status-danger-soft);
+  --color-statusDangerSoft: var(--status-danger-soft);
+  --color-status-danger-strong: var(--status-danger-strong);
+  --color-statusDangerStrong: var(--status-danger-strong);
+  --color-status-danger-border: var(--status-danger-border);
+  --color-statusDangerBorder: var(--status-danger-border);
+  --color-status-info-soft: var(--status-info-soft);
+  --color-statusInfoSoft: var(--status-info-soft);
+  --color-status-info-strong: var(--status-info-strong);
+  --color-statusInfoStrong: var(--status-info-strong);
+  --color-status-info-border: var(--status-info-border);
+  --color-statusInfoBorder: var(--status-info-border);
+  --color-gray-100: rgb(var(--gray-100));
+  --color-gray-200: rgb(var(--gray-200));
+  --color-gray-300: rgb(var(--gray-300));
+  --color-gray-400: rgb(var(--gray-400));
+  --color-gray-500: rgb(var(--gray-500));
+  --color-gray-600: rgb(var(--gray-600));
+  --color-gray-700: rgb(var(--gray-700));
+  --color-gray-750: rgb(var(--gray-750));
+  --color-gray-800: rgb(var(--gray-800));
+  --color-gray-850: rgb(var(--gray-850));
+  --color-gray-900: rgb(var(--gray-900));
+  --color-gray-950: rgb(var(--gray-950));
+  --color-blue-300: rgb(var(--blue-300));
+  --color-blue-400: rgb(var(--blue-400));
+  --color-blue-500: rgb(var(--blue-500));
+  --color-blue-600: rgb(var(--blue-600));
+  --color-blue-700: rgb(var(--blue-700));
+  --color-purple-300: rgb(var(--purple-300));
+  --color-purple-400: rgb(var(--purple-400));
+  --color-purple-500: rgb(var(--purple-500));
+  --color-purple-600: rgb(var(--purple-600));
+  --color-green-300: rgb(var(--green-300));
+  --color-green-400: rgb(var(--green-400));
+  --color-green-500: rgb(var(--green-500));
+  --color-green-600: rgb(var(--green-600));
+  --color-red-300: rgb(var(--red-300));
+  --color-red-400: rgb(var(--red-400));
+  --color-red-500: rgb(var(--red-500));
+  --color-red-600: rgb(var(--red-600));
+  --color-amber-300: rgb(var(--amber-300));
+  --color-amber-400: rgb(var(--amber-400));
+  --color-amber-500: rgb(var(--amber-500));
+  --color-amber-600: rgb(var(--amber-600));
+  --color-yellow-300: rgb(var(--yellow-300));
+  --color-yellow-400: rgb(var(--yellow-400));
+  --color-yellow-500: rgb(var(--yellow-500));
+  --color-yellow-600: rgb(var(--yellow-600));
+  --color-cyan-300: rgb(var(--cyan-300));
+  --color-cyan-400: rgb(var(--cyan-400));
+  --color-cyan-500: rgb(var(--cyan-500));
+  --color-cyan-600: rgb(var(--cyan-600));
+  --color-indigo-300: rgb(var(--indigo-300));
+  --color-indigo-400: rgb(var(--indigo-400));
+  --color-indigo-500: rgb(var(--indigo-500));
+  --color-indigo-600: rgb(var(--indigo-600));
+  --color-orange-300: rgb(var(--orange-300));
+  --color-orange-400: rgb(var(--orange-400));
+  --color-orange-500: rgb(var(--orange-500));
+  --color-orange-600: rgb(var(--orange-600));
+  --color-pink-300: rgb(var(--pink-300));
+  --color-pink-400: rgb(var(--pink-400));
+  --color-pink-500: rgb(var(--pink-500));
+  --color-pink-600: rgb(var(--pink-600));
+  --font-sans: var(--font-ui);
+  --font-mono: var(--font-terminal);
+  --radius-DEFAULT: 0.25rem;
+  --radius-md: 0.25rem;
+  --radius-lg: 0.375rem;
+  --radius-xl: 0.5rem;
+  --radius-xs: 0.125rem;
+  --radius-sm: 0.125rem;
+  --radius-2xl: 1rem;
+  --radius-3xl: 1.5rem;
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --duration-modal: 220ms;
+  --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-selection: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-exit: cubic-bezier(0.32, 0.72, 0, 1);
+}
 
 /* ==========================================================================
    Theme tokens
@@ -360,27 +480,33 @@ html.light,
 
 @layer components {
   /* Shared control recipes 鈥?one language for every button in the app */
-  .ui-btn {
+  /* One recipe for every button variant: Tailwind 4 cannot @apply a
+     custom class, so the shared base is a selector list instead. */
+  .ui-btn,
+  .ui-btn-primary,
+  .ui-btn-secondary,
+  .ui-btn-ghost,
+  .ui-btn-danger {
     @apply inline-flex items-center justify-center gap-1.5 rounded-md border text-xs font-medium select-none;
     @apply transition-[background-color,border-color,color,opacity,transform] duration-150;
     @apply active:scale-[0.98] disabled:opacity-45 disabled:cursor-not-allowed disabled:active:scale-100;
   }
 
   .ui-btn-primary {
-    @apply ui-btn bg-blue-600 border-blue-600 hover:bg-blue-500 hover:border-blue-500;
+    @apply bg-blue-600 border-blue-600 hover:bg-blue-500 hover:border-blue-500;
     color: var(--on-brand);
   }
 
   .ui-btn-secondary {
-    @apply ui-btn bg-gray-800 border-gray-600 text-gray-300 hover:bg-wash hover:text-gray-100;
+    @apply bg-gray-800 border-gray-600 text-gray-300 hover:bg-wash hover:text-gray-100;
   }
 
   .ui-btn-ghost {
-    @apply ui-btn bg-transparent border-transparent text-gray-400 hover:bg-wash hover:text-gray-100;
+    @apply bg-transparent border-transparent text-gray-400 hover:bg-wash hover:text-gray-100;
   }
 
   .ui-btn-danger {
-    @apply ui-btn bg-red-600/80 border-red-600/80 text-white hover:bg-red-600;
+    @apply bg-red-600/80 border-red-600/80 text-white hover:bg-red-600;
   }
 
   .ui-icon-btn {
@@ -463,7 +589,11 @@ html.light,
      coloured. No extra ring, so a focused field never shows two outlines. */
   .ui-field {
     @apply w-full min-w-0 rounded-lg border border-control bg-gray-800 px-3 py-2 text-sm text-gray-100;
-    @apply placeholder:text-gray-500 transition-[border-color] duration-150;
+    @apply transition-[border-color] duration-150;
+  }
+
+  .ui-field::placeholder {
+    color: var(--color-gray-500);
   }
 
   .ui-field:focus {
