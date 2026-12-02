@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-    Package, RefreshCw, Search, Globe, AlertTriangle, Loader2, Settings2,
-    Download, Upload, Trash2, CheckCircle2, X, Wrench, Copy, Ban
+    Package, RefreshCw, Search, AlertTriangle, Loader2, Settings2,
+    Download, Upload, Trash2, CheckCircle2, X, Copy, Ban
 } from 'lucide-react';
 import { AppSettings, EnvPackage, EnvTaskEvent } from '../types';
 import { useTranslation } from '../i18n';
@@ -374,7 +374,6 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({
                     <div className="flex flex-col rounded-xl border border-gray-700 bg-gray-800">
                     <div className="px-4 py-1.5">
                         <div className="mb-1 flex items-center gap-2 text-sm font-semibold text-gray-100">
-                            <Download size={14} className="text-brand" />
                             {t('environment.installTitle')}
                             {installedVersion && (
                                 <span className="ml-auto text-[11px] font-normal tabular-nums text-gray-500" title={t('environment.installedHint', { version: installedVersion })}>
@@ -424,7 +423,6 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({
 
                     <div className="border-t border-gray-700/70 px-4 py-1.5">
                         <div className="mb-1 flex items-center gap-2 text-sm font-semibold text-gray-100">
-                            <Wrench size={14} className="text-brand" />
                             {t('environment.toolsTitle')}
                         </div>
                         <div className="grid grid-cols-4 gap-2">
@@ -448,7 +446,6 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({
 
                     <div className="border-t border-gray-700/70 px-4 py-1.5">
                         <div className="mb-1 flex items-center gap-2 text-sm font-semibold text-gray-100">
-                            <Globe size={14} className="text-brand" />
                             {t('environment.mirrorTitle')}
                             {activeMirror && (
                                 <span className="ml-auto flex items-center gap-1 text-[11px] font-normal text-gray-400">
