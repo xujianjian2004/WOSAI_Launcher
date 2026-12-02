@@ -548,6 +548,12 @@ const App: React.FC = () => {
             onClick={() => setCurrentTab('versions')}
           />
           <NavItem
+            icon={<Boxes size={20} />}
+            label={t('sidebar.resources')}
+            active={currentTab === 'resources'}
+            onClick={() => setCurrentTab('resources')}
+          />
+          <NavItem
             icon={<Wrench size={20} />}
             label={t('sidebar.maintenance')}
             active={currentTab === 'maintenance'}
@@ -558,12 +564,6 @@ const App: React.FC = () => {
             label={t('sidebar.settingsShort')}
             active={currentTab === 'settings'}
             onClick={() => setCurrentTab('settings')}
-          />
-          <NavItem
-            icon={<Boxes size={20} />}
-            label={t('sidebar.resources')}
-            active={currentTab === 'resources'}
-            onClick={() => setCurrentTab('resources')}
           />
 
           {/* Spacer */}
