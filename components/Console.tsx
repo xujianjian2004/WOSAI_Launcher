@@ -145,7 +145,7 @@ export const Console: React.FC<ConsoleProps> = ({
             onClick={onStop}
             disabled={!isRunning}
             className={`ui-btn h-8 px-3 border ${isRunning
-              ? 'bg-red-600 border-red-600 text-white hover:bg-red-500 hover:border-red-500'
+              ? 'ui-btn-danger'
               : 'bg-gray-800 border-gray-700 text-gray-500 cursor-not-allowed'
               }`}
             title={t('console.stop')}
@@ -159,7 +159,7 @@ export const Console: React.FC<ConsoleProps> = ({
             onClick={onStart}
             disabled={isRunning}
             className={`ui-btn h-8 px-3 border ${!isRunning
-              ? 'bg-green-600 border-green-600 text-white hover:bg-green-500 hover:border-green-500'
+              ? 'ui-btn-primary'
               : 'bg-gray-800 border-gray-700 text-gray-500 cursor-not-allowed'
               }`}
             title={t('console.start')}

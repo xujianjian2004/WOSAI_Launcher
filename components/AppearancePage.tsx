@@ -31,7 +31,7 @@ export const AppearancePage: React.FC = () => {
                             // workspace underneath stays on the light canvas.
                             const tokens = workspaceTokens(theme);
                             const brand = theme.anchors.brand;
-                            const rail = tokens['--chrome'];
+                            const rail = `rgb(${tokens['--gray-850']})`;
                             const canvas = `rgb(${tokens['--gray-900']})`;
                             const card = `rgb(${tokens['--gray-800']})`;
                             const border = `rgb(${tokens['--gray-700']})`;

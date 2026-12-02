@@ -17,7 +17,12 @@ const ID_KEY = 'launcher_theme_id';
 const LEGACY_MODE_KEY = 'launcher_theme';
 
 const readThemeId = (): ThemeId => {
-    const saved = localStorage.getItem(ID_KEY) as ThemeId | null;
+    const saved = localStorage.getItem(ID_KEY) as string | null;
+    // 流沙金 was replaced by 暮色黑; keep the choice for anyone who had it.
+    if (saved === 'gold') {
+        localStorage.setItem(ID_KEY, 'dusk');
+        return 'dusk';
+    }
     if (THEMES.some(item => item.id === saved)) return saved as ThemeId;
     // Migration: the old build stored a mode, not a theme.
     const legacy = localStorage.getItem(LEGACY_MODE_KEY);

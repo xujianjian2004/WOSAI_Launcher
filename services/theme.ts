@@ -14,7 +14,7 @@
  */
 
 export type ThemeMode = 'dark' | 'light';
-export type ThemeId = 'elegantWhite' | 'matcha' | 'sky' | 'plum' | 'gold' | 'sunset';
+export type ThemeId = 'elegantWhite' | 'matcha' | 'sky' | 'plum' | 'dusk' | 'sunset';
 
 export interface ThemeAnchors {
   /** Page background: the largest surface, carries the theme hue. */
@@ -40,6 +40,8 @@ export interface ThemeDefinition {
   base: ThemeMode;
   /** Strictly achromatic: decorative hues (metric tiles) fold down to grey. */
   monochrome?: boolean;
+  /** Keeps its own dark surfaces instead of borrowing the light workspace. */
+  fullDark?: boolean;
   anchors: ThemeAnchors;
 }
 
@@ -106,18 +108,21 @@ export const THEMES: ThemeDefinition[] = [
     }
   },
   {
-    id: 'gold',
-    labelKey: 'gold',
+    id: 'dusk',
+    labelKey: 'dusk',
     base: 'dark',
+    // 暮色黑 keeps a genuine dark workspace, tuned after the 绘世 launcher:
+    // deep slate surfaces and its bright blue accent.
+    fullDark: true,
     anchors: {
-      page: '#231E13',
-      rail: '#30291A',
-      card: '#372F20',
-      border: '#544A36',
-      text: '#EFEEEC',
-      muted: '#B1ABA0',
-      brand: '#D9A441',
-      onBrand: '#1A1206'
+      page: '#1A212E',
+      rail: '#212B3A',
+      card: '#202635',
+      border: '#2E3A4C',
+      text: '#E7ECF4',
+      muted: '#93A1B4',
+      brand: '#3DABFF',
+      onBrand: '#08111E'
     }
   },
   {
@@ -207,7 +212,7 @@ export function contrastRatio(a: string, b: string): number {
 
 /**
  * Darken a theme brand until it can carry small text on the paper workspace.
- * Bright accents (matcha, gold, sunset) are fill colours, not inks, so the
+ * Bright accents (matcha, sky, sunset) are fill colours, not inks, so the
  * label and link variants have to be derived rather than reused.
  */
 export function inkOnPaper(brand: string, minimum = 5.5): string {
@@ -298,7 +303,7 @@ function paperAnchors(theme: ThemeDefinition): ThemeAnchors {
   return {
     page: fromHsl(hue, 0.22, 0.93),
     // Inset strips (tab tracks, table headers) sit one step below the page.
-    rail: fromHsl(hue, 0.22, 0.8),
+    rail: fromHsl(hue, 0.36, 0.8),
     card: fromHsl(hue, 0.1, 0.985),
     border: fromHsl(hue, 0.2, 0.87),
     text: fromHsl(hue, 0.14, 0.13),
@@ -315,6 +320,14 @@ function paperAnchors(theme: ThemeDefinition): ThemeAnchors {
  *
  */
 export function workspaceTokens(theme: ThemeDefinition): ThemeTokens {
+  if (theme.fullDark) {
+    // 暮色黑 paints its own dark surfaces; only the rail selection needs a pair.
+    const tokens = buildTokens(theme);
+    tokens['--nav-active-bg'] = `rgb(${tokens['--blue-600']})`;
+    tokens['--nav-active-fg'] = theme.anchors.onBrand;
+    return tokens;
+  }
+
   const definition: ThemeDefinition = theme.base === 'light'
     ? theme
     : { ...theme, base: 'light', anchors: paperAnchors(theme) };
@@ -323,6 +336,10 @@ export function workspaceTokens(theme: ThemeDefinition): ThemeTokens {
   tokens['--blue-300'] = ink;
   tokens['--blue-400'] = ink;
   tokens['--brand-ink'] = ink;
+  // A deep accent pill with a paper label: on the pale rail a bright fill would
+  // disappear, the ink does not.
+  tokens['--nav-active-bg'] = `rgb(${ink})`;
+  tokens['--nav-active-fg'] = `rgb(${tokens['--gray-800']})`;
   return tokens;
 }
 

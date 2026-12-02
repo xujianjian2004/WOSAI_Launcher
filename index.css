@@ -157,7 +157,7 @@
    the chrome, so semantic inks and palette ramps come from this block too. The
    doubled class outranks html.dark, which a single class would not. */
 html.light,
-.ui-canvas.ui-canvas {
+.ui-canvas.ui-canvas:not(.is-dark) {
   --gray-950: 234 232 230;
   --gray-900: 244 243 241;
   --gray-850: 237 235 232;
@@ -596,8 +596,8 @@ html.light,
   /* Selected rail entry: a solid accent pill so the current page is never
      ambiguous, even when the rail carries the palette tint. */
   .ui-nav-active {
-    background-color: rgb(var(--blue-600));
-    color: var(--on-brand);
+    background-color: var(--nav-active-bg);
+    color: var(--nav-active-fg);
     border-color: transparent;
   }
 

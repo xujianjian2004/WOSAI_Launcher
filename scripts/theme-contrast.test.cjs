@@ -1,4 +1,4 @@
-const test = require('node:test');
+﻿const test = require('node:test');
 const assert = require('node:assert');
 const { THEMES, buildTokens, DEFAULT_THEME_ID, bannerFor } = require('../services/theme.ts');
 
@@ -16,6 +16,7 @@ const contrast = (a, b) => {
 };
 const chroma = ([r, g, b]) => (Math.max(r, g, b) - Math.min(r, g, b)) / 255;
 const distance = (a, b) => Math.sqrt(a.reduce((sum, value, i) => sum + Math.pow(value - b[i], 2), 0));
+const hexRgb = hex => [1, 3, 5].map(index => parseInt(hex.slice(index, index + 2), 16));
 const tokens = theme => buildTokens(theme);
 const pick = (theme, key) => rgb(tokens(theme)[key]);
 
@@ -62,8 +63,8 @@ test('surfaces keep a usable separation and visible outlines', () => {
     assert.ok(contrast(border, card) >= 1.25, `${theme.id}: hairline against card`);
     assert.ok(contrast(control, card) >= 3, `${theme.id}: control outline`);
 
-    // A card can sit on a lighter page, a darker page, or — in the monochrome
-    // theme — on the same white, where the hairline does the separating.
+    // A card can sit on a lighter page, a darker page, or 鈥?in the monochrome
+    // theme 鈥?on the same white, where the hairline does the separating.
     const byTone = contrast(page, card);
     const byOutline = contrast(border, card);
     assert.ok(Math.max(byTone, byOutline) >= 1.2, `${theme.id}: card must read against the page`);
@@ -71,24 +72,28 @@ test('surfaces keep a usable separation and visible outlines', () => {
 });
 
 test('colour owns the surfaces instead of hiding in accents', () => {
-  for (const theme of THEMES.filter(item => item.base === 'dark')) {
+  // Monochrome palettes (浼橀泤鐧? 鏆壊榛? are meant to stay neutral.
+  for (const theme of THEMES.filter(item => item.base === 'dark' && !item.monochrome)) {
     const page = pick(theme, '--gray-900');
     const card = pick(theme, '--gray-800');
     assert.ok(chroma(page) >= 0.045, `${theme.id}: page carries a hue (${(chroma(page) * 100).toFixed(1)}%)`);
     assert.ok(chroma(card) >= 0.04, `${theme.id}: card carries a hue (${(chroma(card) * 100).toFixed(1)}%)`);
   }
   const paper = THEMES.find(theme => theme.id === 'elegantWhite');
-  assert.ok(chroma(pick(paper, '--gray-900')) <= 0.045, '优雅白 stays a paper neutral');
+  assert.ok(chroma(pick(paper, '--gray-900')) <= 0.045, '浼橀泤鐧?stays a paper neutral');
 });
 
-test('gold and sunset stay far enough apart', () => {
-  const gold = THEMES.find(theme => theme.id === 'gold');
-  const sunset = THEMES.find(theme => theme.id === 'sunset');
+test('dusk is a genuine dark palette', () => {
+  const dusk = THEMES.find(theme => theme.id === 'dusk');
+  const paper = THEMES.find(theme => theme.id === 'elegantWhite');
 
-  assert.ok(distance(pick(gold, '--gray-900'), pick(sunset, '--gray-900')) >= 12, 'page tint differs');
-  assert.ok(distance(pick(gold, '--gray-800'), pick(sunset, '--gray-800')) >= 16, 'card tint differs');
-  assert.ok(distance(pick(gold, '--blue-600'), pick(sunset, '--blue-600')) >= 40, 'brand hue differs');
-  assert.ok(chroma(pick(sunset, '--gray-900')) > chroma(pick(gold, '--gray-900')) * 1.6, 'sunset is the more saturated of the two');
+  assert.ok(dusk.fullDark, 'dusk keeps its own dark surfaces');
+  const page = pick(dusk, '--gray-900');
+  assert.ok((page[0] + page[1] + page[2]) / 3 <= 60, 'page stays deep');
+  assert.ok(contrast(pick(dusk, '--gray-200'), page) >= 7, 'ink reads on the page');
+  assert.ok(contrast(pick(dusk, '--gray-500'), pick(dusk, '--gray-800')) >= 4.5, 'muted reads on cards');
+  assert.ok(contrast(pick(dusk, '--blue-600'), hexRgb(dusk.anchors.onBrand)) >= 4.5, 'button label on accent');
+  assert.ok(distance(pick(dusk, '--blue-600'), pick(paper, '--blue-600')) >= 25, 'accent differs from the paper theme');
 });
 
 test('each theme points at its own banner', () => {

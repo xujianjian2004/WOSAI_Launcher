@@ -46,6 +46,9 @@ const App: React.FC = () => {
   const { t } = useTranslation();
   const { themeId } = useTheme();
   const canvasTokens = useMemo(() => canvasTokensFor(themeId), [themeId]);
+  // Full-dark palettes paint their own surfaces, so the canvas must not borrow
+  // the paper palette ramps (status inks, greens, ambers) either.
+  const fullDark = themeById(themeId as never).fullDark;
   const [currentTab, setCurrentTab] = useState<TabView>('dashboard');
   const [status, setStatus] = useState<AppStatus>(AppStatus.STOPPED);
   const [mode, setMode] = useState<RunMode>(RunMode.GPU);
@@ -521,7 +524,7 @@ const App: React.FC = () => {
       {/* Main Content */}
       <div className="flex-1 flex overflow-hidden">
         {/* Compact Sidebar */}
-        <div className="w-[88px] bg-gray-850 text-gray-300 flex flex-col items-center pt-2 gap-1" style={canvasTokens}>
+        <div className="w-[88px] bg-gray-850 text-gray-200 flex flex-col items-center pt-2 gap-1" style={canvasTokens}>
           {/* Navigation Items */}
           <NavItem
             icon={<Play size={20} />}
@@ -563,9 +566,6 @@ const App: React.FC = () => {
           {/* Spacer */}
           <div className="flex-1" />
 
-          {/* Language Toggle */}
-          <LanguageToggleButton />
-
           {/* Appearance sits with the other chrome-level controls rather than
               in the page list: it changes how every page looks. */}
           <NavItem
@@ -574,11 +574,14 @@ const App: React.FC = () => {
             active={currentTab === 'appearance'}
             onClick={() => setCurrentTab('appearance')}
           />
+
+          {/* Language Toggle */}
+          <LanguageToggleButton />
           <div className="h-2" />
         </div>
 
         {/* Content Area */}
-        <div className="ui-canvas flex-1 overflow-hidden relative" style={canvasTokens}>
+        <div className={`ui-canvas${fullDark ? ' is-dark' : ''} flex-1 overflow-hidden relative`} style={canvasTokens}>
           {renderContent()}
         </div>
       </div>
@@ -655,7 +658,7 @@ const LanguageToggleButton: React.FC = () => {
   return (
     <button
       onClick={() => setLanguage(language === 'zh' ? 'en' : 'zh')}
-      className="w-[72px] h-[72px] flex flex-col items-center justify-center gap-1 rounded-lg transition-[background-color,color,transform] duration-150 active:scale-95 text-gray-400 hover:bg-gray-800 hover:text-gray-200"
+      className="w-[72px] h-[72px] flex flex-col items-center justify-center gap-1 rounded-lg transition-[background-color,color,transform] duration-150 active:scale-95 text-gray-300 hover:bg-wash hover:text-gray-100"
       title={language === 'zh' ? 'Switch to English' : '切换到中文'}
     >
       <Globe size={20} />
