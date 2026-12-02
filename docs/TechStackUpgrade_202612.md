@@ -222,4 +222,49 @@
 ### 遗留
 
 - `.cache/v8-portable/win-unpacked`（约 388 MB）在打包后删除失败，疑似仍有文件句柄未释放；该目录在 `.gitignore` 内，不影响仓库，可在本机重启后清理。
+---
 
+## 附录 C：第 ③ 批执行记录（React 19，2026-12-02）
+
+### 变更
+
+| 项 | 变更前 | 变更后 |
+|---|---|---|
+| react / react-dom | ^18.2.0（实装 18.3.1） | **^19.3.1** |
+| @types/react / @types/react-dom | 18.3.x | **19.3.x** |
+| lucide-react | ^0.263.1 | **^1.86.0** |
+| react-window | ^2.2.3 | **^2.5.4** |
+| 新增 components/icons/GithubMark.tsx | — | 自带 GitHub 标志（Octicons mark-github，MIT） |
+| 新增 scripts/lucide-icons.test.cjs | — | 图标名守卫测试 |
+
+### 图标名核对结果
+
+全项目共 **49 个** lucide 图标（分布在 12 个文件）。逐个与 lucide-react 1.86.0 的导出比对：**48 个存在，唯一缺失的是 Github** —— lucide 1.x 删除了全部品牌图标（Github / Twitter 等）。
+
+处理方式：把 GitHub 猫头标志自带到 components/icons/GithubMark.tsx（继承 currentColor，与旁边的 lucide 图标一致），关于页改用它。
+
+并把这套核对固化成测试 scripts/lucide-icons.test.cjs：以后再升 lucide 大版本时，图标缺失会直接让测试失败，而不是等到界面出现空白格子。
+
+### 验收结果
+
+| 项 | 结果 |
+|---|---|
+| tsc --noEmit（@types/react 19） | 通过，无新增诊断（组件早已显式声明 props，未触发 19 的 children / 隐式 any 变化） |
+| node --test scripts/*.test.cjs | **81/81 通过**（79 + 新增 2 条图标守卫） |
+| vite build | 通过；产物 js 420 KB / gzip 128 KB（React 18 时为 336 KB / 103 KB，**React 19 体积增加约 25%**）；产物中仍无 dev-only 代码 |
+| 开发态应用 | Vite 8 dev server + Electron 45 正常渲染 |
+| 渲染进程 | 重新加载后零 exception / console error（React 19 对 props / ref 更严格，未触发任何警告） |
+| 主题揭示动画 | View Transition 正常；prefers-reduced-motion 下降级为瞬时（2ms） |
+| 五个页面截图 | 启动 / 控制台 / 版本 / 资源 / 关于：无错位、无样式丢失、列表项完整、无空白断层 |
+| GitHub 标志 | 关于页与打包版均渲染为清晰的猫头标志，非空白 / 方框 |
+| 打包（portable） | electron-builder --win portable 通过，exe 启动并完整渲染，关于页图标齐全 |
+
+### 备注
+
+- GitHub 标志是填充式图形，与 lucide 的描边图标在视觉重量上略有差异（可选优化：改用 24px 版 octicon 或调整颜色深浅）。
+- react-window 升到 2.5.4 未引入新警告；版本页表格由普通 DOM 渲染，未受影响。
+- 下一批只剩 ④ Tailwind 4：改动面最大，需要六主题 × 三页面的视觉回归，建议单独一批、单独验证。
+
+### 遗留
+
+- .cache/r19-portable/win-unpacked（约 399 MB）与上一批的 .cache/v8-portable/win-unpacked（约 388 MB）删除失败（Windows 文件句柄未释放），两者都在 .gitignore 内，重启后可清理。

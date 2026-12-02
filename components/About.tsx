@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { ChevronRight, Github, Heart, MessageCircle, MessageSquare, Tv } from 'lucide-react';
+import { ChevronRight, Heart, MessageCircle, MessageSquare, Tv } from 'lucide-react';
+import { GithubMark } from './icons/GithubMark';
 import { useTranslation } from '../i18n';
 import { useTheme } from '../ThemeContext';
 
@@ -32,7 +33,7 @@ export const About: React.FC<AboutProps> = ({ version }) => {
     const cards = [
         {
             id: 'github',
-            icon: <Github size={18} />,
+            icon: <GithubMark size={18} />,
             name: t('about.cards.github.name'),
             handle: t('about.cards.github.handle'),
             url: 'https://github.com/xujianjian2004',
