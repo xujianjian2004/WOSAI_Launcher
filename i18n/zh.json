@@ -40,13 +40,10 @@
     "start": "启动 ComfyUI",
     "stop": "停止 ComfyUI",
     "stopping": "停止中",
-    "dismiss": "关闭公告",
     "versionUnknown": "未检测到",
     "heroTitle": "WOSAI 万象启动器",
     "heroDesc": "让 AI 与你一同创作，让灵感随心所欲",
     "folders": "快捷入口",
-    "announcementTitle": "公告",
-    "noAnnouncement": "暂无公告",
     "customNodes": "自定义插件",
     "modelsDir": "模型"
   },

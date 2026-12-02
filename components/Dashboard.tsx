@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Play, Square, Cpu, Zap, ChevronRight, X } from 'lucide-react';
+import { Play, Square, Cpu, Zap, ChevronRight } from 'lucide-react';
 import buildInfo from '../build-info.json';
 import { AppStatus, RunMode } from '../types';
 import { useTranslation } from '../i18n';
@@ -46,10 +46,6 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
     // Remote config state - 使用共享配置服务
     const [config, setConfig] = useState<LauncherConfig>(() => getCachedConfig() || DEFAULT_CONFIG);
-    // A promo that cannot be dismissed occupies prime space forever.
-    const [announcementVisible, setAnnouncementVisible] = useState(
-        () => localStorage.getItem('comfyui_announcement_dismissed') !== '1'
-    );
 
     // Load remote config on mount - 使用共享配置服务
     useEffect(() => {
@@ -86,12 +82,6 @@ export const Dashboard: React.FC<DashboardProps> = ({
     const isRunning = status === AppStatus.RUNNING || status === AppStatus.STARTING;
     const comfyVersionFailed = !comfyVersion.hash || comfyVersion.hash === 'Error' || comfyVersion.hash === 'Unknown';
 
-    // Determine announcement title based on language
-    const announcementTitle = (language === 'en' && config.announcement.title_en)
-        ? config.announcement.title_en
-        : (language === 'zh' && config.announcement.title_zh)
-            ? config.announcement.title_zh
-            : config.announcement.title;
 
     return (
         <div className="h-full flex flex-col bg-gray-900 overflow-hidden">
@@ -107,46 +97,14 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 />
                 {/* No scrim: a wash of white or black greys the artwork, so the
                     text carries its own shadow instead. */}
-                <div className="absolute inset-x-0 top-0 bottom-12 flex flex-col justify-center px-8">
+                <div className="absolute inset-x-0 top-0 bottom-0 flex flex-col justify-center px-8">
                     <div className="hero-eyebrow text-xs font-medium">ComfyUI</div>
                     <h1 className="hero-title mt-1 text-2xl font-bold tracking-wide">{t('dashboard.heroTitle')}</h1>
                     <p className="hero-sub mt-1 text-sm">{t('dashboard.heroDesc')}</p>
                 </div>
-
-                {/* Announcement floats on the artwork now: the banner grew to
-                    cover the band it used to occupy. */}
-                <div className="dash-notice absolute inset-x-4 bottom-3 z-10 flex items-center gap-3 px-3.5 h-9">
-                    <span className="shrink-0 text-[11px] font-semibold tracking-wide text-white/65">
-                        {t('dashboard.announcementTitle')}
-                    </span>
-                    <span aria-hidden="true" className="h-3.5 w-px shrink-0 bg-white/25" />
-                    {announcementVisible ? (
-                        <>
-                            <span className="min-w-0 truncate text-[13px] text-white/90" title={announcementTitle}>
-                                {announcementTitle}
-                            </span>
-                            <span className="ml-auto shrink-0 text-xs text-white/60 tabular-nums">{config.announcement.time}</span>
-                            <button
-                                onClick={() => {
-                                    setAnnouncementVisible(false);
-                                    localStorage.setItem('comfyui_announcement_dismissed', '1');
-                                }}
-                                className="shrink-0 text-white/60 hover:text-white transition-colors"
-                                title={t('dashboard.dismiss')}
-                                aria-label={t('dashboard.dismiss')}
-                            >
-                                <X size={13} />
-                            </button>
-                        </>
-                    ) : (
-                        <span className="min-w-0 flex-1 truncate text-[13px] text-white/60">
-                            {t('dashboard.noAnnouncement')}
-                        </span>
-                    )}
-                </div>
             </div>
 
-            {/* Body: shortcuts and hardware; the notice sits on the artwork. */}
+            {/* Body: shortcuts and hardware */}
             <div className="flex-1 flex flex-col gap-4 px-8 py-5 overflow-hidden min-h-0">
 
                 {/* Folders */}

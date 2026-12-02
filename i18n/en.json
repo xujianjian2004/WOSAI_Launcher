@@ -40,13 +40,10 @@
     "start": "Start ComfyUI",
     "stop": "Stop ComfyUI",
     "stopping": "Stopping",
-    "dismiss": "Dismiss announcement",
     "versionUnknown": "not detected",
     "heroTitle": "WOSAI Launcher",
     "heroDesc": "Create with AI, let every idea take shape",
     "folders": "Shortcuts",
-    "announcementTitle": "Announcement",
-    "noAnnouncement": "No announcements",
     "customNodes": "Custom Nodes",
     "modelsDir": "Models"
   },

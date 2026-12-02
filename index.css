@@ -753,15 +753,6 @@ html.light,
   border-radius: 12px;
 }
 
-/* Floating notice: a dark glass strip, readable over any artwork while the
-   image still shows through. */
-.dash-notice {
-  border-radius: 10px;
-  background: rgba(10, 12, 16, 0.62);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
-  backdrop-filter: blur(12px) saturate(120%);
-}
 
 @media (max-height: 780px) {
   .dash-hero {
