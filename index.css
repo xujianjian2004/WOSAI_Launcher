@@ -753,6 +753,84 @@ html.light,
   border-radius: 0.5rem; /* same as .ui-panel */
 }
 
+/* --------------------------------------------------------------------------
+   Theme wash
+   --------------------------------------------------------------------------
+   The tokens swap in a single frame, so a flat cut would blink six surfaces at
+   once. A band of light crosses the window instead: colour, not a curtain, so
+   the UI stays readable underneath. Its softness comes from the gradient stops
+   and the tilt, not from a blur, which keeps it on the compositor. */
+.theme-wash {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.theme-wash__band {
+  position: absolute;
+  top: -12%;
+  bottom: -12%;
+  left: 0;
+  width: 58%;
+  transform: skewX(-14deg);
+  will-change: transform, opacity;
+  animation: theme-wash-slide 520ms cubic-bezier(0.4, 0, 0.25, 1) forwards;
+}
+
+/* A highlight adds light on a dark palette; on a light one the same maths would
+   disappear, so that direction tints with the incoming brand instead. */
+.theme-wash__band.is-light {
+  mix-blend-mode: screen;
+}
+
+.theme-wash__band.is-backward {
+  animation-name: theme-wash-slide-back;
+}
+
+/* 清晨 → 夜晚 flows left to right; going back rewinds the same light. */
+@keyframes theme-wash-slide {
+  0% { transform: translate3d(-62vw, 0, 0) skewX(-14deg); opacity: 0; }
+  14% { opacity: 1; }
+  86% { opacity: 1; }
+  100% { transform: translate3d(64vw, 0, 0) skewX(-14deg); opacity: 0; }
+}
+
+@keyframes theme-wash-slide-back {
+  0% { transform: translate3d(64vw, 0, 0) skewX(-14deg); opacity: 0; }
+  14% { opacity: 1; }
+  86% { opacity: 1; }
+  100% { transform: translate3d(-62vw, 0, 0) skewX(-14deg); opacity: 0; }
+}
+
+/* Surfaces follow a beat behind the band so the swap leaves no hard edge
+   behind it once the light has passed. */
+body,
+.ui-canvas {
+  transition: background-color var(--duration-standard) var(--ease-standard);
+}
+
+/* Motion-sensitive users get a plain fade; the name-only overrides above
+   would otherwise win on specificity and skip it entirely. */
+@media (prefers-reduced-motion: reduce) {
+  .theme-wash__band,
+  .theme-wash__band.is-forward,
+  .theme-wash__band.is-backward {
+    animation: theme-wash-fade 180ms linear forwards !important;
+  }
+
+  body,
+  .ui-canvas {
+    transition: none;
+  }
+}
+
+@keyframes theme-wash-fade {
+  from { opacity: 0.45; }
+  to { opacity: 0; }
+}
+
 
 @media (max-height: 780px) {
   .dash-hero {

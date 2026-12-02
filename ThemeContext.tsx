@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useLayoutEffect, useMemo, ReactNode } from 'react';
+import React, { createContext, useCallback, useContext, useState, useEffect, useLayoutEffect, useMemo, ReactNode } from 'react';
 import { ThemeId, THEMES, DEFAULT_THEME_ID, buildTokens, bannerFor, themeById } from './services/theme';
 
 interface ThemeContextType {
@@ -9,6 +9,11 @@ interface ThemeContextType {
     monochrome: boolean;
     banner: string;
     setThemeId: (id: ThemeId) => void;
+    /**
+     * Set for one animation while the palette changes. The overlay needs both
+     * palettes, so the outgoing id travels with it.
+     */
+    wash: { key: number; from: ThemeId; to: ThemeId; direction: 1 | -1 } | null;
 }
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
@@ -32,6 +37,7 @@ const readThemeId = (): ThemeId => {
 
 export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
     const [themeId, setThemeIdState] = useState<ThemeId>(readThemeId);
+    const [wash, setWash] = useState<ThemeContextType['wash']>(null);
 
     const definition = themeById(themeId);
 
@@ -50,13 +56,31 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         localStorage.removeItem(LEGACY_MODE_KEY);
     }, [themeId]);
 
+    // Drop the overlay once its animation has finished. 620ms covers the 520ms
+    // sweep plus its fade-out tail.
+    useEffect(() => {
+        if (!wash) return;
+        const timer = window.setTimeout(() => setWash(null), 620);
+        return () => window.clearTimeout(timer);
+    }, [wash]);
+
+    const setThemeId = useCallback((next: ThemeId) => {
+        if (next === themeId) return;
+        const order = (id: ThemeId) => THEMES.findIndex(item => item.id === id);
+        // The cards run 清晨 → 夜晚, so a later theme sweeps left-to-right and
+        // going back feels like rewinding the same light.
+        setWash({ key: Date.now(), from: themeId, to: next, direction: order(next) >= order(themeId) ? 1 : -1 });
+        setThemeIdState(next);
+    }, [themeId]);
+
     const value = useMemo<ThemeContextType>(() => ({
         themeId,
         base: definition.base,
         monochrome: Boolean(definition.monochrome),
         banner: bannerFor(themeId),
-        setThemeId: next => setThemeIdState(next)
-    }), [themeId, definition.base, definition.monochrome]);
+        setThemeId,
+        wash
+    }), [themeId, definition.base, definition.monochrome, setThemeId, wash]);
 
     return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 };
