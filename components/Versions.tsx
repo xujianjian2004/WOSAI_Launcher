@@ -52,7 +52,7 @@ const VersionRow = React.memo(function VersionRow({
     const isLinkable = !!ver.fullId && ver.id !== 'Error';
 
     return (
-        <tr className={`border-b border-gray-700/60 transition-colors text-sm group ${isCurrent ? 'bg-green-900/20 hover:bg-green-900/30' : 'hover:bg-wash'}`}>
+        <tr className={`border-b border-gray-800 transition-colors text-sm group ${isCurrent ? 'bg-green-900/20 hover:bg-green-900/30' : 'hover:bg-wash'}`}>
             <td className="py-3 pl-4 tabular-nums">
                 {isLinkable ? (
                     <a href={commitUrl(repoInfo, ver.fullId || ver.id)} target="_blank" rel="noreferrer" className={`flex items-center gap-1 hover:underline ${isCurrent ? 'text-green-400 font-bold' : 'text-blue-400'}`}>
@@ -201,7 +201,7 @@ export const Versions: React.FC<VersionsProps> = ({ onUpdate, currentVersionId, 
     const listFailed = versions.length === 1 && versions[0].id === 'Error';
 
     return (
-        <div className="h-full flex flex-col overflow-hidden">
+        <div className="h-full flex flex-col bg-gray-900 text-gray-100 overflow-hidden">
 
             {/* Section switcher */}
             <div className="px-6 pt-4">
@@ -263,29 +263,29 @@ export const Versions: React.FC<VersionsProps> = ({ onUpdate, currentVersionId, 
                 <div className="flex justify-between items-start mb-4">
                     <div>
                         <div className="flex items-center gap-2 mb-1">
-                            <span className="text-sm on-shell-muted">{t('versions.remoteUrl')}:</span>
-                            <a href={repoInfo?.url ? commitUrl(repoInfo, '').replace(/\/commit\/$/, '') : 'https://github.com/comfyanonymous/ComfyUI'} target="_blank" rel="noreferrer" className="on-shell tabular-nums text-sm hover:underline flex items-center gap-1">
+                            <span className="text-gray-400 text-sm">{t('versions.remoteUrl')}:</span>
+                            <a href={repoInfo?.url ? commitUrl(repoInfo, '').replace(/\/commit\/$/, '') : 'https://github.com/comfyanonymous/ComfyUI'} target="_blank" rel="noreferrer" className="tabular-nums text-sm text-blue-400 hover:underline flex items-center gap-1">
                                 {repoInfo?.url || 'https://github.com/comfyanonymous/ComfyUI'} <ExternalLink size={10} />
                             </a>
                         </div>
                         <div className="flex items-center gap-2 mb-1">
-                            <span className="text-sm on-shell-muted">{t('versions.currentBranch')}:</span>
-                            <span className="on-shell tabular-nums text-sm">{repoInfo?.branch || 'master'}</span>
+                            <span className="text-gray-400 text-sm">{t('versions.currentBranch')}:</span>
+                            <span className="tabular-nums text-sm text-gray-200">{repoInfo?.branch || 'master'}</span>
                         </div>
                         <div className="flex items-center gap-2">
-                            <span className="text-sm on-shell-muted">{t('versions.currentVersion')}:</span>
+                            <span className="text-gray-400 text-sm">{t('versions.currentVersion')}:</span>
                             <span
-                                className={`tabular-nums text-sm transition-colors duration-150 ${isUpdating ? 'on-shell-warning' : 'on-shell-success'}`}
+                                className={`tabular-nums text-sm transition-colors duration-150 ${isUpdating ? 'text-yellow-400' : 'text-green-400'}`}
                                 title={localVersion?.fullHash || currentVersionId}
                             >
                                 {localVersion?.hash || currentVersionId}
                             </span>
                             {localVersion?.date && (
-                                <span className={`text-sm transition-colors duration-150 ${isUpdating ? 'on-shell-warning' : 'on-shell-success'}`}>
+                                <span className={`text-sm transition-colors duration-150 ${isUpdating ? 'text-yellow-400' : 'text-green-400'}`}>
                                     {localVersion.date}
                                 </span>
                             )}
-                            {isUpdating && <span className="on-shell-warning text-sm animate-fade-in">({t('versions.updating')})</span>}
+                            {isUpdating && <span className="text-yellow-400 text-sm animate-fade-in">({t('versions.updating')})</span>}
                         </div>
                     </div>
 
@@ -294,7 +294,7 @@ export const Versions: React.FC<VersionsProps> = ({ onUpdate, currentVersionId, 
                         <button
                             onClick={() => onProxyToggle(!useProxy)}
                             className={`px-3 py-1.5 border rounded text-xs transition-[background-color,border-color,color] duration-150 ${useProxy
-                                ? 'bg-gray-800 border-brand text-brandInk'
+                                ? 'bg-blue-600/15 border-blue-600/50 text-blue-300'
                                 : 'bg-gray-800 hover:bg-wash border-gray-600 text-gray-400'
                                 }`}
                             title={useProxy ? t('versions.proxyOnTip') : t('versions.proxyOffTip')}
@@ -314,14 +314,14 @@ export const Versions: React.FC<VersionsProps> = ({ onUpdate, currentVersionId, 
                 </div>
 
                 {/* Tab Switcher */}
-                <div className="flex items-end gap-1 border-b on-shell-border">
+                <div className="flex items-end gap-1 border-b border-gray-700">
                     <button
                         onClick={() => setActiveTab('stable')}
                         aria-selected={activeTab === 'stable'}
                         role="tab"
                         className={`px-6 py-2 text-sm font-medium rounded-t-lg transition-[background-color,color] duration-150 relative top-[1px] ${activeTab === 'stable'
                             ? 'bg-gray-800 text-gray-100 font-semibold border-t border-l border-r border-gray-600'
-                            : 'bg-transparent on-shell-muted hover:text-[color:var(--shell-fg)]'
+                            : 'bg-transparent text-gray-500 hover:text-gray-200'
                             }`}
                     >
                         {t('versions.stable')}
@@ -332,7 +332,7 @@ export const Versions: React.FC<VersionsProps> = ({ onUpdate, currentVersionId, 
                         role="tab"
                         className={`px-6 py-2 text-sm font-medium rounded-t-lg transition-[background-color,color] duration-150 relative top-[1px] ${activeTab === 'dev'
                             ? 'bg-gray-800 text-gray-100 font-semibold border-t border-l border-r border-gray-600'
-                            : 'bg-transparent on-shell-muted hover:text-[color:var(--shell-fg)]'
+                            : 'bg-transparent text-gray-500 hover:text-gray-200'
                             }`}
                     >
                         {t('versions.dev')}
@@ -346,7 +346,7 @@ export const Versions: React.FC<VersionsProps> = ({ onUpdate, currentVersionId, 
                     {/* pr-2 + scrollbar-gutter keeps the header columns on the
                         same x as the rows, which sit inside a stable-gutter
                         scroller. */}
-                    <div className="grid grid-cols-[150px_minmax(0,1fr)_176px_96px] bg-gray-850 py-3 pr-2 text-xs font-bold text-gray-500 border-b border-gray-700">
+                    <div className="grid grid-cols-[150px_minmax(0,1fr)_176px_96px] bg-gray-900/50 py-3 pr-2 text-xs font-bold text-gray-400 border-b border-gray-700">
                         <div className="pl-4">{t('versions.colId')}</div>
                         <div>{t('versions.colContent')}</div>
                         <div>{t('versions.colDate')}</div>
@@ -358,7 +358,7 @@ export const Versions: React.FC<VersionsProps> = ({ onUpdate, currentVersionId, 
                             <div className="h-full w-1/3 bg-blue-500" style={{ animation: 'ui-progress 1.1s var(--ease-standard) infinite' }} />
                         </div>
                     )}
-                    <div className="overflow-x-auto overflow-y-auto flex-1 scrollbar-default bg-gray-800 [scrollbar-gutter:stable]">
+                    <div className="overflow-x-auto overflow-y-auto flex-1 scrollbar-default bg-gray-850 [scrollbar-gutter:stable]">
                         {listFailed ? (
                             <div className="flex flex-col items-center justify-center h-full gap-3 text-gray-400 animate-fade-up">
                                 <AlertTriangle size={22} className="text-amber-400" />

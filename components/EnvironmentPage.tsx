@@ -279,7 +279,7 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({
                         className="ui-field w-60 pl-7"
                     />
                 </div>
-                <span className="text-xs on-shell-muted">
+                <span className="text-xs text-gray-400">
                     {loading
                         ? t('environment.loading')
                         : t('environment.count', { count: filtered.length, total: packages.length })}
@@ -291,12 +291,12 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({
                 </div>
             </div>
 
-            <div className="mb-3 flex items-center gap-2 text-[11px] on-shell-muted">
-                <span className="tabular-nums on-shell">{pythonVersion || '—'}</span>
-                {layoutLabel && <><span className="on-shell-muted">·</span><span>{layoutLabel}</span></>}
-                <span className="on-shell-muted">·</span>
+            <div className="mb-3 flex items-center gap-2 text-[11px] text-gray-500">
+                <span className="tabular-nums text-gray-400">{pythonVersion || '—'}</span>
+                {layoutLabel && <><span className="text-gray-600">·</span><span>{layoutLabel}</span></>}
+                <span className="text-gray-600">·</span>
                 <span>{packages.length} {t('environment.packages')}</span>
-                <span className="on-shell-muted">·</span>
+                <span className="text-gray-600">·</span>
                 <span className="truncate tabular-nums" title={pythonPath}>{pythonPath || '—'}</span>
             </div>
 

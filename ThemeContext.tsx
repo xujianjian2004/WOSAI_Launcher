@@ -33,17 +33,9 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     // Paint before the first frame: the tokens are what every component reads.
     useLayoutEffect(() => {
         const root = document.documentElement;
-        const tokens = buildTokens(definition);
-        for (const [variable, value] of Object.entries(tokens)) {
+        for (const [variable, value] of Object.entries(buildTokens(definition))) {
             root.style.setProperty(variable, value);
         }
-        // The workspace behind the cards carries the theme colour while the
-        // cards themselves stay paper white, so page-level copy needs the
-        // chrome's ink rather than the canvas ink.
-        root.style.setProperty('--shell-page', `rgb(${tokens['--gray-900']})`);
-        root.style.setProperty('--shell-fg', `rgb(${tokens['--gray-200']})`);
-        root.style.setProperty('--shell-muted', `rgb(${tokens['--gray-400']})`);
-        root.style.setProperty('--shell-border', `rgb(${tokens['--gray-700']})`);
         root.classList.remove('dark', 'light');
         root.classList.add(definition.base);
     }, [definition]);

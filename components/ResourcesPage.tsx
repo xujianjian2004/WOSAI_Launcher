@@ -20,7 +20,7 @@ export const ResourcesPage: React.FC<ResourcesPageProps> = ({ settings, onViewLo
         <div className="h-full overflow-y-auto scrollbar-default px-6 pt-4 pb-6">
             <div className="flex items-baseline gap-3">
                 <h1 className="ui-page-title">{t('resources.title')}</h1>
-                <span className="text-xs on-shell-muted">{t('resources.subtitle')}</span>
+                <span className="text-xs text-gray-500">{t('resources.subtitle')}</span>
             </div>
 
             <PSBridgeSettings settings={settings} onViewLogs={onViewLogs} />

@@ -2,7 +2,7 @@ import React from 'react';
 import { Check } from 'lucide-react';
 import { useTranslation } from '../i18n';
 import { useTheme } from '../ThemeContext';
-import { THEMES, ThemeId, bannerFor } from '../services/theme';
+import { THEMES, ThemeId, bannerFor, workspaceTokens } from '../services/theme';
 
 /**
  * Appearance gets its own destination instead of hiding inside Settings: the
@@ -18,7 +18,7 @@ export const AppearancePage: React.FC = () => {
         <div className="flex h-full flex-col overflow-y-auto scrollbar-default px-6 pt-4 pb-3">
             <div className="mb-4 flex shrink-0 items-baseline gap-3">
                 <h1 className="ui-page-title">{t('appearance.title')}</h1>
-                <span className="text-xs on-shell-muted">{t('appearance.subtitle')}</span>
+                <span className="text-xs text-gray-500">{t('appearance.subtitle')}</span>
             </div>
 
             <section className="shrink-0">
@@ -29,11 +29,13 @@ export const AppearancePage: React.FC = () => {
                             // The thumbnail mirrors what the pick actually does:
                             // the theme paints the title bar and the rail, the
                             // workspace underneath stays on the light canvas.
-                            const { rail, brand } = theme.anchors;
-                            const canvas = '#F2F2F2';
-                            const card = '#FFFFFF';
-                            const border = '#D9D9D9';
-                            const muted = '#C7C7C7';
+                            const tokens = workspaceTokens(theme);
+                            const brand = theme.anchors.brand;
+                            const rail = tokens['--chrome'];
+                            const canvas = `rgb(${tokens['--gray-900']})`;
+                            const card = `rgb(${tokens['--gray-800']})`;
+                            const border = `rgb(${tokens['--gray-700']})`;
+                            const muted = `rgb(${tokens['--gray-600']})`;
                             const active = themeId === theme.id;
                             const label = t(`themes.${theme.labelKey}`);
                             return (
@@ -102,7 +104,7 @@ export const AppearancePage: React.FC = () => {
                 </div>
             </section>
 
-            <footer className="mt-auto shrink-0 pt-3 text-[11px] on-shell-muted">
+            <footer className="mt-auto shrink-0 pt-3 text-[11px] text-gray-500">
                 {t('appearance.copyright')}
             </footer>
         </div>

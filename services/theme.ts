@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Theme tokens.
  *
  * The whole UI is painted from a handful of CSS custom properties defined in
@@ -6,7 +6,7 @@
  * A theme therefore only has to provide those values; components stay untouched.
  *
  * One colour is one theme. Five of the six themes are dark so the colour can own
- * the large surfaces (page, rail, cards); 优雅白 is the single light option, a
+ * the large surfaces (page, rail, cards); 浼橀泤鐧?is the single light option, a
  * warm paper that keeps the launcher readable in a bright room. Every theme pins
  * its own anchor colours instead of deriving them from a neutral grey, which is
  * what makes the interface read as "green" or "rust" rather than "grey with a
@@ -191,6 +191,34 @@ function withLightness(hex: string, lightness: number): string {
 const triplet = (hex: string) => parse(hex).join(' ');
 const alpha = (hex: string, a: number) => `rgba(${parse(hex).join(', ')}, ${a})`;
 
+function relativeLuminance(hex: string): number {
+  const channel = (value: number) => {
+    const v = value / 255;
+    return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  };
+  const [r, g, b] = parse(hex);
+  return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+}
+
+export function contrastRatio(a: string, b: string): number {
+  const [light, dark] = [relativeLuminance(a), relativeLuminance(b)].sort((x, y) => y - x);
+  return (light + 0.05) / (dark + 0.05);
+}
+
+/**
+ * Darken a theme brand until it can carry small text on the paper workspace.
+ * Bright accents (matcha, gold, sunset) are fill colours, not inks, so the
+ * label and link variants have to be derived rather than reused.
+ */
+export function inkOnPaper(brand: string, minimum = 5.5): string {
+  let candidate = brand;
+  for (let step = 0; step < 24; step += 1) {
+    if (contrastRatio(candidate, '#FFFFFF') >= minimum) return candidate;
+    candidate = mix(candidate, '#101010', 0.1);
+  }
+  return candidate;
+}
+
 export interface ThemeTokens {
   [variable: string]: string;
 }
@@ -258,6 +286,48 @@ export function buildTokens(theme: ThemeDefinition): ThemeTokens {
 
 export function themeById(id: ThemeId): ThemeDefinition {
   return THEMES.find(theme => theme.id === id) || THEMES.find(theme => theme.id === DEFAULT_THEME_ID) || THEMES[0];
+}
+
+/**
+ * Surfaces for a dark palette shown on a light workspace: the hue survives at a
+ * low chroma, so the page reads as tinted paper rather than a coloured slab and
+ * the cards stay soft instead of glaring white.
+ */
+function paperAnchors(theme: ThemeDefinition): ThemeAnchors {
+  const [hue] = toHsl(theme.anchors.brand);
+  return {
+    page: fromHsl(hue, 0.22, 0.93),
+    // Inset strips (tab tracks, table headers) sit one step below the page.
+    rail: fromHsl(hue, 0.16, 0.905),
+    card: fromHsl(hue, 0.1, 0.985),
+    border: fromHsl(hue, 0.2, 0.87),
+    text: fromHsl(hue, 0.14, 0.13),
+    muted: fromHsl(hue, 0.1, 0.42),
+    brand: theme.anchors.brand,
+    onBrand: theme.anchors.onBrand
+  };
+}
+
+/**
+ * Everything the light workspace needs: calm tinted surfaces plus the palette's
+ * accent for buttons, selection and focus. Bright accents are fills, so their
+ * label variant is derived until it reads on paper.
+ *
+ * `--chrome` is the frame colour (title bar + rail): deep, low-chroma and
+ * separate from the inset surfaces, which must stay light.
+ */
+export function workspaceTokens(theme: ThemeDefinition): ThemeTokens {
+  const definition: ThemeDefinition = theme.base === 'light'
+    ? theme
+    : { ...theme, base: 'light', anchors: paperAnchors(theme) };
+  const tokens = buildTokens(definition);
+  const ink = triplet(inkOnPaper(theme.anchors.brand));
+  tokens['--blue-300'] = ink;
+  tokens['--blue-400'] = ink;
+  tokens['--brand-ink'] = ink;
+  const [hue] = toHsl(theme.anchors.brand);
+  tokens['--chrome'] = `rgb(${triplet(theme.base === 'light' ? theme.anchors.rail : fromHsl(hue, 0.26, 0.2))})`;
+  return tokens;
 }
 
 /** Bundled hero artwork per theme. */

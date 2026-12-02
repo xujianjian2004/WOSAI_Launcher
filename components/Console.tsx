@@ -110,11 +110,11 @@ export const Console: React.FC<ConsoleProps> = ({
   };
 
   return (
-    <div className="h-full flex flex-col gap-4 px-6 pb-6 pt-4">
+    <div className="h-full flex flex-col bg-gray-950">
       {/* Header */}
-      <div className="h-14 flex shrink-0 items-center justify-between">
-        <div className="on-shell flex items-center gap-2 font-semibold">
-          <Terminal size={18} />
+      <div className="h-14 bg-gray-900 border-b border-gray-800 flex items-center justify-between px-6 shrink-0">
+        <div className="flex items-center gap-2 text-gray-200 font-semibold">
+          <Terminal size={18} className="text-blue-500" />
           {t('console.title')}
         </div>
 
@@ -168,13 +168,13 @@ export const Console: React.FC<ConsoleProps> = ({
             {t('console.startShort')}
           </button>
 
-          <div className="mx-1 h-5 w-px on-shell-rule opacity-60" />
+          <div className="w-px h-5 bg-gray-600/40 mx-1" />
 
           {/* Clear Logs */}
           <button
             onClick={() => setShowClearConfirm(true)}
             disabled={!logs.length}
-            className="ui-btn-secondary h-8 px-3"
+            className="ui-btn-ghost h-8 px-3"
             title={t('console.clearTip')}
           >
             <Trash2 size={13} />
@@ -184,7 +184,7 @@ export const Console: React.FC<ConsoleProps> = ({
       </div>
 
       {/* Logs Area */}
-      <div ref={scrollRef} onScroll={handleScroll} className="ui-sheet flex-1 overflow-y-auto rounded-xl border border-gray-700 bg-gray-800 p-4 font-mono text-sm space-y-1 scrollbar-default">
+      <div ref={scrollRef} onScroll={handleScroll} className="flex-1 p-4 overflow-y-auto scrollbar-default font-mono text-sm space-y-1">
         {logs.length === 0 && (
           <div className="text-gray-400 italic select-none mt-4 text-center">{t('console.empty')}</div>
         )}

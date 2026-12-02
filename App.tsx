@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect, useRef } from 'react';
+import React, { useMemo, useState, useCallback, useEffect, useRef } from 'react';
 import { Play, Terminal, Layers, Settings as SettingsIcon, Boxes, Palette, Globe, AlertCircle, CheckCircle2, Info, X, Undo2, Minus, Square, Wrench } from 'lucide-react';
 import { useTranslation } from './i18n';
 import buildInfo from './build-info.json';
@@ -10,15 +10,16 @@ import { MaintenancePage } from './components/MaintenancePage';
 import { AppearancePage } from './components/AppearancePage';
 import { ResourcesPage } from './components/ResourcesPage';
 import { AppStatus, RunMode, LogEntry, AppSettings, TabView, VersionInfo } from './types';
-import { buildTokens, themeById } from './services/theme';
+import { themeById, workspaceTokens } from './services/theme';
+import { useTheme } from './ThemeContext';
 
 /**
- * Pages live on a fixed light workspace: the theme colour is carried by the
- * rail and the title bar, so the canvas keeps the paper-white surface set that
- * 优雅白 is built on no matter which palette is selected. Deriving it from the
- * theme data keeps a single source of truth for those values.
+ * The workspace is calm, tinted paper: the palette arrives as a low-chroma
+ * surface tint plus the title bar, the rail and every accent (buttons,
+ * selection, focus, indicators). Nothing floods the page, and no surface is
+ * stark white, which is what made long sessions uncomfortable.
  */
-const CANVAS_TOKENS = buildTokens(themeById('elegantWhite')) as React.CSSProperties;
+const canvasTokensFor = (themeId: string) => workspaceTokens(themeById(themeId as never)) as React.CSSProperties;
 
 // Default settings - empty paths mean auto-detect the environment
 const DEFAULT_SETTINGS: AppSettings = {
@@ -43,6 +44,14 @@ const NOTICE_SECONDS = 5;
 
 const App: React.FC = () => {
   const { t } = useTranslation();
+  const { themeId } = useTheme();
+  const canvasTokens = useMemo(() => canvasTokensFor(themeId), [themeId]);
+  // The rail and the title bar share the calm rail tone of the workspace, so the
+  // frame stays identifiable without turning half the window into one colour.
+  const chromeTokens = useMemo<React.CSSProperties>(() => {
+    const chrome = (canvasTokens as Record<string, string>)['--chrome'];
+    return { '--chrome': chrome, backgroundColor: 'var(--chrome)' } as React.CSSProperties;
+  }, [canvasTokens]);
   const [currentTab, setCurrentTab] = useState<TabView>('dashboard');
   const [status, setStatus] = useState<AppStatus>(AppStatus.STOPPED);
   const [mode, setMode] = useState<RunMode>(RunMode.GPU);
@@ -468,7 +477,7 @@ const App: React.FC = () => {
   return (
     <div className="h-screen w-screen flex flex-col bg-gray-900 text-gray-100 overflow-hidden">
       {/* Custom Title Bar — double height so the product name reads as a header */}
-      <div className="h-16 bg-gray-850 flex items-center justify-between px-6 shrink-0 select-none" style={{ WebkitAppRegion: 'drag' } as any}>
+      <div className="h-16 flex items-center justify-between px-6 shrink-0 select-none" style={{ ...chromeTokens, WebkitAppRegion: 'drag' } as any}>
         <div className="flex items-center gap-3">
           <span className="text-[17px] font-semibold tracking-wide text-gray-100">{t('app.title')}</span>
           <span className="rounded-md border border-gray-700 bg-gray-800 px-2 py-0.5 text-[11px] tabular-nums text-gray-400">
@@ -518,7 +527,7 @@ const App: React.FC = () => {
       {/* Main Content */}
       <div className="flex-1 flex overflow-hidden">
         {/* Compact Sidebar */}
-        <div className="w-[88px] bg-gray-850 flex flex-col items-center pt-2 gap-1">
+        <div className="w-[88px] flex flex-col items-center pt-2 gap-1" style={chromeTokens}>
           {/* Navigation Items */}
           <NavItem
             icon={<Play size={20} />}
@@ -575,7 +584,7 @@ const App: React.FC = () => {
         </div>
 
         {/* Content Area */}
-        <div className="ui-canvas flex-1 overflow-hidden relative" style={CANVAS_TOKENS}>
+        <div className="ui-canvas flex-1 overflow-hidden relative" style={canvasTokens}>
           {renderContent()}
         </div>
       </div>
