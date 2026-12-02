@@ -84,7 +84,7 @@ export const AppearancePage: React.FC = () => {
                 ratio, so the whole scene stays visible instead of being cropped
                 into a strip. */}
             <section className="mt-4 shrink-0">
-                <div className="ui-panel overflow-hidden">
+                <div className="ui-panel overflow-hidden rounded-none">
                     <div className="relative aspect-[2010/720] w-full overflow-hidden">
                         <img
                             src={bannerFor(themeId)}

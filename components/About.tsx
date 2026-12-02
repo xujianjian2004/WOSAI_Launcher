@@ -75,7 +75,7 @@ export const About: React.FC<AboutProps> = ({ version }) => {
             <div className="mx-auto flex h-full min-h-full w-full max-w-[1040px] flex-col px-8 pb-6 pt-4">
                 {/* No page heading: the rail already says 关于, and the room is
                     better spent keeping the agreement on one screen. */}
-                <div className="min-h-[104px] max-h-[280px] flex-1 overflow-hidden rounded-xl border border-gray-700 bg-gray-800">
+                <div className="min-h-[104px] max-h-[280px] flex-1 overflow-hidden border border-gray-700 bg-gray-800">
                     <img
                         src={banner}
                         alt=""
