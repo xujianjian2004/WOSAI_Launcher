@@ -125,8 +125,13 @@ module.exports = {
         selection: 'cubic-bezier(0.22, 1, 0.36, 1)',
         exit: 'cubic-bezier(0.32, 0.72, 0, 1)',
       },
+      // One notch tighter than Tailwind's defaults: the launcher's surfaces
+      // are meant to read as panels, not as pills.
       borderRadius: {
-        DEFAULT: '0.375rem',
+        DEFAULT: '0.25rem',
+        md: '0.25rem',
+        lg: '0.375rem',
+        xl: '0.5rem',
       },
     },
   },
