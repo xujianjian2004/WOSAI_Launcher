@@ -45,6 +45,7 @@
 !*.json
 !*.html
 !*.css
+!.npmrc
 generate-build-info.js
 public/*副本*
 
