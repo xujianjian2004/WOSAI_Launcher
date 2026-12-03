@@ -30,6 +30,10 @@ function node(script, args = []) {
 
 const config = {
     ...pkg.build,
+    // The NSIS portable stub takes FileVersion from buildVersion; the package
+    // version has three parts, so pad it to the four-part form afterPack also
+    // writes into the inner executable.
+    buildVersion: `${pkg.version}.0`,
     directories: { ...pkg.build.directories, output },
     files: [
         { from: frontend, to: 'dist', filter: ['**/*', '!**/*副本*'] },
