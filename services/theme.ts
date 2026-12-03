@@ -143,7 +143,22 @@ export const THEMES: ThemeDefinition[] = [
   }
 ];
 
-export const DEFAULT_THEME_ID: ThemeId = 'plum';
+export const DEFAULT_THEME_ID: ThemeId = 'dusk';
+
+/**
+ * What the appearance page stores: an explicit palette, or the instruction to
+ * follow the operating system.
+ */
+export type ThemePreference = ThemeId | 'system';
+
+/** Palettes the system setting maps to, so a light OS never gets a dark page. */
+export const SYSTEM_DARK_THEME: ThemeId = 'dusk';
+export const SYSTEM_LIGHT_THEME: ThemeId = 'elegantWhite';
+
+export function resolveThemePreference(preference: ThemePreference, systemPrefersDark: boolean): ThemeId {
+    if (preference !== 'system') return preference;
+    return systemPrefersDark ? SYSTEM_DARK_THEME : SYSTEM_LIGHT_THEME;
+}
 
 // ---------------------------------------------------------------- colour math
 

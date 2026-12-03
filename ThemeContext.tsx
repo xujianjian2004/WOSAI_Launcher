@@ -1,9 +1,11 @@
 import React, { createContext, useCallback, useContext, useState, useEffect, useLayoutEffect, useMemo, ReactNode } from 'react';
 import { flushSync } from 'react-dom';
-import { ThemeId, THEMES, DEFAULT_THEME_ID, buildTokens, bannerFor, themeById } from './services/theme';
+import { ThemeId, ThemePreference, THEMES, DEFAULT_THEME_ID, buildTokens, bannerFor, themeById, resolveThemePreference } from './services/theme';
 
 interface ThemeContextType {
     themeId: ThemeId;
+    /** The stored choice: a palette id, or 'system' to follow the OS. */
+    preference: ThemePreference;
     /** Surface polarity of the current theme, for anything that cares (hero scrim). */
     base: 'dark' | 'light';
     /** Achromatic theme: decorative hues are folded to grey. */
@@ -14,6 +16,8 @@ interface ThemeContextType {
      * clicked). Defaults to the window centre.
      */
     setThemeId: (id: ThemeId, origin?: { x: number; y: number }) => void;
+    /** Pick an explicit palette or hand control back to the operating system. */
+    setPreference: (next: ThemePreference, origin?: { x: number; y: number }) => void;
 }
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
@@ -23,13 +27,14 @@ const ID_KEY = 'launcher_theme_id';
 const THEME_REVEAL_MS = 460;
 const LEGACY_MODE_KEY = 'launcher_theme';
 
-const readThemeId = (): ThemeId => {
+const readPreference = (): ThemePreference => {
     const saved = localStorage.getItem(ID_KEY) as string | null;
     // 流沙金 was replaced by 暮色黑; keep the choice for anyone who had it.
     if (saved === 'gold') {
         localStorage.setItem(ID_KEY, 'dusk');
         return 'dusk';
     }
+    if (saved === 'system') return 'system';
     if (THEMES.some(item => item.id === saved)) return saved as ThemeId;
     // Migration: the old build stored a mode, not a theme.
     const legacy = localStorage.getItem(LEGACY_MODE_KEY);
@@ -37,10 +42,24 @@ const readThemeId = (): ThemeId => {
     return DEFAULT_THEME_ID;
 };
 
+const DARK_QUERY = '(prefers-color-scheme: dark)';
+
 export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-    const [themeId, setThemeIdState] = useState<ThemeId>(readThemeId);
+    const [preference, setPreferenceState] = useState<ThemePreference>(readPreference);
+    // Chromium reports the operating system's appearance, and keeps reporting
+    // it: the listener below re-resolves the palette when the OS flips.
+    const [systemPrefersDark, setSystemPrefersDark] = useState(() => window.matchMedia(DARK_QUERY).matches);
+
+    const themeId = resolveThemePreference(preference, systemPrefersDark);
 
     const definition = themeById(themeId);
+
+    useEffect(() => {
+        const media = window.matchMedia(DARK_QUERY);
+        const update = (event: MediaQueryListEvent) => setSystemPrefersDark(event.matches);
+        media.addEventListener('change', update);
+        return () => media.removeEventListener('change', update);
+    }, []);
 
     // Paint before the first frame: the tokens are what every component reads.
     useLayoutEffect(() => {
@@ -53,9 +72,9 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     }, [definition]);
 
     useEffect(() => {
-        localStorage.setItem(ID_KEY, themeId);
+        localStorage.setItem(ID_KEY, preference);
         localStorage.removeItem(LEGACY_MODE_KEY);
-    }, [themeId]);
+    }, [preference]);
 
     /**
      * The palette swap is the biggest repaint the app does, so it gets the one
@@ -66,12 +85,19 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
      * Without View Transitions — or with reduced motion — the switch is instant,
      * which is exactly what a palette change should be when animation is off.
      */
-    const setThemeId = useCallback((next: ThemeId, origin?: { x: number; y: number }) => {
-        if (next === themeId) return;
+    const setPreference = useCallback((next: ThemePreference, origin?: { x: number; y: number }) => {
+        if (next === preference) return;
 
         const apply = () => {
-            flushSync(() => setThemeIdState(next));
+            flushSync(() => setPreferenceState(next));
         };
+
+        // "Follow the system" can resolve to the palette already on screen, so
+        // the preference still changes while the paint stays put.
+        if (resolveThemePreference(next, systemPrefersDark) === themeId) {
+            apply();
+            return;
+        }
 
         const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         if (reduced || typeof document.startViewTransition !== 'function') {
@@ -100,15 +126,21 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
                 );
             })
             .catch(() => { /* a newer switch interrupted this one */ });
-    }, [themeId]);
+    }, [preference, systemPrefersDark, themeId]);
+
+    const setThemeId = useCallback((next: ThemeId, origin?: { x: number; y: number }) => {
+        setPreference(next, origin);
+    }, [setPreference]);
 
     const value = useMemo<ThemeContextType>(() => ({
         themeId,
+        preference,
         base: definition.base,
         monochrome: Boolean(definition.monochrome),
         banner: bannerFor(themeId),
-        setThemeId
-    }), [themeId, definition.base, definition.monochrome, setThemeId]);
+        setThemeId,
+        setPreference
+    }), [themeId, preference, definition.base, definition.monochrome, setThemeId, setPreference]);
 
     return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 };

@@ -544,6 +544,8 @@
     "title": "外觀",
     "subtitle": "選一種配色，整個介面立即換裝",
     "themes": "配色方案",
+    "system": "跟隨系統",
+    "systemHint": "深色用暮色黑，淺色用凝霜白",
     "copyright": "© 2026 WOSAI STUDIO ｜ 穿山閱海",
     "bannerNote": "橫幅隨配色切換"
   },

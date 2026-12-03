@@ -1,5 +1,5 @@
 import React from 'react';
-import { Check } from 'lucide-react';
+import { Check, Monitor } from 'lucide-react';
 import { useTranslation } from '../i18n';
 import { useTheme } from '../ThemeContext';
 import { THEMES, ThemeId, bannerFor, workspaceTokens } from '../services/theme';
@@ -12,7 +12,7 @@ import { THEMES, ThemeId, bannerFor, workspaceTokens } from '../services/theme';
  */
 export const AppearancePage: React.FC = () => {
     const { t } = useTranslation();
-    const { themeId, setThemeId } = useTheme();
+    const { themeId, preference, setThemeId, setPreference } = useTheme();
 
     return (
         <div className="flex h-full flex-col overflow-y-auto scrollbar-default px-6 pt-4 pb-3">
@@ -24,6 +24,29 @@ export const AppearancePage: React.FC = () => {
             <section className="shrink-0">
                 <h2 className="ui-section-title">{t('appearance.themes')}</h2>
                 <div className="ui-panel">
+                    {/* Follow the OS: dark desktops get 暮色黑, light ones get
+                        凝霜白, and the palette moves with the setting. */}
+                    <button
+                        type="button"
+                        onClick={(event) => {
+                            const box = event.currentTarget.getBoundingClientRect();
+                            setPreference('system', {
+                                x: box.left + box.width / 2,
+                                y: box.top + box.height / 2,
+                            });
+                        }}
+                        aria-pressed={preference === 'system'}
+                        className={`flex w-full items-center gap-3 border-b border-gray-700 px-5 py-3 text-left transition-colors duration-150 ${preference === 'system' ? 'bg-brandSoft' : 'hover:bg-gray-800/60'}`}
+                    >
+                        <Monitor size={16} className="shrink-0 text-gray-400" />
+                        <span className="flex min-w-0 flex-col">
+                            <span className={`text-[13px] ${preference === 'system' ? 'text-gray-100' : 'text-gray-300'}`}>
+                                {t('appearance.system')}
+                            </span>
+                            <span className="truncate text-[11px] text-gray-500">{t('appearance.systemHint')}</span>
+                        </span>
+                        {preference === 'system' && <Check size={14} className="ml-auto shrink-0 text-brand" />}
+                    </button>
                     <div className="grid grid-cols-3 gap-3 px-5 py-4 md:grid-cols-6">
                         {THEMES.map(theme => {
                             // The thumbnail mirrors what the pick actually does:
@@ -36,7 +59,7 @@ export const AppearancePage: React.FC = () => {
                             const card = `rgb(${tokens['--gray-800']})`;
                             const border = `rgb(${tokens['--gray-700']})`;
                             const muted = `rgb(${tokens['--gray-600']})`;
-                            const active = themeId === theme.id;
+                            const active = preference === theme.id;
                             const label = t(`themes.${theme.labelKey}`);
                             return (
                                 <button

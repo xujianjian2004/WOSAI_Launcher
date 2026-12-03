@@ -1,6 +1,6 @@
 ﻿const test = require('node:test');
 const assert = require('node:assert');
-const { THEMES, buildTokens, DEFAULT_THEME_ID, bannerFor } = require('../services/theme.ts');
+const { THEMES, buildTokens, DEFAULT_THEME_ID, bannerFor, resolveThemePreference, SYSTEM_DARK_THEME, SYSTEM_LIGHT_THEME } = require('../services/theme.ts');
 
 const rgb = value => value.trim().split(/\s+/).map(Number);
 const lum = ([r, g, b]) => {
@@ -25,6 +25,24 @@ test('six themes ship, five of them dark', () => {
   const light = THEMES.filter(theme => theme.base === 'light');
   assert.deepStrictEqual(light.map(theme => theme.id), ['elegantWhite']);
   assert.ok(THEMES.some(theme => theme.id === DEFAULT_THEME_ID));
+});
+
+test('the first launch lands on 暮色黑', () => {
+  assert.strictEqual(DEFAULT_THEME_ID, 'dusk');
+});
+
+test('following the system picks a dark or a light palette', () => {
+  assert.strictEqual(resolveThemePreference('system', true), SYSTEM_DARK_THEME);
+  assert.strictEqual(resolveThemePreference('system', false), SYSTEM_LIGHT_THEME);
+  assert.strictEqual(THEMES.find(theme => theme.id === SYSTEM_DARK_THEME).base, 'dark');
+  assert.strictEqual(THEMES.find(theme => theme.id === SYSTEM_LIGHT_THEME).base, 'light');
+});
+
+test('an explicit palette ignores the system setting', () => {
+  for (const theme of THEMES) {
+    assert.strictEqual(resolveThemePreference(theme.id, true), theme.id);
+    assert.strictEqual(resolveThemePreference(theme.id, false), theme.id);
+  }
 });
 
 test('every theme keeps its text readable on page and card', () => {
