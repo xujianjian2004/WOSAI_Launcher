@@ -1,7 +1,7 @@
 {
   "name": "wosai-launcher",
   "productName": "WOSAI 万象启动器",
-  "version": "1.2.2",
+  "version": "1.2.3",
   "description": "A Windows desktop launcher for ComfyUI",
   "author": "WOSAI STUDIO",
   "license": "GPL-3.0-only",
