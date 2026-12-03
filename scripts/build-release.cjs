@@ -30,9 +30,10 @@ function node(script, args = []) {
 
 const config = {
     ...pkg.build,
-    // The NSIS portable stub takes FileVersion from buildVersion; the package
-    // version has three parts, so pad it to the four-part form afterPack also
-    // writes into the inner executable.
+    // The NSIS portable stub writes FileVersion from appInfo.buildVersion, so
+    // pad the package version to the four-part form afterPack also stamps into
+    // the inner executable. ProductVersion on the stub is always appInfo.version
+    // (three parts) - electron-builder only feeds shortVersion to the uninstaller.
     buildVersion: `${pkg.version}.0`,
     directories: { ...pkg.build.directories, output },
     files: [
