@@ -3,7 +3,7 @@
 [English](README.md) | [中文](README_CN.md)
 
 <p align="center">
-  <img src="https://img.shields.io/github/v/release/AIGCTV/V-comfyui-launcher?color=orange&label=release" />
+  <img src="https://img.shields.io/github/v/release/xujianjian2004/WOSAI_Launcher?color=orange&label=release" />
   <img src="https://img.shields.io/badge/platform-Windows%20x64-blue" />
   <img src="https://img.shields.io/badge/electron-45-47848F" />
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0--only-blue.svg" alt="License"></a>

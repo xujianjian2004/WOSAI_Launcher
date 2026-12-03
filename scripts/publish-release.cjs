@@ -9,7 +9,7 @@ const { git, assertNewVersion } = require('./release-policy.cjs');
 const { verifyRelease } = require('./verify-release.cjs');
 const { scanFile, assertClean } = require('./security-audit.cjs');
 const root = path.resolve(__dirname, '..');
-const repo = 'AIGCTV/V-comfyui-launcher';
+const repo = 'xujianjian2004/WOSAI_Launcher';
 function gh(args) {
     return execFileSync('gh', args, { cwd: root, encoding: 'utf8', windowsHide: true, maxBuffer: 10 * 1024 * 1024 });
 }

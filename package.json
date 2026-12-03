@@ -59,7 +59,7 @@
     "wait-on": "^9.5.1"
   },
   "build": {
-    "appId": "com.aigctv.launcher",
+    "appId": "com.wosai.studio.launcher",
     "productName": "WOSAI 万象启动器",
     "executableName": "WOSAI Launcher",
     "copyright": "Copyright (c) 2026 WOSAI STUDIO",
