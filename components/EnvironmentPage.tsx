@@ -212,15 +212,35 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({
     const doInstallWhl = async () => {
         const file = await window.electronAPI.selectFile([{ name: 'Wheel', extensions: ['whl'] }]);
         if (!file) return;
-        const result = await window.electronAPI.installEnvWheel(settings, { path: file });
-        if (result.ok) onNotify?.(t('environment.installedToast', { name: file.split(/[\\/]/).pop() || file }), 'success');
+        const name = file.split(/[\\/]/).pop() || file;
+        try {
+            const result = await window.electronAPI.installEnvWheel(settings, { path: file });
+            if (result.ok) {
+                onNotify?.(t('environment.installedToast', { name }), 'success');
+            } else if (result.code !== 'BUSY') {
+                onNotify?.(resolveError('environment.errors', result.code, result.message || 'failed', t), 'error');
+            }
+        } catch (error) {
+            // A rejected IPC used to vanish here, which made a broken handler
+            // look like a button that does nothing.
+            onNotify?.(String((error as Error)?.message || error), 'error');
+        }
     };
 
     const doInstallSource = async () => {
         const dir = await window.electronAPI.selectDirectory();
         if (!dir) return;
-        const result = await window.electronAPI.installEnvSource(settings, { dir });
-        if (result.ok) onNotify?.(t('environment.installedToast', { name: dir.split(/[\\/]/).pop() || dir }), 'success');
+        const name = dir.split(/[\\/]/).pop() || dir;
+        try {
+            const result = await window.electronAPI.installEnvSource(settings, { dir });
+            if (result.ok) {
+                onNotify?.(t('environment.installedToast', { name }), 'success');
+            } else if (result.code !== 'BUSY') {
+                onNotify?.(resolveError('environment.errors', result.code, result.message || 'failed', t), 'error');
+            }
+        } catch (error) {
+            onNotify?.(String((error as Error)?.message || error), 'error');
+        }
     };
 
     const doUninstall = async () => {

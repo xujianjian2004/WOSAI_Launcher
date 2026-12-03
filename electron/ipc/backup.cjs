@@ -11,7 +11,7 @@ let backupTask = null;
 
 module.exports = function register(ctx) {
     const ipcMain = require('electron').ipcMain;
-    const { sendLog, resolvePythonForSettings, getLauncherDir } = ctx;
+    const { sendLog, resolvePythonForSettings, getLauncherDir, isEnvBusy } = ctx;
 
     function sendBackupEvent(event, payload) {
       if (!event || !event.sender || event.sender.isDestroyed()) return;
@@ -50,7 +50,7 @@ module.exports = function register(ctx) {
     });
 
     ipcMain.handle('backup-run', async (event, settings, payload) => {
-      if (backupTask || envTask) return { ok: false, code: 'BUSY' };
+      if (backupTask || isEnvBusy()) return { ok: false, code: 'BUSY' };
       const fs = require('fs');
       const mode = String((payload && payload.mode) || 'backup');
       const target = String((payload && payload.target) || '').trim();
@@ -185,3 +185,6 @@ module.exports = function register(ctx) {
       return { ok: !message, message };
     });
 };
+
+// Read by the environment module: pip and backup write to the same environment.
+module.exports.isRunning = () => Boolean(backupTask);

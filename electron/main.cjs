@@ -448,6 +448,8 @@ const ipcContext = {
     resolvePythonForSettings,
     psBridgeService,
     isComfyRunning: () => comfyIpc.isRunning(),
+    isEnvBusy: () => registerEnvIpc.isRunning(),
+    isBackupBusy: () => registerBackupIpc.isRunning(),
     getMainWindow: () => mainWindow,
     rememberWindowBackground,
 };

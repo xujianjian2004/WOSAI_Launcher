@@ -14,7 +14,7 @@ let envTask = null;
 
 module.exports = function register(ctx) {
     const ipcMain = require('electron').ipcMain;
-    const { getMainWindow, sendLog, mergeWithSavedSettings, getComfyDir, resolvePythonForSettings } = ctx;
+    const { getMainWindow, sendLog, mergeWithSavedSettings, getComfyDir, resolvePythonForSettings, isBackupBusy } = ctx;
 
     ipcMain.handle('env-packages', async (event, settings) => {
       try {
@@ -48,7 +48,7 @@ module.exports = function register(ctx) {
     }
 
     async function runPipTask(event, settings, { label, buildArgs, timeoutMs = 1800000 }) {
-      if (envTask || backupTask) return { ok: false, code: 'BUSY' };
+      if (envTask || isBackupBusy()) return { ok: false, code: 'BUSY' };
       const { pythonExe, pythonReady } = resolvePythonForSettings(settings);
       if (!pythonReady) return { ok: false, code: 'MISSING_PYTHON' };
 
@@ -343,3 +343,6 @@ module.exports = function register(ctx) {
       });
     });
 };
+
+// Read by the backup module: pip and backup write to the same environment.
+module.exports.isRunning = () => Boolean(envTask);
