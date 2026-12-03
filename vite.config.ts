@@ -12,7 +12,10 @@ export default defineConfig({
     port: 5174, // Keep separate from the Vplugins development server on 5173
     host: '127.0.0.1', // Match Electron exactly; avoid IPv4/IPv6 localhost ambiguity
     strictPort: true, // Fail if port is already in use
-    open: false // Electron opens the window, not Vite
+    open: false, // Electron opens the window, not Vite
+    // The test suite unpacks fixtures under .cache and renames whole
+    // directories; a watcher holding them open makes Windows answer EPERM.
+    watch: { ignored: ['**/.cache/**', '**/dist/**', '**/dist-electron/**'] }
   },
   build: {
     // Production optimizations
