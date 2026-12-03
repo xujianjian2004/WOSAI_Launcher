@@ -2,7 +2,7 @@
 
 // Window chrome, native dialogs and shell integration, split out of main.cjs.
 const path = require('path');
-const { ipcMain, dialog, app, shell } = require('electron');
+const { ipcMain, dialog, app, shell, clipboard } = require('electron');
 
 module.exports = function registerWindowIpc(ctx) {
     const { getMainWindow, rememberWindowBackground } = ctx;
@@ -93,6 +93,14 @@ module.exports = function registerWindowIpc(ctx) {
       if (url && (url.startsWith('http') || url.startsWith('https'))) {
         await shell.openExternal(url);
       }
+    });
+
+    // The dashboard's copy action: Electron's clipboard works from a file://
+    // window, where navigator.clipboard is unavailable.
+    ipcMain.handle('copy-text', (_event, text) => {
+      if (typeof text !== 'string' || !text.trim()) return false;
+      clipboard.writeText(text);
+      return true;
     });
 
     ipcMain.handle('appearance-background', (_event, background) => {

@@ -394,7 +394,9 @@
     "free": "可用",
     "unavailable": "無法獲取",
     "noGpu": "未檢測到獨立顯示卡",
-    "runtime": "執行環境"
+    "runtime": "執行環境",
+    "copy": "複製資訊",
+    "copied": "已複製"
   },
   "environment": {
     "search": "搜尋已安裝包…",

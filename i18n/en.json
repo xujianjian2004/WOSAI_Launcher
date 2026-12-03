@@ -394,7 +394,9 @@
     "free": "Free",
     "unavailable": "Unavailable",
     "noGpu": "No discrete GPU detected",
-    "runtime": "Runtime"
+    "runtime": "Runtime",
+    "copy": "Copy info",
+    "copied": "Copied"
   },
   "environment": {
     "search": "Search installed packages…",

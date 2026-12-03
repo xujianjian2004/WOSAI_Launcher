@@ -13,6 +13,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     createModelSymlink: (sourcePath) => ipcRenderer.invoke('create-model-symlink', sourcePath),
     loadSettings: () => ipcRenderer.invoke('load-settings'),
     setWindowBackground: (background) => ipcRenderer.invoke('appearance-background', background),
+    copyText: (text) => ipcRenderer.invoke('copy-text', text),
     saveSettings: (settings) => ipcRenderer.invoke('save-settings', settings),
     getEnvironmentInfo: (settings) => ipcRenderer.invoke('get-environment-info', settings),
     getHardwareStats: () => ipcRenderer.invoke('hardware-stats'),

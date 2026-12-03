@@ -315,6 +315,8 @@ declare global {
       loadSettings: () => Promise<AppSettings | null>;
       /** Mirror the palette's page colour into the window chrome. */
       setWindowBackground: (background: string) => Promise<boolean>;
+      /** Copy plain text through Electron, which also works from file://. */
+      copyText: (text: string) => Promise<boolean>;
       saveSettings: (settings: AppSettings) => Promise<boolean>;
       getEnvironmentInfo: (settings: AppSettings) => Promise<EnvironmentInfo>;
       getHardwareStats: () => Promise<HardwareStats>;

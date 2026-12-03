@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Check, Copy } from 'lucide-react';
 import { HardwareStats } from '../types';
 import { useTranslation } from '../i18n';
 
@@ -90,6 +91,61 @@ export const HardwarePanel: React.FC = () => {
         };
     }, [refresh]);
 
+    // The panel's data as plain text, for a support thread or a bug report.
+    const [copied, setCopied] = useState(false);
+    const [launcherVersion, setLauncherVersion] = useState<string | null>(null);
+    const copyTimer = useRef<number | null>(null);
+
+    useEffect(() => {
+        window.electronAPI?.getLauncherVersion?.()
+            .then(info => setLauncherVersion(info?.version || null))
+            .catch(() => { /* the version line is optional */ });
+        return () => { if (copyTimer.current) window.clearTimeout(copyTimer.current); };
+    }, []);
+
+    const copyReport = useCallback(async () => {
+        if (!stats) return;
+        const lines: string[] = [];
+        lines.push(`${t('app.title')}${launcherVersion ? ` ${launcherVersion}` : ''}`);
+        lines.push('');
+        lines.push(t('hardware.title'));
+
+        if (cpu) lines.push(`${t('hardware.processor')}: ${cpu.name}${cpu.ghz ? ` · ${cpu.ghz.toFixed(2)} GHz` : ''}`);
+        if (memory) lines.push(`${t('hardware.memory')}: ${memory.percent}% (${gb(memory.used)} / ${gb(memory.total)} GB)`);
+        if (disk) lines.push(`${t('hardware.disk')} ${disk.path} ${disk.percent}% (${gb(disk.used)} / ${gb(disk.total)} GB)`);
+        if (gpu) {
+            lines.push(`${t('hardware.gpu')}: ${gpu.name}`);
+            lines.push(`${t('hardware.vram')}: ${gpu.percent}% (${gb(gpu.used)} / ${gb(gpu.total)} GB) · ${t('hardware.free')} ${gb(gpu.total - gpu.used)} GB`);
+            const details = [
+                gpu.temperature !== null ? `${t('hardware.temperature')} ${gpu.temperature.toFixed(1)} °C` : '',
+                gpu.power !== null ? `${t('hardware.power')} ${gpu.power.toFixed(1)} W` : '',
+                gpu.driver ? `${t('hardware.driver')} ${gpu.driver}` : ''
+            ].filter(Boolean);
+            if (details.length) lines.push(details.join(' · '));
+        }
+
+        const runtime = stats.runtime;
+        if (runtime) {
+            lines.push('');
+            lines.push(t('hardware.runtime'));
+            const rows: [string, string | null][] = [
+                ['Python', runtime.python],
+                ['PyTorch', runtime.torch],
+                ['CUDA', runtime.cuda],
+                ['Transformers', runtime.transformers],
+                ['ComfyUI', runtime.comfy],
+                ['Git', runtime.git]
+            ];
+            for (const [label, value] of rows) if (value) lines.push(`${label}: ${value}`);
+        }
+
+        const ok = await window.electronAPI?.copyText?.(lines.join('\n'));
+        if (!ok) return;
+        setCopied(true);
+        if (copyTimer.current) window.clearTimeout(copyTimer.current);
+        copyTimer.current = window.setTimeout(() => setCopied(false), 1600);
+    }, [stats, launcherVersion, t]);
+
     const gpu = stats?.gpu || null;
     const memory = stats?.memory || null;
     const disk = stats?.disk || null;
@@ -117,9 +173,20 @@ export const HardwarePanel: React.FC = () => {
     // wraps the numbers in a large empty panel.
     return (
         <section className="mt-4 flex min-h-0 flex-col">
-            <h2 className="ui-section-title mb-3">
-                {t('hardware.title')}
-            </h2>
+            <div className="mb-3 flex items-center justify-between gap-3">
+                <h2 className="ui-section-title">
+                    {t('hardware.title')}
+                </h2>
+                <button
+                    type="button"
+                    onClick={copyReport}
+                    title={t('hardware.copy')}
+                    className="flex items-center gap-1.5 rounded-md border border-gray-700 px-2 py-1 text-[11px] text-gray-400 transition-colors duration-150 hover:border-gray-600 hover:text-gray-200"
+                >
+                    {copied ? <Check size={12} className="text-green-500" /> : <Copy size={12} />}
+                    {copied ? t('hardware.copied') : t('hardware.copy')}
+                </button>
+            </div>
 
             <div className="flex flex-col rounded-xl border border-gray-700 bg-gray-800 p-3">
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
