@@ -2,6 +2,8 @@
   "name": "comfyui-portable-launcher",
   "productName": "WOSAI 万象启动器",
   "version": "1.2.0",
+  "description": "A Windows desktop launcher for ComfyUI",
+  "author": "AIGCTV",
   "license": "GPL-3.0-only",
   "main": "electron/main.cjs",
   "type": "module",
