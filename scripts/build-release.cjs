@@ -30,6 +30,11 @@ function node(script, args = []) {
 
 const config = {
     ...pkg.build,
+    // Pack the Electron that npm already installed instead of downloading the
+    // zip again: the local mirror is slow and the cached archive has no
+    // SHASUMS256.txt, so every build used to re-fetch ~150 MB and sometimes
+    // stalled for the ten-minute HTTP timeout.
+    electronDist: path.join(root, 'node_modules', 'electron', 'dist'),
     // The NSIS portable stub writes FileVersion from appInfo.buildVersion, so
     // pad the package version to the four-part form afterPack also stamps into
     // the inner executable. ProductVersion on the stub is always appInfo.version
