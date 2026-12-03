@@ -6,6 +6,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <!-- The real title comes from the interface language once the app mounts. -->
   <title>WOSAI Launcher</title>
+  <script>
+    // React has not mounted yet, so only the CSS fallbacks exist. Pick the
+    // light or dark set now, otherwise a light palette flashes dark on start.
+    try {
+      var stored = localStorage.getItem('launcher_theme_id');
+      var dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      if (stored === 'elegantWhite' || (stored === 'system' && !dark)) {
+        document.documentElement.classList.add('light');
+      }
+    } catch (error) { /* storage unavailable: keep the dark default */ }
+  </script>
 </head>
 
 <body class="bg-gray-900 text-gray-100 antialiased overflow-hidden">

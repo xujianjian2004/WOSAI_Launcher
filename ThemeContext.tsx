@@ -64,11 +64,18 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     // Paint before the first frame: the tokens are what every component reads.
     useLayoutEffect(() => {
         const root = document.documentElement;
-        for (const [variable, value] of Object.entries(buildTokens(definition))) {
+        const tokens = buildTokens(definition);
+        for (const [variable, value] of Object.entries(tokens)) {
             root.style.setProperty(variable, value);
         }
         root.classList.remove('dark', 'light');
         root.classList.add(definition.base);
+
+        // Hand the page colour to the window chrome: the frame around the page
+        // matches the palette, and the next launch opens on the same colour.
+        const [r, g, b] = tokens['--gray-900'].trim().split(/\s+/).map(Number);
+        const hex = '#' + [r, g, b].map(channel => channel.toString(16).padStart(2, '0')).join('');
+        void window.electronAPI?.setWindowBackground?.(hex)?.catch(() => { /* cosmetic */ });
     }, [definition]);
 
     useEffect(() => {

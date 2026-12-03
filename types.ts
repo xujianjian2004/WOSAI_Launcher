@@ -304,6 +304,8 @@ declare global {
       exportLogs: (payload: { content: string, fileName?: string }) => Promise<{ success: boolean, canceled: boolean, filePath?: string, error?: string }>;
       createModelSymlink: (sourcePath: string) => Promise<{ success: boolean; message: string; error?: string }>;
       loadSettings: () => Promise<AppSettings | null>;
+      /** Mirror the palette's page colour into the window chrome. */
+      setWindowBackground: (background: string) => Promise<boolean>;
       saveSettings: (settings: AppSettings) => Promise<boolean>;
       getEnvironmentInfo: (settings: AppSettings) => Promise<EnvironmentInfo>;
       getHardwareStats: () => Promise<HardwareStats>;

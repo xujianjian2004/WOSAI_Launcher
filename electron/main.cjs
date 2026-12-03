@@ -1,4 +1,4 @@
-﻿const { app, BrowserWindow, ipcMain, dialog } = require('electron');
+﻿const { app, BrowserWindow, ipcMain, dialog, nativeTheme } = require('electron');
 const path = require('path');
 const { spawn, exec, execFile } = require('child_process');
 const environment = require('./environment.cjs');
@@ -105,6 +105,34 @@ function describeEnvironment(comfyDir, settings) {
 let mainWindow;
 let comfyProcess = null;
 
+// The window paints its own background before the renderer has any tokens, so
+// the colour the interface last asked for is remembered between launches.
+let lastWindowBackground = null;
+
+function windowBackgroundFile() {
+  return path.join(getLauncherDir(), '.launcher', 'window.json');
+}
+
+function readWindowBackground() {
+  try {
+    const saved = JSON.parse(fs.readFileSync(windowBackgroundFile(), 'utf8')).background;
+    if (/^#[0-9a-f]{6}$/i.test(saved)) return saved;
+  } catch (_error) { /* first run, or a read-only install directory */ }
+  return nativeTheme.shouldUseDarkColors ? '#0a0e1a' : '#f2f2f2';
+}
+
+function rememberWindowBackground(background) {
+  if (background === lastWindowBackground) return;
+  lastWindowBackground = background;
+  // A development checkout keeps no runtime state of its own.
+  if (!app.isPackaged) return;
+  try {
+    const file = windowBackgroundFile();
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, JSON.stringify({ background }) + '\n', 'utf8');
+  } catch (_error) { /* cosmetic only: a read-only directory still runs */ }
+}
+
 function createWindow() {
   // Create the browser window
   mainWindow = new BrowserWindow({
@@ -113,7 +141,7 @@ function createWindow() {
     minWidth: 1000,
     minHeight: 700,
     frame: false,
-    backgroundColor: '#0a0e1a',
+    backgroundColor: readWindowBackground(),
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,
@@ -997,6 +1025,13 @@ function getSettings() {
   }
   return defaultSettings;
 }
+
+ipcMain.handle('appearance-background', (_event, background) => {
+  if (typeof background !== 'string' || !/^#[0-9a-f]{6}$/i.test(background)) return false;
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.setBackgroundColor(background);
+  rememberWindowBackground(background);
+  return true;
+});
 
 ipcMain.handle('load-settings', async () => {
   return getSettings();
