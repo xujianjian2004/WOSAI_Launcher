@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useState, useEffect, useLayoutEffect, useMemo, ReactNode } from 'react';
+import React, { createContext, useCallback, useContext, useState, useEffect, useLayoutEffect, useMemo, useRef, ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { ThemeId, ThemePreference, THEMES, DEFAULT_THEME_ID, buildTokens, bannerFor, themeById, resolveThemePreference } from './services/theme';
 
@@ -62,6 +62,7 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     }, []);
 
     // Paint before the first frame: the tokens are what every component reads.
+    const paintedOnce = useRef(false);
     useLayoutEffect(() => {
         const root = document.documentElement;
         const tokens = buildTokens(definition);
@@ -73,10 +74,31 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 
         // Hand the page colour to the window chrome: the frame around the page
         // matches the palette, and the next launch opens on the same colour.
+        // On a switch this waits for the reveal to finish - repainting the
+        // native frame mid-transition costs a frame.
         const [r, g, b] = tokens['--gray-900'].trim().split(/\s+/).map(Number);
         const hex = '#' + [r, g, b].map(channel => channel.toString(16).padStart(2, '0')).join('');
-        void window.electronAPI?.setWindowBackground?.(hex)?.catch(() => { /* cosmetic */ });
+        const delay = paintedOnce.current ? THEME_REVEAL_MS + 40 : 0;
+        paintedOnce.current = true;
+        const timer = window.setTimeout(() => {
+            void window.electronAPI?.setWindowBackground?.(hex)?.catch(() => { /* cosmetic */ });
+        }, delay);
+        return () => window.clearTimeout(timer);
     }, [definition]);
+
+    // Warm the banner images while the app is idle. Chasing the palette swaps
+    // the banner source, and decoding a 2010x720 frame during the reveal reads
+    // as a hitch.
+    useEffect(() => {
+        const timer = window.setTimeout(() => {
+            for (const theme of THEMES) {
+                const image = new Image();
+                image.src = bannerFor(theme.id);
+                void image.decode?.().catch(() => { /* a missing banner is not fatal */ });
+            }
+        }, 1200);
+        return () => window.clearTimeout(timer);
+    }, []);
 
     useEffect(() => {
         localStorage.setItem(ID_KEY, preference);

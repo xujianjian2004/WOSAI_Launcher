@@ -5,6 +5,26 @@ import { useTheme } from '../ThemeContext';
 import { THEMES, ThemeId, bannerFor, workspaceTokens } from '../services/theme';
 
 /**
+ * Each thumbnail mirrors what the pick actually does: the theme paints the
+ * title bar and the rail, the workspace underneath stays on the light canvas.
+ * The colours are a pure function of the palette, so they are computed once -
+ * a theme switch re-renders this page synchronously, inside the reveal.
+ */
+const THUMBNAILS = THEMES.map(theme => {
+    const tokens = workspaceTokens(theme);
+    return {
+        id: theme.id,
+        labelKey: theme.labelKey,
+        brand: theme.anchors.brand,
+        rail: `rgb(${tokens['--gray-850']})`,
+        canvas: `rgb(${tokens['--gray-900']})`,
+        card: `rgb(${tokens['--gray-800']})`,
+        border: `rgb(${tokens['--gray-700']})`,
+        muted: `rgb(${tokens['--gray-600']})`
+    };
+});
+
+/**
  * Appearance gets its own destination instead of hiding inside Settings: the
  * whole page is the palette, so picking a colour is one click. Each card is a
  * miniature of the real chrome 閳?rail, page, card, one brand control 閳?painted
@@ -48,17 +68,7 @@ export const AppearancePage: React.FC = () => {
                         {preference === 'system' && <Check size={14} className="ml-auto shrink-0 text-brand" />}
                     </button>
                     <div className="grid grid-cols-3 gap-3 px-5 py-4 md:grid-cols-6">
-                        {THEMES.map(theme => {
-                            // The thumbnail mirrors what the pick actually does:
-                            // the theme paints the title bar and the rail, the
-                            // workspace underneath stays on the light canvas.
-                            const tokens = workspaceTokens(theme);
-                            const brand = theme.anchors.brand;
-                            const rail = `rgb(${tokens['--gray-850']})`;
-                            const canvas = `rgb(${tokens['--gray-900']})`;
-                            const card = `rgb(${tokens['--gray-800']})`;
-                            const border = `rgb(${tokens['--gray-700']})`;
-                            const muted = `rgb(${tokens['--gray-600']})`;
+                        {THUMBNAILS.map(theme => {
                             const active = preference === theme.id;
                             const label = t(`themes.${theme.labelKey}`);
                             return (
@@ -77,24 +87,24 @@ export const AppearancePage: React.FC = () => {
                                     title={label}
                                     className={`group overflow-hidden rounded-xl border text-left transition-[border-color,background-color] duration-150 ${active ? 'border-brand bg-brandSoft' : 'border-gray-700 hover:border-gray-600'}`}
                                 >
-                                    <span className="relative block h-[88px] w-full overflow-hidden" style={{ background: canvas }}>
-                                        <span className="absolute left-0 top-0 h-[9px] w-full" style={{ background: rail }} />
-                                        <span className="absolute bottom-0 left-0 top-[9px] w-[14px]" style={{ background: rail }} />
+                                    <span className="relative block h-[88px] w-full overflow-hidden" style={{ background: theme.canvas }}>
+                                        <span className="absolute left-0 top-0 h-[9px] w-full" style={{ background: theme.rail }} />
+                                        <span className="absolute bottom-0 left-0 top-[9px] w-[14px]" style={{ background: theme.rail }} />
                                         <span
                                             className="absolute left-[22px] top-[19px] h-[42px] w-[calc(100%-34px)] rounded-md"
-                                            style={{ background: card, border: `1px solid ${border}` }}
+                                            style={{ background: theme.card, border: `1px solid ${theme.border}` }}
                                         />
                                         <span
                                             className="absolute left-[28px] top-[27px] h-[9px] w-[42%] rounded-sm"
-                                            style={{ background: brand, opacity: 0.9 }}
+                                            style={{ background: theme.brand, opacity: 0.9 }}
                                         />
                                         <span
                                             className="absolute left-[28px] top-[42px] h-[5px] w-[58%] rounded-sm"
-                                            style={{ background: muted }}
+                                            style={{ background: theme.muted }}
                                         />
                                         <span
                                             className="absolute bottom-[11px] left-[22px] h-[11px] w-[46%] rounded"
-                                            style={{ background: brand }}
+                                            style={{ background: theme.brand }}
                                         />
                                     </span>
                                     <span className="flex items-center justify-between gap-2 px-3 py-2">
