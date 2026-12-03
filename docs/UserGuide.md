@@ -152,6 +152,8 @@ Global configuration and environment management.
 Six colour themes, each with its own banner.
 
 *   **Frost White** / **Pine Green** / **Clear Sky Blue** / **Aurora Purple** / **Sunset Orange** / **Dusk Black**: ordered as one day, from morning to night.
+*   A fresh install starts on **Dusk Black**.
+*   **Follow system** hands the choice to Windows: Dusk Black on a dark desktop, Frost White on a light one, switching as the setting changes and without a restart. Picking a specific card ignores the system again.
 *   Click a theme card to apply it. The new palette is revealed with a circle that grows out of the card you clicked.
 *   The banner changes with the theme.
 

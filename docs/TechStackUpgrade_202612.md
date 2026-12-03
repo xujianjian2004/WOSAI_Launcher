@@ -3,6 +3,8 @@
 日期：2026-12-02　｜　对象：V-comfyui-launcher（WOSAI 万象启动器）v1.2.0
 方法：`npm outdated` 实测 + 源码静态分析（Electron 主进程 API、CSS 结构、测试基线）
 
+> 本文是 2026-12-02 当天的升级记录，正文保留当时的产物名与版本号。此后命名已统一为 `WOSAI Launcher` / `WOSAI_Launcher_*`，包标识改为 `wosai-launcher`，阅读产物路径时以 `docs/Release_1.2.1.md` 为准。
+
 ---
 
 ## 1. 现状快照

@@ -16,7 +16,7 @@
 
 **WOSAI Launcher** is a Windows desktop launcher for ComfyUI, built for creators: it turns "install ComfyUI", "manage the Python environment", "manage extensions", "switch versions" and "watch your hardware" — all of which normally mean typing commands — into a graphical interface.
 
-Current version **1.2.0**, licensed under GPL-3.0-only.
+Current version **1.2.1**, licensed under GPL-3.0-only.
 
 ---
 
@@ -32,7 +32,7 @@ Six sidebar destinations plus two bottom entries:
 | **Resources** | Install and update the PS Bridge node (the ComfyUI ↔ Photoshop link) |
 | **Maintenance** | Two tabs: **Environment** (installed pip packages, mirror speed test), **Backup** (back up, restore, migrate) |
 | **Settings** | Interface language, model sharing, launch arguments, environment, network |
-| **Appearance** | Six colour themes with matching banners; switching plays a View Transition circle reveal |
+| **Appearance** | Six colour themes with matching banners, starting on Dusk Black; follows the Windows light/dark setting on request |
 | **About** | Product info, social links, user agreement |
 
 ### Highlights
@@ -66,7 +66,7 @@ List and search installed packages, install / upgrade / uninstall, install from 
 The unit of backup is the **environment root** — not the directory containing `python.exe`, which would produce a useless copy. Pre-checks cover size, file count and free space on the target drive; progress is reported and the job can be cancelled at any time. A safety backup before restoring is on by default and can be switched off.
 
 **6. Six colour themes**
-Frost White / Pine Green / Clear Sky Blue / Aurora Purple / Sunset Orange / Dusk Black, each with its own banner, ordered as a day running from morning to night. Switching reveals the new palette with a circle that grows out of the card you clicked.
+Frost White / Pine Green / Clear Sky Blue / Aurora Purple / Sunset Orange / Dusk Black, each with its own banner, ordered as a day running from morning to night. A fresh install starts on Dusk Black; picking **Follow system** hands the choice to Windows and switches between Dusk Black and Frost White as the desktop flips, without a restart. An explicit palette always ignores the system setting. Switching reveals the new palette with a circle that grows out of the card you clicked.
 
 **7. Three languages**
 Simplified Chinese / Traditional Chinese / English. The Traditional build is generated from the Simplified one with `npm run i18n:tw` (OpenCC), with a protected-terms table so brand words are never mistranslated.
