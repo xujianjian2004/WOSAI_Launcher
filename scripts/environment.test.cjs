@@ -113,6 +113,10 @@ test('main.cjs resolves a desktop install with standalone-env and system git', a
     console: { log() {}, warn() {}, error() {} },
 require: name => {
       if (name === 'electron') return electron;
+      // Path resolution is all this test needs from main.cjs; the IPC modules
+      // bind to the real ipcMain, so they are stubbed out.
+      if (name === './ipc/window.cjs') return () => {};
+      if (name === './ipc/comfy.cjs') return Object.assign(() => {}, { isRunning: () => false, stopForQuit: () => false });
       if (name.startsWith('./')) return require(path.resolve('electron', name));
       return require(name);
     },
