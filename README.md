@@ -97,14 +97,14 @@ ComfyUI_windows_portable/
 ├── python_embeded/          # portable Python
 ├── git/                     # portable Git (bundled with some packages)
 ├── standalone-env/          # desktop environment
-└── WOSAI_Launcher_1.2.0_windows_x64.exe
+└── WOSAI_Launcher_1.2.1_windows_x64.exe
 ```
 
 You can also put it elsewhere and set the absolute path under **Settings → Environment → ComfyUI install directory**. [INSTALL.txt](INSTALL.txt) ships next to the executable with the same short version of these steps.
 
 ### 3. Run
 
-Double-click `WOSAI_Launcher_1.2.0_windows_x64.exe`. On first launch the environment, Python and Git are detected; then pick **GPU** or **CPU** on the dashboard and start.
+Double-click `WOSAI_Launcher_1.2.1_windows_x64.exe`. On first launch the environment, Python and Git are detected; then pick **GPU** or **CPU** on the dashboard and start.
 
 ---
 
