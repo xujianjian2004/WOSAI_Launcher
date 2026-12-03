@@ -134,10 +134,6 @@ export const AppearancePage: React.FC = () => {
                     </div>
                 </div>
             </section>
-
-            <footer className="mt-auto shrink-0 pt-3 text-[11px] text-gray-500">
-                {t('appearance.copyright')}
-            </footer>
         </div>
     );
 };
