@@ -250,6 +250,7 @@ export interface HardwareStats {
     torch: string | null;
     cuda: string | null;
     cudnn: string | null;
+    transformers: string | null;
     comfy: string | null;
     git: string | null;
   } | null;

@@ -151,6 +151,11 @@ const PROBE = [
   '    data["cudnn"] = str(torch.backends.cudnn.version() or "")',
   'except Exception:',
   '    pass',
+  'try:',
+  '    from importlib.metadata import version',
+  '    data["transformers"] = version("transformers")',
+  'except Exception:',
+  '    pass',
   'print(json.dumps(data))'
 ].join('\n');
 
@@ -177,6 +182,7 @@ async function runtimeInfo(comfyDir) {
     torch: parsed.torch || null,
     cuda: parsed.cuda || null,
     cudnn: parsed.cudnn || null,
+    transformers: parsed.transformers || null,
     comfy: comfyVersion || null,
     git: gitVersion ? gitVersion.replace(/^git version\s+/i, '').split('.windows')[0] : null
   };

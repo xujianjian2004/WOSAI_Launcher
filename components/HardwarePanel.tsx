@@ -156,7 +156,7 @@ export const HardwarePanel: React.FC = () => {
                                     ['Python', stats?.runtime?.python],
                                     ['PyTorch', stats?.runtime?.torch],
                                     ['CUDA', stats?.runtime?.cuda],
-                                    ['cuDNN', stats?.runtime?.cudnn]
+                                    ['Transformers', stats?.runtime?.transformers]
                                 ].map(([label, value]) => (
                                     <div key={label as string} className="flex items-baseline justify-between gap-2 text-[11px] leading-4">
                                         <span className="shrink-0 text-gray-500">{label}</span>
