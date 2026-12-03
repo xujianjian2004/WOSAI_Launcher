@@ -24,6 +24,8 @@ npm run release:build
 
 构建流程：源码与历史扫描、生成 UTF-8 版本信息、TypeScript 检查、生产前端构建及扫描、Electron 打包和钩子审计、修复图标及版本信息、生成 ZIP、分别解包最终 EXE/ZIP 并扫描 ASAR，生成审计报告和校验文件。检查失败时停止构建，禁止上传。
 
+离线构建：脚本把 `ELECTRON_BUILDER_CACHE` 指向 `vendor/electron-builder`，并用 `electronDist` 直接打包 `node_modules/electron/dist`，整个构建不访问网络。`vendor` 不入库（`.gitignore` 默认全忽略）；换机或清理后从 `%LOCALAPPDATA%\electron-builder\Cache` 整份拷贝过去即可，缺 `node_modules` 时先 `npm install`。
+
 ## 输出与核验
 
 - WOSAI_Launcher_<version>_windows_x64_<YYYYMMDD>.exe：单文件便携版。

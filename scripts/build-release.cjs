@@ -6,6 +6,14 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 
 const root = path.resolve(__dirname, '..');
+// Keep electron-builder's NSIS/7-Zip toolchain inside the project so a build
+// works without network access. The copy is not tracked by git; when it is
+// absent the variable stays unset and electron-builder falls back to
+// %LOCALAPPDATA%\electron-builder\Cache.
+const toolchainCache = path.join(root, 'vendor', 'electron-builder');
+if (!process.env.ELECTRON_BUILDER_CACHE && fs.existsSync(path.join(toolchainCache, 'nsis-resources-3.4.1'))) {
+    process.env.ELECTRON_BUILDER_CACHE = toolchainCache;
+}
 const { scanSource, scanHistory, scanDirectory, assertClean } = require('./security-audit.cjs');
 assertClean(scanSource());
 assertClean(scanHistory());
