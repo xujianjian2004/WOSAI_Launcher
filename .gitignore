@@ -46,6 +46,7 @@
 !*.json
 !*.html
 !*.css
+!*.bat
 !.npmrc
 generate-build-info.js
 public/*副本*
