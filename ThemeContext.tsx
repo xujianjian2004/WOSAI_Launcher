@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useState, useEffect, useLayoutEffect, useMemo, useRef, ReactNode } from 'react';
+import React, { createContext, useCallback, useContext, useState, useEffect, useLayoutEffect, useMemo, ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { ThemeId, ThemePreference, THEMES, DEFAULT_THEME_ID, buildTokens, bannerFor, themeById, resolveThemePreference } from './services/theme';
 
@@ -62,7 +62,6 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     }, []);
 
     // Paint before the first frame: the tokens are what every component reads.
-    const paintedOnce = useRef(false);
     useLayoutEffect(() => {
         const root = document.documentElement;
         const tokens = buildTokens(definition);
@@ -72,18 +71,12 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         root.classList.remove('dark', 'light');
         root.classList.add(definition.base);
 
-        // Hand the page colour to the window chrome: the frame around the page
-        // matches the palette, and the next launch opens on the same colour.
-        // On a switch this waits for the reveal to finish - repainting the
-        // native frame mid-transition costs a frame.
+        // Report the page colour so the next launch opens on the same one. The
+        // main process only records it: repainting the frame now would cost a
+        // full native repaint without changing anything on screen.
         const [r, g, b] = tokens['--gray-900'].trim().split(/\s+/).map(Number);
         const hex = '#' + [r, g, b].map(channel => channel.toString(16).padStart(2, '0')).join('');
-        const delay = paintedOnce.current ? THEME_REVEAL_MS + 40 : 0;
-        paintedOnce.current = true;
-        const timer = window.setTimeout(() => {
-            void window.electronAPI?.setWindowBackground?.(hex)?.catch(() => { /* cosmetic */ });
-        }, delay);
-        return () => window.clearTimeout(timer);
+        void window.electronAPI?.setWindowBackground?.(hex)?.catch(() => { /* cosmetic */ });
     }, [definition]);
 
     // Warm the banner images while the app is idle. Chasing the palette swaps

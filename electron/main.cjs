@@ -1028,7 +1028,10 @@ function getSettings() {
 
 ipcMain.handle('appearance-background', (_event, background) => {
   if (typeof background !== 'string' || !/^#[0-9a-f]{6}$/i.test(background)) return false;
-  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.setBackgroundColor(background);
+  // Recorded for the next launch only. The page covers the whole client area,
+  // so repainting the frame mid-session changes nothing on screen but forces a
+  // full native repaint - which reads as a hitch exactly when the palette flips
+  // between light and dark.
   rememberWindowBackground(background);
   return true;
 });
