@@ -52,12 +52,10 @@ export const Dashboard: React.FC<DashboardProps> = ({
     };
 
     const handleOpenDirectory = async (path: string) => {
-        if (window.electronAPI && (window.electronAPI as any).openDirectory) {
-            try {
-                await (window.electronAPI as any).openDirectory(path);
-            } catch (error) {
-                console.error('Failed to open directory:', error);
-            }
+        try {
+            await window.electronAPI?.openDirectory?.(path);
+        } catch (error) {
+            console.error('Failed to open directory:', error);
         }
     };
 

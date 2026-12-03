@@ -489,11 +489,7 @@ const App: React.FC = () => {
         </div>
         <div className="flex items-center gap-1" style={{ WebkitAppRegion: 'no-drag' } as any}>
           <button
-            onClick={() => {
-              if (window.electronAPI && (window.electronAPI as any).minimizeWindow) {
-                (window.electronAPI as any).minimizeWindow();
-              }
-            }}
+            onClick={() => { void window.electronAPI?.minimizeWindow?.(); }}
             className="w-10 h-9 rounded-md flex items-center justify-center text-gray-400 hover:bg-wash hover:text-gray-100 transition-colors"
             title={t('window.minimize')}
             aria-label={t('window.minimize')}
@@ -502,9 +498,7 @@ const App: React.FC = () => {
           </button>
           <button
             onClick={() => {
-              if (window.electronAPI && (window.electronAPI as any).maximizeWindow) {
-                (window.electronAPI as any).maximizeWindow();
-              }
+              void window.electronAPI?.maximizeWindow?.();
             }}
             className="w-10 h-9 rounded-md flex items-center justify-center text-gray-400 hover:bg-wash hover:text-gray-100 transition-colors"
             title={t('window.maximize')}
@@ -514,9 +508,7 @@ const App: React.FC = () => {
           </button>
           <button
             onClick={() => {
-              if (window.electronAPI && (window.electronAPI as any).closeWindow) {
-                (window.electronAPI as any).closeWindow();
-              }
+              void window.electronAPI?.closeWindow?.();
             }}
             className="w-10 h-9 rounded-md flex items-center justify-center text-gray-400 hover:bg-red-600 hover:text-white transition-colors"
             title={t('window.close')}
