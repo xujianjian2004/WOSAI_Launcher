@@ -133,18 +133,6 @@ export const HardwarePanel: React.FC = () => {
                             tone="brand"
                             mono={monochrome}
                         />
-                        {gpu ? (
-                            <Tile
-                                label={`${t('hardware.vram')} · ${gpu.shortName || gpu.name}`}
-                                value={`${gpu.percent}%`}
-                                sub={`${gb(gpu.used)} / ${gb(gpu.total)} GB`}
-                                percent={gpu.percent}
-                                tone="cyan"
-                                mono={monochrome}
-                            />
-                        ) : (
-                            <Tile label={t('hardware.vram')} value="—" sub={t('hardware.noGpu')} tone="cyan" mono={monochrome} />
-                        )}
                         <Tile
                             label={t('hardware.memory')}
                             value={memory ? `${memory.percent}%` : '—'}
@@ -161,6 +149,24 @@ export const HardwarePanel: React.FC = () => {
                             tone="amber"
                             mono={monochrome}
                         />
+                        <div className="min-w-0 rounded-lg border border-gray-700/60 bg-gray-900/50 px-3 py-2">
+                            <div className="text-[11px] text-gray-400">{t('hardware.runtime')}</div>
+                            <div className="mt-1 flex flex-col gap-0.5">
+                                {[
+                                    ['Python', stats?.runtime?.python],
+                                    ['PyTorch', stats?.runtime?.torch],
+                                    ['CUDA', stats?.runtime?.cuda],
+                                    ['cuDNN', stats?.runtime?.cudnn]
+                                ].map(([label, value]) => (
+                                    <div key={label as string} className="flex items-baseline justify-between gap-2 text-[11px] leading-4">
+                                        <span className="shrink-0 text-gray-500">{label}</span>
+                                        <span className="truncate text-right text-gray-200" title={(value as string) || ''}>
+                                            {(value as string) || '—'}
+                                        </span>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
                     </div>
 
                     <div className={`flex min-w-0 flex-col justify-center rounded-lg border px-3 py-2 ${monochrome ? 'border-gray-700/60 bg-gray-900/50' : 'border-cyan-500/20 bg-cyan-500/5'}`}>
@@ -171,6 +177,13 @@ export const HardwarePanel: React.FC = () => {
                                         {t('hardware.gpu')}
                                     </span>
                                     <span className="truncate text-xs text-gray-200" title={gpu.name}>{gpu.name}</span>
+                                </div>
+
+                                {/* VRAM reads as the headline of the GPU card; the
+                                    tile it used to occupy now shows the runtime. */}
+                                <div className="mt-1.5 flex items-baseline gap-2">
+                                    <span className="text-lg font-semibold leading-6 text-gray-100">{gpu.percent}%</span>
+                                    <span className="text-[11px] text-gray-500">{gb(gpu.used)} / {gb(gpu.total)} GB</span>
                                 </div>
 
                                 <div className="mt-2 flex h-2 w-full overflow-hidden rounded-full bg-gray-700">

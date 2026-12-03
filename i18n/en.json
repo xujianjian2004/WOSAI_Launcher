@@ -393,7 +393,8 @@
     "other": "Other used",
     "free": "Free",
     "unavailable": "Unavailable",
-    "noGpu": "No discrete GPU detected"
+    "noGpu": "No discrete GPU detected",
+    "runtime": "Runtime"
   },
   "environment": {
     "search": "Search installed packages…",

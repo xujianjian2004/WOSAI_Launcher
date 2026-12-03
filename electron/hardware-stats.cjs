@@ -133,12 +133,66 @@ async function pytorchInfo(port) {
   }
 }
 
+/**
+ * Versions of the runtime ComfyUI actually uses. One Python start gives torch,
+ * CUDA and cuDNN together, and the result is cached: the dashboard polls every
+ * five seconds, and spawning an interpreter that often would be silly.
+ */
+const RUNTIME_TTL_MS = 5 * 60 * 1000;
+let runtimeCache = { at: 0, value: null };
+
+const PROBE = [
+  'import json, sys',
+  'data = {"python": sys.version.split()[0]}',
+  'try:',
+  '    import torch',
+  '    data["torch"] = torch.__version__',
+  '    data["cuda"] = torch.version.cuda or ""',
+  '    data["cudnn"] = str(torch.backends.cudnn.version() or "")',
+  'except Exception:',
+  '    pass',
+  'print(json.dumps(data))'
+].join('\n');
+
+async function runtimeInfo(comfyDir) {
+  if (runtimeCache.value && Date.now() - runtimeCache.at < RUNTIME_TTL_MS) return runtimeCache.value;
+
+  const fsSync = require('fs');
+  const environment = require('./environment.cjs');
+  const python = environment.resolvePython(comfyDir, {}, fsSync).executable;
+  const git = environment.resolveGit(comfyDir, {}, fsSync, process.env).executable;
+  const comfySource = path.join(comfyDir || '', 'ComfyUI');
+
+  const [probe, comfyVersion, gitVersion] = await Promise.all([
+    python ? run(python, ['-c', PROBE], 20000) : null,
+    git ? run(git, ['-C', comfySource, 'rev-parse', '--short=8', 'HEAD'], 8000) : null,
+    git ? run(git, ['--version'], 5000) : null
+  ]);
+
+  let parsed = {};
+  try { parsed = probe ? JSON.parse(probe) : {}; } catch (_error) { parsed = {}; }
+
+  const runtime = {
+    python: parsed.python || null,
+    torch: parsed.torch || null,
+    cuda: parsed.cuda || null,
+    cudnn: parsed.cudnn || null,
+    comfy: comfyVersion || null,
+    git: gitVersion ? gitVersion.replace(/^git version\s+/i, '').split('.windows')[0] : null
+  };
+  // A missing interpreter is a setup problem, not a transient one: cache it too
+  // but retry sooner so installing Python shows up without a restart.
+  runtimeCache = { at: Date.now(), value: runtime };
+  return runtime;
+}
+
 async function collect({ comfyDir, port, comfyRunning } = {}) {
   const [gpu, disk] = await Promise.all([
     gpuInfo(),
     diskInfo(comfyDir)
   ]);
   const pytorch = comfyRunning ? await pytorchInfo(port) : null;
+  const runtime = await runtimeInfo(comfyDir);
   return {
     ok: true,
     at: new Date().toISOString(),
@@ -146,8 +200,9 @@ async function collect({ comfyDir, port, comfyRunning } = {}) {
     memory: memoryInfo(),
     disk,
     gpu,
-    pytorch
+    pytorch,
+    runtime
   };
 }
 
-module.exports = { collect, cpuInfo, memoryInfo, diskInfo, gpuInfo, pytorchInfo };
+module.exports = { collect, cpuInfo, memoryInfo, diskInfo, gpuInfo, pytorchInfo, runtimeInfo };

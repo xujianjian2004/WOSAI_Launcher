@@ -245,6 +245,14 @@ export interface HardwareStats {
   disk?: HardwareDisk | null;
   gpu?: HardwareGpu | null;
   pytorch?: { reserved: number; total: number } | null;
+  runtime?: {
+    python: string | null;
+    torch: string | null;
+    cuda: string | null;
+    cudnn: string | null;
+    comfy: string | null;
+    git: string | null;
+  } | null;
 }
 
 export interface EnvironmentInfo {

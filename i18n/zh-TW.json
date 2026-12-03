@@ -393,7 +393,8 @@
     "other": "其他佔用",
     "free": "可用",
     "unavailable": "無法獲取",
-    "noGpu": "未檢測到獨立顯示卡"
+    "noGpu": "未檢測到獨立顯示卡",
+    "runtime": "執行環境"
   },
   "environment": {
     "search": "搜尋已安裝包…",
