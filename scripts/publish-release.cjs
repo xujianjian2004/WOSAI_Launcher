@@ -49,8 +49,12 @@ function main(directory) {
     hashes[checksumName] = crypto.createHash('sha256').update(fs.readFileSync(checksum)).digest('hex');
     const names = Object.keys(hashes);
     gh(['release', 'create', tag, '--repo', repo, '--verify-tag', '--draft', '--title', `WOSAI 万象启动器 ${tag}`, '--notes-file', notes, ...names.map(name => path.join(directory, name))]);
-    const assets = JSON.parse(gh(['api', `repos/${repo}/releases/tags/${tag}`])).assets;
-    validateRemoteAssets(assets, Object.fromEntries(names.map(name => [name, { hash: hashes[name], size: fs.statSync(path.join(directory, name)).size }])));
+    // GitHub's release-by-tag endpoint returns 404 for drafts, so the release we
+    // just created has to be found in the list instead.
+    const draft = JSON.parse(gh(['api', `repos/${repo}/releases?per_page=100`]))
+        .find(release => release.tag_name === tag);
+    if (!draft) throw new Error('The draft release is missing; inspect the repository before retrying');
+    validateRemoteAssets(draft.assets, Object.fromEntries(names.map(name => [name, { hash: hashes[name], size: fs.statSync(path.join(directory, name)).size }])));
     gh(['release', 'edit', tag, '--repo', repo, '--draft=false', '--latest']);
     console.log(`Published https://github.com/${repo}/releases/tag/${tag}`);
 }
