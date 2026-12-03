@@ -27,7 +27,15 @@ function loadMain() {
         isDestroyed() { return false; }
         static getAllWindows() { return []; }
     };
-    const ipcMain = { handle: (channel, fn) => handlers.set(channel, fn), on() {} };
+    // Electron throws on a second handler for the same channel; the stub has to
+    // do the same or a duplicated registration would pass unnoticed.
+    const ipcMain = {
+        handle: (channel, fn) => {
+            if (handlers.has(channel)) throw new Error(`Attempted to register a second handler for '${channel}'`);
+            handlers.set(channel, fn);
+        },
+        on() {},
+    };
 
     const original = Module._load;
     Module._load = function (request, parent, isMain) {
@@ -62,7 +70,9 @@ test('the renderer only listens to channels main actually sends', () => {
     const preload = fs.readFileSync(path.join(__dirname, '../electron/preload.cjs'), 'utf8');
     const listened = [...preload.matchAll(/ipcRenderer\.on\('([^']+)'/g)].map(match => match[1]);
     const sent = new Set();
-    for (const file of ['../electron/main.cjs', '../electron/ipc/comfy.cjs', '../electron/ipc/window.cjs']) {
+    const sources = ['../electron/main.cjs',
+        ...fs.readdirSync(path.join(__dirname, '../electron/ipc')).map(file => `../electron/ipc/${file}`)];
+    for (const file of sources) {
         const text = fs.readFileSync(path.join(__dirname, file), 'utf8');
         for (const match of text.matchAll(/\.send\('([^']+)'/g)) sent.add(match[1]);
     }

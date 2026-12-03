@@ -2,7 +2,8 @@
 
 // ComfyUI process control, git commands and the terminal, split out of main.cjs.
 const path = require('path');
-const { spawn, exec } = require('child_process');
+const { spawn, exec, execFile } = require('child_process');
+const { app } = require('electron');
 const environment = require('../environment.cjs');
 const { createLineDecoder } = require('../encoding.cjs');
 

@@ -1,0 +1,342 @@
+'use strict';
+
+// Python environment: packages, versions, mirrors and requirement installs
+const fs = require('fs');
+const path = require('path');
+const { spawn } = require('child_process');
+const { dialog } = require('electron');
+const environment = require('../environment.cjs');
+const envService = require('../env-service.cjs');
+const customNodes = require('../custom-nodes-service.cjs');
+
+module.exports = function register(ctx) {
+    const ipcMain = require('electron').ipcMain;
+    const { getMainWindow, sendLog, mergeWithSavedSettings, getComfyDir, resolvePythonForSettings } = ctx;
+
+    ipcMain.handle('env-packages', async (event, settings) => {
+      try {
+        const { pythonExe, pythonReady, info } = resolvePythonForSettings(settings);
+        if (!pythonReady) {
+          return { ok: false, code: 'MISSING_PYTHON', source: info.python.source, packages: [] };
+        }
+        const started = Date.now();
+        const result = await envService.collectPackages({ pythonExe });
+        console.log(`[Env] pip freeze: ${result.packages.length} packages in ${Date.now() - started} ms`);
+        return { ...result, source: info.python.source };
+      } catch (error) {
+        console.error('[Env] package scan failed:', error);
+        return { ok: false, code: 'FAILED', message: error.message, packages: [] };
+      }
+    });
+
+    function sendEnvTask(event, payload) {
+      if (!event || !event.sender || event.sender.isDestroyed()) return;
+      event.sender.send('env-task', payload);
+    }
+
+    function killTaskTree(child) {
+      if (!child || !child.pid) return;
+      if (process.platform === 'win32') {
+        // pip spawns build subprocesses; kill the whole tree or they keep writing.
+        execFile('taskkill', ['/PID', String(child.pid), '/T', '/F'], { windowsHide: true }, () => {});
+      } else {
+        child.kill('SIGKILL');
+      }
+    }
+
+    async function runPipTask(event, settings, { label, buildArgs, timeoutMs = 1800000 }) {
+      if (envTask || backupTask) return { ok: false, code: 'BUSY' };
+      const { pythonExe, pythonReady } = resolvePythonForSettings(settings);
+      if (!pythonReady) return { ok: false, code: 'MISSING_PYTHON' };
+
+      const taskId = `env-${Date.now().toString(36)}`;
+      const task = { id: taskId, child: null, cancelled: false };
+      envTask = task;
+      sendEnvTask(event, { taskId, type: 'start', label });
+
+      try {
+        const result = await envService.runStreaming(pythonExe, buildArgs(pythonExe), {
+          onLine: line => sendEnvTask(event, { taskId, type: 'log', line }),
+          onSpawn: child => {
+            task.child = child;
+            if (task.cancelled) killTaskTree(child);
+          },
+          timeoutMs
+        });
+        // The pip exit code is a number the UI cannot translate, so it is reported
+        // as one stable code and the detail stays in the streamed task log.
+        const code = task.cancelled ? 'CANCELLED' : result.timedOut ? 'TIMEOUT' : (result.code === 0 ? 'OK' : 'PIP_FAILED');
+        const ok = code === 'OK';
+        sendEnvTask(event, { taskId, type: 'done', ok, code });
+        return { ok, code, taskId, output: result.output };
+      } finally {
+        envTask = null;
+      }
+    }
+
+    function envMirror(settings) {
+      const effective = mergeWithSavedSettings(settings);
+      return effective.usePypiMirror ? (effective.pypiMirrorUrl || '') : '';
+    }
+
+    ipcMain.handle('mirror-test', async (event, urls) => {
+      try {
+        return { ok: true, latency: await envService.mirrorLatency(urls) };
+      } catch (error) {
+        return { ok: false, message: error.message, latency: {} };
+      }
+    });
+
+    ipcMain.handle('env-versions', async (event, settings, name) => {
+      try {
+        const { pythonExe, pythonReady, effectiveSettings } = resolvePythonForSettings(settings);
+        if (!pythonReady) return { ok: false, code: 'MISSING_PYTHON', versions: [] };
+        const mirrorUrl = effectiveSettings.usePypiMirror ? effectiveSettings.pypiMirrorUrl : '';
+        return await envService.queryVersions({ pythonExe, name, mirrorUrl });
+      } catch (error) {
+        return { ok: false, code: 'FAILED', message: error.message, versions: [] };
+      }
+    });
+
+    ipcMain.handle('env-install', (event, settings, payload) => {
+      const spec = envService.validateSpec(payload && payload.spec);
+      if (!spec) return { ok: false, code: 'INVALID_SPEC' };
+      const upgrade = Boolean(payload && payload.upgrade);
+      const mirror = envMirror(settings);
+      return runPipTask(event, settings, {
+        label: `pip install ${upgrade ? '-U ' : ''}${spec}`,
+        buildArgs: python => envService.pipArgs('install', upgrade ? ['-U', spec] : [spec], mirror)
+      });
+    });
+
+    ipcMain.handle('env-install-whl', (event, settings, payload) => {
+      const fs = require('fs');
+      const file = String((payload && payload.path) || '');
+      if (!file || !fs.existsSync(file) || !file.toLowerCase().endsWith('.whl')) {
+        return { ok: false, code: 'INVALID_PATH' };
+      }
+      const mirror = envMirror(settings);
+      return runPipTask(event, settings, {
+        label: `pip install ${path.basename(file)}`,
+        buildArgs: python => envService.pipArgs('install', [file], mirror)
+      });
+    });
+
+    ipcMain.handle('env-install-source', (event, settings, payload) => {
+      const fs = require('fs');
+      const dir = String((payload && payload.dir) || '');
+      if (!dir || !fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) {
+        return { ok: false, code: 'INVALID_PATH' };
+      }
+      const requirements = path.join(dir, 'requirements.txt');
+      const hasRequirements = fs.existsSync(requirements);
+      const mirror = envMirror(settings);
+      return runPipTask(event, settings, {
+        label: `pip install ${path.basename(dir)}${hasRequirements ? ' (requirements.txt)' : ''}`,
+        buildArgs: python => envService.pipArgs('install', hasRequirements ? ['-r', requirements] : [dir], mirror)
+      });
+    });
+
+    ipcMain.handle('env-uninstall', (event, settings, payload) => {
+      const name = envService.validateName(payload && payload.name);
+      if (!name) return { ok: false, code: 'INVALID_NAME' };
+      return runPipTask(event, settings, {
+        label: `pip uninstall -y ${name}`,
+        buildArgs: python => envService.pipArgs('uninstall', ['-y', name]),
+        timeoutMs: 300000
+      });
+    });
+
+    ipcMain.handle('env-check', async (event, settings) => {
+      if (envTask) return { ok: false, code: 'BUSY' };
+      const { pythonExe, pythonReady } = resolvePythonForSettings(settings);
+      if (!pythonReady) return { ok: false, code: 'MISSING_PYTHON' };
+      const taskId = `env-${Date.now().toString(36)}`;
+      sendEnvTask(event, { taskId, type: 'start', label: 'pip check' });
+      try {
+        const result = await envService.runStreaming(pythonExe, envService.pipArgs('check'), {
+          onLine: line => sendEnvTask(event, { taskId, type: 'log', line }),
+          timeoutMs: 300000
+        });
+        const conflicts = envService.parseCheck(result.output);
+        sendEnvTask(event, { taskId, type: 'done', ok: result.code === 0, code: result.code === 0 ? 'OK' : 'CONFLICTS', conflicts: conflicts.length });
+        return { ok: result.code === 0, taskId, conflicts };
+      } finally {
+        /* nothing to release: pip check is short and not cancellable by design */
+      }
+    });
+
+    ipcMain.handle('env-export', async (event, settings) => {
+      const { pythonExe, pythonReady } = resolvePythonForSettings(settings);
+      if (!pythonReady) return { ok: false, code: 'MISSING_PYTHON' };
+
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+      const target = await dialog.showSaveDialog(getMainWindow(), {
+        title: '导出库列表',
+        defaultPath: `requirements-${stamp}.txt`,
+        filters: [{ name: 'Text', extensions: ['txt'] }]
+      });
+      if (target.canceled || !target.filePath) return { ok: false, code: 'CANCELED' };
+
+      const result = await envService.runStreaming(pythonExe, envService.pipArgs('freeze'), { timeoutMs: 300000 });
+      if (result.code !== 0) return { ok: false, code: 'FREEZE_FAILED', message: result.output.slice(-400) };
+      const fs = require('fs');
+      fs.writeFileSync(target.filePath, result.output.replace(/\r\n/g, '\n'), 'utf8');
+      sendLog(`[Env] requirements exported: ${target.filePath}`, 'system');
+      return { ok: true, path: target.filePath };
+    });
+
+    ipcMain.handle('env-import', async (event, settings) => {
+      const picked = await dialog.showOpenDialog(getMainWindow(), {
+        title: '还原库列表',
+        properties: ['openFile'],
+        filters: [{ name: 'Requirements', extensions: ['txt'] }]
+      });
+      if (picked.canceled || !picked.filePaths.length) return { ok: false, code: 'CANCELED' };
+      const file = picked.filePaths[0];
+      const mirror = envMirror(settings);
+      return runPipTask(event, settings, {
+        label: `pip install -r ${path.basename(file)}`,
+        buildArgs: python => envService.pipArgs('install', ['-r', file], mirror)
+      });
+    });
+
+    ipcMain.handle('env-task-cancel', () => {
+      if (!envTask) return { ok: false, code: 'NO_TASK' };
+      envTask.cancelled = true;
+      killTaskTree(envTask.child);
+      return { ok: true };
+    });
+
+    ipcMain.handle('env-deps-report', async (event, settings) => {
+      try {
+        const { pythonExe, pythonReady, comfyDir } = resolvePythonForSettings(settings);
+        if (!pythonReady) return { ok: false, code: 'MISSING_PYTHON', nodes: [] };
+        const packages = await envService.collectPackages({ pythonExe });
+        if (!packages.ok) return { ok: false, code: packages.code || 'FREEZE_FAILED', nodes: [] };
+        const report = await customNodes.checkRequirements({
+          comfyRoot: comfyDir,
+          installedNames: packages.packages.map(pkg => pkg.name)
+        });
+        return { ...report, installed: packages.packages.length };
+      } catch (error) {
+        console.error('[Env] dependency report failed:', error);
+        return { ok: false, code: 'FAILED', message: error.message, nodes: [] };
+      }
+    });
+
+    ipcMain.handle('env-install-specs', (event, settings, payload) => {
+      const specs = (Array.isArray(payload && payload.specs) ? payload.specs : [])
+        .map(spec => envService.validateSpec(spec))
+        .filter(Boolean);
+      if (!specs.length) return { ok: false, code: 'INVALID_SPEC' };
+      const mirror = envMirror(settings);
+      return runPipTask(event, settings, {
+        label: `pip install ${specs.length} package(s)`,
+        buildArgs: () => envService.pipArgs('install', specs, mirror)
+      });
+    });
+
+    function installRequirements(comfyDir) {
+      const fs = require('fs');
+      const requirements = path.join(comfyDir, 'requirements.txt');
+      if (!fs.existsSync(requirements)) {
+        return { success: false, message: 'requirements.txt 不存在，跳过依赖更新' };
+      }
+      const detected = environment.describe(comfyDir, {}, fs, process.env);
+      const python = detected.python.executable;
+      if (!python || !fs.existsSync(python)) {
+        return { success: false, message: '未找到 Python 解释器，跳过依赖更新' };
+      }
+      sendLog('正在同步新版本的依赖 (pip install -r requirements.txt)...', 'system');
+      const child = spawn(python, ['-m', 'pip', 'install', '-r', requirements], {
+        cwd: comfyDir,
+        stdio: ['ignore', 'pipe', 'pipe'],
+        windowsHide: true,
+        env: { ...process.env, PYTHONIOENCODING: 'utf-8', PYTHONUTF8: '1' }
+      });
+      child.stdout.on('data', data => {
+        const text = data.toString().trim();
+        if (text) sendLog(text, 'info');
+      });
+      child.stderr.on('data', data => {
+        const text = data.toString().trim();
+        if (text) sendLog(text, 'error');
+      });
+      return new Promise(resolve => {
+        child.on('close', code => {
+          if (code === 0) {
+            sendLog('依赖同步完成', 'system');
+            resolve({ success: true, message: '依赖同步完成' });
+          } else {
+            sendLog(`依赖同步失败，退出码: ${code}`, 'error');
+            resolve({ success: false, message: `依赖同步失败，退出码: ${code}` });
+          }
+        });
+        child.on('error', err => {
+          sendLog(`依赖同步出错: ${err.message}`, 'error');
+          resolve({ success: false, message: err.message });
+        });
+      });
+    }
+
+    ipcMain.handle('run-update-script', async () => {
+      const fs = require('fs');
+      const comfyDir = getComfyDir();
+      const updateBatPath = path.join(comfyDir, 'update', 'update_comfyui.bat');
+
+      console.log('[Update Script] Checking for:', updateBatPath);
+
+      if (!fs.existsSync(updateBatPath)) {
+        // Only the portable package ships update/update_comfyui.bat. Desktop and
+        // 秋枼 / 绘世 installs manage ComfyUI as a git checkout, so the equivalent
+        // action after a version switch is installing that version's requirements.
+        return installRequirements(comfyDir);
+      }
+
+      return new Promise((resolve) => {
+        console.log('[Update Script] Executing:', updateBatPath);
+
+        // Execute the bat file and wait for completion
+        const updateProcess = spawn('cmd.exe', ['/c', updateBatPath], {
+          cwd: path.join(comfyDir, 'update'),
+          stdio: ['ignore', 'pipe', 'pipe'],
+          windowsHide: true
+        });
+
+        let output = '';
+        let errorOutput = '';
+
+        updateProcess.stdout.on('data', (data) => {
+          const text = data.toString();
+          output += text;
+          console.log('[Update Script] stdout:', text.trim());
+          sendLog(text.trim(), 'info');
+        });
+
+        updateProcess.stderr.on('data', (data) => {
+          const text = data.toString();
+          errorOutput += text;
+          console.log('[Update Script] stderr:', text.trim());
+          sendLog(text.trim(), 'error');
+        });
+
+        updateProcess.on('close', (code) => {
+          console.log('[Update Script] Process exited with code:', code);
+          if (code === 0) {
+            sendLog('更新脚本执行完成', 'system');
+            resolve({ success: true, message: '更新脚本执行成功', output });
+          } else {
+            sendLog(`更新脚本执行失败，退出码: ${code}`, 'error');
+            resolve({ success: false, message: `更新脚本执行失败，退出码: ${code}`, error: errorOutput });
+          }
+        });
+
+        updateProcess.on('error', (err) => {
+          console.error('[Update Script] Error:', err);
+          sendLog(`更新脚本执行出错: ${err.message}`, 'error');
+          resolve({ success: false, message: err.message });
+        });
+      });
+    });
+};

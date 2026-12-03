@@ -363,8 +363,7 @@ test('development, portable EXE and unpacked EXE resolve the same portable node 
         if (name === 'electron') return electron;
         // The IPC modules bind to the real ipcMain and BrowserWindow; this test
         // only exercises the path resolution in main.cjs, so they are stubbed.
-        if (name === './ipc/window.cjs') return () => {};
-        if (name === './ipc/comfy.cjs') return Object.assign(() => {}, { isRunning: () => false, stopForQuit: () => false });
+        if (name.startsWith('./ipc/')) return Object.assign(() => {}, { isRunning: () => false, stopForQuit: () => false });
         if (name.startsWith('./')) return require(path.resolve('electron', name));
         return require(name);
       },
