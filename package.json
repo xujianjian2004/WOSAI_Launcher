@@ -3,7 +3,7 @@
   "productName": "WOSAI 万象启动器",
   "version": "1.2.0",
   "description": "A Windows desktop launcher for ComfyUI",
-  "author": "AIGCTV",
+  "author": "WOSAI STUDIO",
   "license": "GPL-3.0-only",
   "main": "electron/main.cjs",
   "type": "module",
@@ -62,7 +62,7 @@
     "appId": "com.aigctv.launcher",
     "productName": "WOSAI 万象启动器",
     "executableName": "WOSAI Launcher",
-    "copyright": "Copyright (c) 2026 AIGCTV",
+    "copyright": "Copyright (c) 2026 WOSAI STUDIO",
     "afterPack": "./scripts/afterPack.cjs",
     "directories": {
       "output": "dist-electron"

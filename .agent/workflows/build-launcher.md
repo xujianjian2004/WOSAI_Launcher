@@ -33,7 +33,7 @@ npm run release:build
 - win-unpacked/：与 ZIP 对应的应用目录。
 - release-manifest.json：打包清单、排除内容和签名状态。
 
-核验 EXE 启动、进程名称 WOSAI Launcher、产品名 WOSAI 万象启动器、图标、AIGCTV 版权、文件和产品版本、PS Bridge preload 和解包的 Python 探测脚本。检查 ASAR 和最终 ZIP，禁止打包私有配置、凭据、用户数据、日志、缓存和测试数据。附带 GPL 和第三方许可证。
+核验 EXE 启动、进程名称 WOSAI Launcher、产品名 WOSAI 万象启动器、图标、WOSAI STUDIO 版权、文件和产品版本、PS Bridge preload 和解包的 Python 探测脚本。检查 ASAR 和最终 ZIP，禁止打包私有配置、凭据、用户数据、日志、缓存和测试数据。附带 GPL 和第三方许可证。
 
 ## GitHub 发布
 

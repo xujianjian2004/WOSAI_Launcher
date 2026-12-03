@@ -28,4 +28,4 @@ If you downloaded the portable zip, extract it into the directory above.
 The launcher itself is licensed under the GNU General Public License v3.0
 only; the full text is in the LICENSE file next to this guide.
 
-Copyright (C) 2026 AIGCTV. All rights reserved.
+Copyright (C) 2026 WOSAI STUDIO. All rights reserved.

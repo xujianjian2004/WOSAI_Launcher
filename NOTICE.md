@@ -8,9 +8,9 @@ WOSAI Launcher 使用 GNU General Public License v3.0 only (`GPL-3.0-only`) 授�
 
 ## Modification Notice / 修改说明
 
-This project contains modifications by AIGCTV.
+This project contains modifications by WOSAI STUDIO.
 
-本项目包含 AIGCTV 的修改内容。
+本项目包含 WOSAI STUDIO 的修改内容。
 
 Modified date / 修改日期: 2026-12-02
 
