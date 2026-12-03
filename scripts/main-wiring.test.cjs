@@ -56,14 +56,32 @@ function loadMain() {
     return handlers;
 }
 
+// Requiring main registers on the stub ipcMain, so it runs exactly once.
+let cachedHandlers = null;
+function getHandlers() {
+    if (!cachedHandlers) cachedHandlers = loadMain();
+    return cachedHandlers;
+}
+
 test('every channel preload invokes has a handler in main', () => {
     const preload = fs.readFileSync(path.join(__dirname, '../electron/preload.cjs'), 'utf8');
     const invoked = [...preload.matchAll(/ipcRenderer\.invoke\('([^']+)'/g)].map(match => match[1]);
     assert.ok(invoked.length > 40, 'expected preload to invoke the full IPC surface');
 
-    const handlers = loadMain();
+    const handlers = getHandlers();
     const missing = invoked.filter(channel => !handlers.has(channel));
     assert.deepStrictEqual(missing, [], `unhandled channels: ${missing.join(', ')}`);
+});
+
+test('handlers backed by module state can be invoked without throwing', () => {
+    // These four touch state that lives outside a single call (the running pip
+    // task, the backup job, the extension task). A missing declaration here is
+    // invisible to a registration check and shows up as a dead button.
+    const handlers = getHandlers();
+    const status = handlers.get('custom-node-install-status')();
+    assert.strictEqual(typeof status.busy, 'boolean');
+    assert.doesNotThrow(() => handlers.get('backup-cancel')());
+    assert.doesNotThrow(() => handlers.get('env-task-cancel')());
 });
 
 test('the renderer only listens to channels main actually sends', () => {

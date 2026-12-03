@@ -6,6 +6,10 @@ const { shell } = require('electron');
 const environment = require('../environment.cjs');
 const customNodes = require('../custom-nodes-service.cjs');
 
+// Extension state outlives a single IPC call, so it lives at module scope.
+let extensionBusy = false;
+let extensionInstallProgress = null;
+
 module.exports = function register(ctx) {
     const ipcMain = require('electron').ipcMain;
     const { sendLog, getSettings, getComfyDir, psBridgeService } = ctx;

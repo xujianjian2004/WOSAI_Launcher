@@ -9,6 +9,9 @@ const environment = require('../environment.cjs');
 const envService = require('../env-service.cjs');
 const customNodes = require('../custom-nodes-service.cjs');
 
+// The running pip task is shared by install, cancel and progress reporting.
+let envTask = null;
+
 module.exports = function register(ctx) {
     const ipcMain = require('electron').ipcMain;
     const { getMainWindow, sendLog, mergeWithSavedSettings, getComfyDir, resolvePythonForSettings } = ctx;

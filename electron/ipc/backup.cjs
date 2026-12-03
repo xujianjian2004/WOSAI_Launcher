@@ -6,6 +6,9 @@ const path = require('path');
 const { shell } = require('electron');
 const backupService = require('../backup-service.cjs');
 
+// The running backup job is shared by run, cancel and progress reporting.
+let backupTask = null;
+
 module.exports = function register(ctx) {
     const ipcMain = require('electron').ipcMain;
     const { sendLog, resolvePythonForSettings, getLauncherDir } = ctx;
