@@ -12,3 +12,7 @@
 *.jpg binary
 *.ico binary
 *.exe binary
+
+# Batch files must keep CRLF: cmd.exe mis-parses labels and blocks when the
+# file has LF-only line endings.
+*.bat text eol=crlf
