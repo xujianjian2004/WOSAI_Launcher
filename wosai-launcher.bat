@@ -14,11 +14,21 @@ rem    2. win-unpacked\ next to this file
 rem    3. the newest dist-electron\release-*\win-unpacked\ build
 rem  A full path given as the first argument overrides the lookup.
 rem
+rem  On a double-click the window stays open long enough to read the result;
+rem  when the file is called from another script it returns at once.
+rem
 rem  Exit code 0 = the wanted state was reached, 1 = it was not.
 rem ---------------------------------------------------------------------
 
 set "APP_NAME=WOSAI Launcher.exe"
 set "APP_EXE="
+set "ERRORCODE=0"
+
+rem %cmdcmdline% is the command line that started cmd.exe. It only mentions
+rem this file when the file itself was launched, i.e. by a double-click.
+set "LINGER=0"
+echo %cmdcmdline% | find /i "%~f0" >nul 2>&1
+if not errorlevel 1 set "LINGER=1"
 
 if not "%~1"=="" set "APP_EXE=%~1"
 if not defined APP_EXE if exist "%~dp0%APP_NAME%" set "APP_EXE=%~dp0%APP_NAME%"
@@ -35,10 +45,11 @@ start "" "!APP_EXE!"
 call :wait_for 1 20
 if "!RUNNING!"=="1" (
     echo [OK] WOSAI Launcher is running.
-    exit /b 0
+    goto :done
 )
 echo [ERROR] The launcher did not appear within 20 seconds.
-exit /b 1
+set "ERRORCODE=1"
+goto :done
 
 :stop
 echo [STOP] WOSAI Launcher is running, asking it to close...
@@ -50,17 +61,31 @@ taskkill /IM "%APP_NAME%" /T /F >nul 2>&1
 call :wait_for 0 10
 if "!RUNNING!"=="1" (
     echo [ERROR] Could not stop WOSAI Launcher. Close it manually.
-    exit /b 1
+    set "ERRORCODE=1"
+    goto :done
 )
 :stopped
 echo [OK] WOSAI Launcher is stopped.
-exit /b 0
+goto :done
 
 :missing
 echo [ERROR] WOSAI Launcher.exe was not found.
 echo         Put this file next to the launcher, or run:
 echo             %~nx0 "D:\path\to\WOSAI Launcher.exe"
-exit /b 1
+set "ERRORCODE=1"
+goto :done
+
+:done
+if "!LINGER!"=="1" (
+    if "!ERRORCODE!"=="0" (
+        timeout /t 3 /nobreak >nul 2>&1
+    ) else (
+        echo.
+        echo Press any key to close this window.
+        pause >nul
+    )
+)
+exit /b !ERRORCODE!
 
 rem ---------------------------------------------------------------------
 rem  :is_running                  -> sets RUNNING to 1 or 0
