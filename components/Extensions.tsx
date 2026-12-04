@@ -342,7 +342,7 @@ export const InstalledExtensions: React.FC<{
 
             <div className="flex-1 min-h-0 rounded-lg border border-gray-700 bg-gray-800 overflow-hidden flex flex-col">
                 <div
-                    className="grid items-center gap-3 bg-gray-900/50 px-3 py-2.5 text-xs font-bold text-gray-400 border-b border-gray-700"
+                    className="grid items-center gap-3 bg-gray-900/50 px-3 py-2.5 text-[13px] font-bold text-gray-400 border-b border-gray-700"
                     style={{ gridTemplateColumns: GRID_COLUMNS }}
                 >
                     <div className="pl-1">{t('extensions.colEnabled')}</div>
@@ -426,11 +426,11 @@ export const InstalledExtensions: React.FC<{
                                         <span className="text-gray-500">{t('extensions.localInstall')}</span>
                                     )}
                                 </div>
-                                <div className="tabular-nums text-xs text-gray-400 truncate">{node.branch || '—'}</div>
-                                <div className="tabular-nums text-xs text-gray-400 truncate" title={node.hash}>
+                                <div className="tabular-nums text-[13px] text-gray-400 truncate">{node.branch || '—'}</div>
+                                <div className="tabular-nums text-[13px] text-gray-400 truncate" title={node.hash}>
                                     {node.hash || '—'}
                                 </div>
-                                <div className="tabular-nums text-xs text-gray-400 truncate">{node.date || '—'}</div>
+                                <div className="tabular-nums text-[13px] text-gray-400 truncate">{node.date || '—'}</div>
                                 <div className="flex items-center justify-end gap-1">
                                     {node.isGit ? (
                                         <>
