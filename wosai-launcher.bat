@@ -33,7 +33,10 @@ if not errorlevel 1 set "LINGER=1"
 if not "%~1"=="" set "APP_EXE=%~1"
 if not defined APP_EXE if exist "%~dp0%APP_NAME%" set "APP_EXE=%~dp0%APP_NAME%"
 if not defined APP_EXE if exist "%~dp0win-unpacked\%APP_NAME%" set "APP_EXE=%~dp0win-unpacked\%APP_NAME%"
-if not defined APP_EXE for /d %%D in ("%~dp0dist-electron\release-*") do if exist "%%~D\win-unpacked\%APP_NAME%" set "APP_EXE=%%~D\win-unpacked\%APP_NAME%"
+rem Newest build first: dir /o-d sorts by write time, and the first hit wins.
+rem (A plain for /d loop would instead take the last name alphabetically, which
+rem breaks as soon as 1.2.10 sorts before 1.2.4.)
+if not defined APP_EXE for /f "delims=" %%D in ('dir /b /ad /o-d "%~dp0dist-electron\release-*" 2^>nul') do if not defined APP_EXE if exist "%~dp0dist-electron\%%D\win-unpacked\%APP_NAME%" set "APP_EXE=%~dp0dist-electron\%%D\win-unpacked\%APP_NAME%"
 
 call :is_running
 if "!RUNNING!"=="1" goto :stop
