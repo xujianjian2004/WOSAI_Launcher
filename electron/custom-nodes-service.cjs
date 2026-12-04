@@ -7,8 +7,9 @@
  * name ends with `.disabled` is skipped by ComfyUI, which is how extensions are
  * switched off without losing the files.
  *
- * Uninstall moves the directory into `custom_nodes/.vlauncher-trash` instead of
- * deleting it, so a wrong click can always be recovered.
+ * Uninstall moves the directory into `.vlauncher-trash` next to the launcher,
+ * not into `custom_nodes`, so ComfyUI never scans it. Older builds kept that
+ * trash inside `custom_nodes`; migrateLegacyTrash() moves it out on first use.
  */
 
 const path = require('path');
@@ -25,6 +26,35 @@ const REGISTRY_BASE = 'https://api.comfy.org';
 
 function nodesDir(comfyRoot) {
   return path.join(comfyRoot, 'ComfyUI', 'custom_nodes');
+}
+
+/** Recoverable uninstall target: beside the launcher, outside ComfyUI's scan. */
+function trashDir(comfyRoot) {
+  return path.join(comfyRoot, TRASH_DIR);
+}
+
+/**
+ * Earlier versions put the trash inside custom_nodes, where ComfyUI scans for
+ * extensions. Move anything left there out of the way, once.
+ */
+function migrateLegacyTrash(comfyRoot) {
+  const legacy = path.join(nodesDir(comfyRoot), TRASH_DIR);
+  if (!fs.existsSync(legacy)) return;
+  const trash = trashDir(comfyRoot);
+  try {
+    fs.mkdirSync(trash, { recursive: true });
+    for (const entry of fs.readdirSync(legacy)) {
+      const from = path.join(legacy, entry);
+      const to = path.join(trash, entry);
+      // A name collision means this entry was already migrated once.
+      if (fs.existsSync(to)) continue;
+      fs.renameSync(from, to);
+    }
+    fs.rmdirSync(legacy);
+  } catch (_error) {
+    // Leave the rest for the next attempt; the legacy folder is skipped by the
+    // listing and by ComfyUI (it has no __init__.py at its root).
+  }
 }
 
 function fail(code, message) {
@@ -180,6 +210,9 @@ async function mapLimit(items, limit, worker) {
 
 async function list({ comfyRoot, gitExe }) {
   const root = nodesDir(comfyRoot);
+  // An older build may still have the trash inside custom_nodes: move it out
+  // before ComfyUI gets a chance to scan it again.
+  migrateLegacyTrash(comfyRoot);
   if (!fs.existsSync(root)) {
     return { ok: false, code: 'NO_CUSTOM_NODES_DIR', dir: root, items: [] };
   }
@@ -257,9 +290,10 @@ function setEnabled({ comfyRoot, dirName, enabled }) {
 }
 
 function uninstall({ comfyRoot, dirName }) {
+  migrateLegacyTrash(comfyRoot);
   const root = nodesDir(comfyRoot);
   const current = resolveNode(root, dirName);
-  const trash = path.join(root, TRASH_DIR);
+  const trash = trashDir(comfyRoot);
   fs.mkdirSync(trash, { recursive: true });
   const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
   const target = path.join(trash, `${dirName}-${stamp}`);

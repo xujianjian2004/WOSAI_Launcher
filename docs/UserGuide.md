@@ -75,7 +75,7 @@ Three tabs: the ComfyUI kernel history, the extensions you already have, and the
 *   **Update All**: Updates every pending extension, one repository at a time.
 *   **Dependencies**: Reads each extension's `requirements.txt`, compares it against the packages installed in the environment and offers to install what is missing.
 *   **Tags**: Switch to another version tag of the extension.
-*   **Uninstall**: Moves the folder into `custom_nodes/.vlauncher-trash/` so it can be restored by hand.
+*   **Uninstall**: Moves the folder into `.vlauncher-trash/` next to the launcher, outside `custom_nodes`, so ComfyUI never loads it and it can still be restored by hand.
 
 > ![Installed Extensions](images/extensions.png)
 

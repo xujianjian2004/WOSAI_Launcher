@@ -314,7 +314,7 @@
     "checkedOutToast": "已將 {{name}} 切換到 {{ref}}",
     "uninstallTitle": "解除安裝外掛",
     "uninstallDesc": "將把 {{name}} 從 custom_nodes 移出。",
-    "uninstallRestore": "檔案會儲存在 custom_nodes/.vlauncher-trash，需要時可手動放回。",
+    "uninstallRestore": "檔案會儲存在啟動器目錄下的 .vlauncher-trash（不在 custom_nodes 裡），需要時可手動放回。",
     "confirmUninstall": "確認解除安裝",
     "versionTitle": "切換 {{name}} 的版本",
     "noTags": "該外掛沒有可切換的標籤版本",

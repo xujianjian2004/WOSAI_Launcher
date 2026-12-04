@@ -314,7 +314,7 @@
     "checkedOutToast": "Switched {{name}} to {{ref}}",
     "uninstallTitle": "Uninstall extension",
     "uninstallDesc": "{{name}} will be moved out of custom_nodes.",
-    "uninstallRestore": "Files are kept in custom_nodes/.vlauncher-trash and can be moved back at any time.",
+    "uninstallRestore": "Files are kept in .vlauncher-trash beside the launcher (not inside custom_nodes) and can be moved back at any time.",
     "confirmUninstall": "Uninstall",
     "versionTitle": "Switch version of {{name}}",
     "noTags": "This extension has no tagged versions",

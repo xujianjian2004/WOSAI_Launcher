@@ -84,11 +84,28 @@ test('uninstall moves the folder into a recoverable trash directory', async t =>
   assert.equal(result.ok, true);
   assert.equal(fsSync.existsSync(path.join(dir, 'my-local-node')), false);
   assert.equal(fsSync.existsSync(result.trashPath), true);
-  assert.ok(result.trashPath.startsWith(path.join(dir, '.vlauncher-trash')));
+  // Outside custom_nodes: ComfyUI must not scan an uninstalled extension.
+  assert.ok(result.trashPath.startsWith(path.join(root, '.vlauncher-trash')));
+  assert.equal(result.trashPath.startsWith(dir), false);
 
   // The trash directory itself is never reported as an extension.
   const listed = await nodes.list({ comfyRoot: root, gitExe: '' });
   assert.equal(listed.items.some(item => item.name.includes('vlauncher-trash')), false);
+});
+
+test('a trash left inside custom_nodes by an older build is moved out', async t => {
+  const { root, dir } = await fixture(t);
+  const legacy = path.join(dir, '.vlauncher-trash', 'old-node-2026-01-01T00-00-00');
+  fsSync.mkdirSync(legacy, { recursive: true });
+  fsSync.writeFileSync(path.join(legacy, 'readme.txt'), 'kept', 'utf8');
+
+  await nodes.list({ comfyRoot: root, gitExe: '' });
+
+  assert.equal(fsSync.existsSync(path.join(dir, '.vlauncher-trash')), false);
+  assert.equal(
+    fsSync.readFileSync(path.join(root, '.vlauncher-trash', 'old-node-2026-01-01T00-00-00', 'readme.txt'), 'utf8'),
+    'kept'
+  );
 });
 
 test('node names cannot escape the custom_nodes folder', async t => {

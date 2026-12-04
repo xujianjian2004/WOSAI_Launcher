@@ -57,7 +57,7 @@ Browse the Stable and Dev commit histories and switch ComfyUI versions with one 
 - Detect whether upstream has new commits: a clickable red **Update**, or a grey non-clickable **Latest**
 - Bulk update everything at once
 - Dependency health check: read each extension's `requirements.txt`, compare against the packages installed locally, then bulk-install what is missing
-- Enable/disable extensions (the directory is renamed with a `.disabled` suffix — nothing is deleted), switch tags, and uninstall (moved into `.vlauncher-trash/`, so it can be restored)
+- Enable/disable extensions (the directory is renamed with a `.disabled` suffix — nothing is deleted), switch tags, and uninstall (moved into `.vlauncher-trash/` beside the launcher, outside `custom_nodes`, so ComfyUI never scans it and it can still be restored)
 
 **4. Python environment management**
 List and search installed packages, install / upgrade / uninstall, install from a `.whl` or from a source directory, run `pip check` for dependency conflicts, export and re-import a requirements list, and benchmark six PyPI mirrors (choosing one applies it immediately).
@@ -231,7 +231,7 @@ docs/               design documents and user manuals
 
 - Windows x64 only.
 - Extension tasks are globally exclusive: while one clone is running, other extension operations report "a task is already running".
-- `.vlauncher-trash/` only grows; uninstalled extensions must be restored or removed from it by hand.
+- `.vlauncher-trash/` (beside the launcher, not inside `custom_nodes`) only grows; uninstalled extensions must be restored or removed from it by hand.
 - Interface language and theme live in `localStorage` (per installed instance) and do not travel with `launcher-settings.json` to another machine.
 
 ---

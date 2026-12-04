@@ -314,7 +314,7 @@
     "checkedOutToast": "已将 {{name}} 切换到 {{ref}}",
     "uninstallTitle": "卸载插件",
     "uninstallDesc": "将把 {{name}} 从 custom_nodes 移出。",
-    "uninstallRestore": "文件会保存在 custom_nodes/.vlauncher-trash，需要时可手动放回。",
+    "uninstallRestore": "文件会保存在启动器目录下的 .vlauncher-trash（不在 custom_nodes 里），需要时可手动放回。",
     "confirmUninstall": "确认卸载",
     "versionTitle": "切换 {{name}} 的版本",
     "noTags": "该插件没有可切换的标签版本",

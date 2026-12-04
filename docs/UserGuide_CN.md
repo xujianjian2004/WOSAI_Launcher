@@ -75,7 +75,7 @@
 *   **全部更新**: 把所有待更新的插件逐个更新。
 *   **依赖检查**: 读取每个插件的 `requirements.txt`，与环境里已装的包对比，并可一键补装缺失项。
 *   **切换标签**: 切换到插件的其它版本标签。
-*   **卸载**: 把目录移入 `custom_nodes/.vlauncher-trash/`，需要时可以手动放回。
+*   **卸载**: 把目录移入启动器目录下的 `.vlauncher-trash/`（在 `custom_nodes` 之外，ComfyUI 不会扫描），需要时可以手动放回。
 
 > ![已安装插件](images/extensions.png)
 
