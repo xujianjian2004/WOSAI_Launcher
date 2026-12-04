@@ -361,6 +361,7 @@
     "noUpdates": "所有外掛均為最新",
     "hasUpdate": "官方倉庫有新提交",
     "groupUpdates": "待更新（{{count}} 個）",
+    "resizeColumn": "拖動調整列寬，雙擊恢復預設",
     "checking": "正在檢查更新…",
     "bulkTitle": "一鍵更新",
     "bulkDesc": "將依次更新 {{count}} 個有更新的外掛。",

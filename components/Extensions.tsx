@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
     AlertTriangle, CheckCircle2, ExternalLink, FolderOpen, Loader2,
     RefreshCw, Search, Trash2, Upload, X, ArrowUpCircle, ShieldCheck, PackagePlus
@@ -11,7 +11,36 @@ type Notify = (text: string, tone?: 'info' | 'error' | 'success') => void;
 
 // One column definition shared by the header and every row, so the two can
 // never drift apart (a plain <table> with fixed widths does drift).
-const GRID_COLUMNS = '54px minmax(160px, 1.5fr) minmax(0, 1.3fr) 96px 92px 138px 172px';
+// The installed-extension table lets the user drag its column borders, so each
+// width is stored in px. The last column stays flexible so the table always
+// fills the panel instead of leaving a gap on the right.
+const COLUMN_WIDTHS_KEY = 'extensions.columnWidths';
+const COLUMN_DEFAULTS = [54, 200, 220, 90, 90, 145, 165];
+const COLUMN_MIN = [44, 160, 80, 50, 50, 110, 120];
+const COLUMN_MAX = 640;
+const COLUMN_LABELS = [
+    'extensions.colEnabled',
+    'extensions.colName',
+    'extensions.colRemote',
+    'extensions.colBranch',
+    'extensions.colVersion',
+    'extensions.colDate',
+    'extensions.colActions'
+];
+
+function readColumnWidths(): number[] {
+    try {
+        const saved = JSON.parse(localStorage.getItem(COLUMN_WIDTHS_KEY) || '[]');
+        if (Array.isArray(saved) && saved.length === COLUMN_DEFAULTS.length) {
+            return saved.map((value, index) => (typeof value === 'number' && Number.isFinite(value)
+                ? Math.min(COLUMN_MAX, Math.max(COLUMN_MIN[index], value))
+                : COLUMN_DEFAULTS[index]));
+        }
+    } catch (_error) {
+        // A corrupt or unavailable store simply falls back to the defaults.
+    }
+    return COLUMN_DEFAULTS.slice();
+}
 
 function repoFolderName(url: string): string {
     const base = (url || '').split(/[\\/]/).pop() || '';
@@ -74,6 +103,65 @@ export const InstalledExtensions: React.FC<{
     const [tags, setTags] = useState<string[]>([]);
     const [tagsLoading, setTagsLoading] = useState(false);
     const [selectedRef, setSelectedRef] = useState('');
+
+    // Column widths are user-controlled: drag a header border to rebalance the
+    // table when a column is mostly whitespace.
+    const [colWidths, setColWidths] = useState<number[]>(readColumnWidths);
+    const dragRef = useRef<{ target: number; sign: number; startX: number; startWidth: number } | null>(null);
+    // The name column absorbs the leftover width, so the table always fills the
+    // panel; every other column keeps the exact px width the user dragged to.
+    const gridColumns = useMemo(() => colWidths
+        .map((width, index) => (index === 1 ? `minmax(${width}px, 1fr)` : `${width}px`))
+        .join(' '), [colWidths]);
+
+    useEffect(() => {
+        try {
+            localStorage.setItem(COLUMN_WIDTHS_KEY, JSON.stringify(colWidths));
+        } catch (_error) {
+            // Storage may be unavailable; the widths then only live for this run.
+        }
+    }, [colWidths]);
+
+    const startColumnDrag = (index: number, event: React.MouseEvent) => {
+        event.preventDefault();
+        // The name column is flexible, so dragging its right border resizes the
+        // next column in the opposite direction: the border still tracks the
+        // pointer one-to-one.
+        const target = index === 1 ? 2 : index;
+        dragRef.current = {
+            target,
+            sign: index === 1 ? -1 : 1,
+            startX: event.clientX,
+            startWidth: colWidths[target]
+        };
+        document.body.style.cursor = 'col-resize';
+    };
+
+    useEffect(() => {
+        const onMove = (event: MouseEvent) => {
+            const drag = dragRef.current;
+            if (!drag) return;
+            const width = Math.min(
+                COLUMN_MAX,
+                Math.max(COLUMN_MIN[drag.target], drag.startWidth + drag.sign * (event.clientX - drag.startX))
+            );
+            setColWidths(prev => (prev[drag.target] === width
+                ? prev
+                : prev.map((value, index) => (index === drag.target ? width : value))));
+        };
+        const onUp = () => {
+            if (!dragRef.current) return;
+            dragRef.current = null;
+            document.body.style.cursor = '';
+        };
+        window.addEventListener('mousemove', onMove);
+        window.addEventListener('mouseup', onUp);
+        return () => {
+            window.removeEventListener('mousemove', onMove);
+            window.removeEventListener('mouseup', onUp);
+            document.body.style.cursor = '';
+        };
+    }, []);
 
     const describe = useCallback((result: ExtensionAction) => {
         const code = result.code || 'FAILED';
@@ -341,139 +429,153 @@ export const InstalledExtensions: React.FC<{
             )}
 
             <div className="flex-1 min-h-0 rounded-lg border border-gray-700 bg-gray-800 overflow-hidden flex flex-col">
-                <div
-                    className="grid items-center gap-3 bg-gray-900/50 px-3 py-2.5 text-[13px] font-bold text-gray-400 border-b border-gray-700"
-                    style={{ gridTemplateColumns: GRID_COLUMNS }}
-                >
-                    <div className="pl-1">{t('extensions.colEnabled')}</div>
-                    <div>{t('extensions.colName')}</div>
-                    <div>{t('extensions.colRemote')}</div>
-                    <div>{t('extensions.colBranch')}</div>
-                    <div>{t('extensions.colVersion')}</div>
-                    <div>{t('extensions.colDate')}</div>
-                    <div className="text-right pr-1">{t('extensions.colActions')}</div>
-                </div>
-
-                {loading && nodes.length === 0 && (
-                    <div className="flex items-center justify-center gap-2 py-16 text-sm text-gray-400">
-                        <Loader2 size={15} className="animate-spin" /> {t('extensions.loading')}
+                <div className="flex-1 overflow-auto scrollbar-default">
+                    <div
+                        className="sticky top-0 z-20 grid items-center gap-3 bg-gray-900 px-3 py-2.5 text-[13px] font-bold text-gray-400 border-b border-gray-700"
+                        style={{ gridTemplateColumns: gridColumns }}
+                    >
+                        {COLUMN_LABELS.map((label, index) => (
+                            <div
+                                key={label}
+                                className={`relative min-w-0 ${index === 0 ? 'pl-1' : ''} ${index === COLUMN_LABELS.length - 1 ? 'text-right pr-1' : ''}`}
+                            >
+                                <span className="block truncate">{t(label)}</span>
+                                {index < COLUMN_LABELS.length - 1 && (
+                                    <span
+                                        role="separator"
+                                        aria-orientation="vertical"
+                                        aria-label={t('extensions.resizeColumn')}
+                                        onMouseDown={event => startColumnDrag(index, event)}
+                                        onDoubleClick={() => setColWidths(prev => prev.map((width, i) => {
+                                        const target = index === 1 ? 2 : index;
+                                        return i === target ? COLUMN_DEFAULTS[target] : width;
+                                    }))}
+                                        className="absolute -right-[7px] top-0 z-10 h-full w-[7px] cursor-col-resize transition-colors duration-120 hover:bg-brand/60"
+                                    />
+                                )}
+                            </div>
+                        ))}
                     </div>
-                )}
 
-                {!loading && error && (() => {
-                    const text = resolveError('extensions.errors', error.code, error.message || error.code, t);
-                    return (
-                        <div className="flex flex-col items-center justify-center gap-3 py-16 text-gray-400">
-                            <AlertTriangle size={20} className="text-statusWarning" />
-                            <p className="text-sm">{t('extensions.listFailed')}</p>
-                            <p className="text-xs text-gray-500 max-w-[520px] text-center break-words">
-                                {text}
-                            </p>
-                            <button onClick={onRefresh} className="ui-btn-secondary px-4 py-1.5">{t('versions.retry')}</button>
-                        </div>
-                    );
-                })()}
-
-                {!error && !(loading && nodes.length === 0) && filtered.length === 0 && (
-                    <div className="flex items-center justify-center py-16 text-sm text-gray-500">
-                        {nodes.length ? t('extensions.noMatch') : t('extensions.emptyInstalled')}
-                    </div>
-                )}
-
-                <div className="flex-1 overflow-y-auto scrollbar-default">
-                    {pinnedCount > 0 && (
-                        <div className="flex items-center gap-1.5 border-b border-gray-700/60 bg-statusWarningSoft px-3 py-1.5 text-[11px] font-semibold text-statusWarning">
-                            <ArrowUpCircle size={11} />
-                            {t('extensions.groupUpdates', { count: pinnedCount })}
+                    {loading && nodes.length === 0 && (
+                        <div className="flex items-center justify-center gap-2 py-16 text-sm text-gray-400">
+                            <Loader2 size={15} className="animate-spin" /> {t('extensions.loading')}
                         </div>
                     )}
-                    {ordered.map((node, index) => {
-                        const toggling = busy === `toggle:${node.dirName}`;
-                        const updating = busy === `update:${node.dirName}`;
-                        const removing = busy === `remove:${node.dirName}`;
+
+                    {!loading && error && (() => {
+                        const text = resolveError('extensions.errors', error.code, error.message || error.code, t);
                         return (
-                            <React.Fragment key={node.dirName}>
-                            <div
-                                className={`grid items-center gap-3 px-3 py-2 border-b border-gray-700/60 text-sm transition-colors duration-150 hover:bg-wash ${node.enabled ? '' : 'opacity-60'}`}
-                                style={{ gridTemplateColumns: GRID_COLUMNS }}
-                            >
-                                <div className="pl-1">
-                                    <button
-                                        role="switch"
-                                        aria-checked={node.enabled}
-                                        aria-label={node.name}
-                                        disabled={Boolean(busy)}
-                                        onClick={() => handleToggle(node, !node.enabled)}
-                                        className={`ui-toggle ${toggling ? 'opacity-50' : ''}`}
-                                    />
-                                </div>
-                                <div className="min-w-0">
-                                    <div className="truncate text-gray-100" title={node.message || node.name}>{node.name}</div>
-                                </div>
-                                <div className="min-w-0 text-xs">
-                                    {node.remote ? (
-                                        <a
-                                            href={node.remote}
-                                            target="_blank"
-                                            rel="noreferrer"
-                                            className="flex items-center gap-1 text-brandInk hover:underline"
-                                            title={node.remote}
-                                        >
-                                            <span className="truncate">{node.remote.replace(/^https?:\/\//, '').replace(/^github\.com\//, '')}</span>
-                                            <ExternalLink size={10} className="shrink-0" />
-                                        </a>
-                                    ) : (
-                                        <span className="text-gray-500">{t('extensions.localInstall')}</span>
-                                    )}
-                                </div>
-                                <div className="tabular-nums text-[13px] text-gray-400 truncate">{node.branch || '—'}</div>
-                                <div className="tabular-nums text-[13px] text-gray-400 truncate" title={node.hash}>
-                                    {node.hash || '—'}
-                                </div>
-                                <div className="tabular-nums text-[13px] text-gray-400 truncate">{node.date || '—'}</div>
-                                <div className="flex items-center justify-end gap-1">
-                                    {node.isGit ? (
-                                        <>
-                                            {updates[node.dirName] === 'current' ? (
-                                                <span className="px-2 py-1 text-[13px] text-gray-500">{t('extensions.latest')}</span>
-                                            ) : (
-                                                <button
-                                                    onClick={() => handleUpdate(node)}
-                                                    disabled={Boolean(busy)}
-                                                    className={`ui-btn-ghost px-2 py-1 text-[13px] ${updates[node.dirName] === 'behind' ? 'font-medium text-statusDanger hover:text-statusDanger' : ''}`}
-                                                    title={updates[node.dirName] === 'behind' ? t('extensions.hasUpdate') : undefined}
-                                                >
-                                                    {updating ? <Loader2 size={12} className="animate-spin" /> : null}
-                                                    {t('extensions.update')}
-                                                </button>
-                                            )}
-                                            <button
-                                                onClick={() => openVersions(node)}
-                                                disabled={Boolean(busy)}
-                                                className="ui-btn-ghost px-2 py-1 text-[13px]"
-                                            >
-                                                {t('extensions.switchVersion')}
-                                            </button>
-                                        </>
-                                    ) : (
-                                        <span className="px-2 text-[13px] text-gray-500">{t('extensions.localOnly')}</span>
-                                    )}
-                                    <button
-                                        onClick={() => setUninstallTarget(node)}
-                                        disabled={Boolean(busy)}
-                                        className="ui-btn-ghost px-2 py-1 text-[11px] text-gray-400 hover:text-statusDanger"
-                                        title={t('extensions.uninstall')}
-                                    >
-                                        {removing ? <Loader2 size={12} className="animate-spin" /> : <Trash2 size={12} />}
-                                    </button>
-                                </div>
+                            <div className="flex flex-col items-center justify-center gap-3 py-16 text-gray-400">
+                                <AlertTriangle size={20} className="text-statusWarning" />
+                                <p className="text-sm">{t('extensions.listFailed')}</p>
+                                <p className="text-xs text-gray-500 max-w-[520px] text-center break-words">
+                                    {text}
+                                </p>
+                                <button onClick={onRefresh} className="ui-btn-secondary px-4 py-1.5">{t('versions.retry')}</button>
                             </div>
-                            {index === pinnedCount - 1 && pinnedCount < ordered.length && (
-                                <div className="h-[2px] bg-gray-700" />
-                            )}
-                            </React.Fragment>
                         );
-                    })}
+                    })()}
+
+                    {!error && !(loading && nodes.length === 0) && filtered.length === 0 && (
+                        <div className="flex items-center justify-center py-16 text-sm text-gray-500">
+                            {nodes.length ? t('extensions.noMatch') : t('extensions.emptyInstalled')}
+                        </div>
+                    )}
+
+                    {pinnedCount > 0 && (
+                            <div className="flex items-center gap-1.5 border-b border-gray-700/60 bg-statusWarningSoft px-3 py-1.5 text-[11px] font-semibold text-statusWarning">
+                                <ArrowUpCircle size={11} />
+                                {t('extensions.groupUpdates', { count: pinnedCount })}
+                            </div>
+                        )}
+                        {ordered.map((node, index) => {
+                            const toggling = busy === `toggle:${node.dirName}`;
+                            const updating = busy === `update:${node.dirName}`;
+                            const removing = busy === `remove:${node.dirName}`;
+                            return (
+                                <React.Fragment key={node.dirName}>
+                                <div
+                                    className={`grid items-center gap-3 px-3 py-2 border-b border-gray-700/60 text-sm transition-colors duration-150 hover:bg-wash ${node.enabled ? '' : 'opacity-60'}`}
+                                    style={{ gridTemplateColumns: gridColumns }}
+                                >
+                                    <div className="pl-1">
+                                        <button
+                                            role="switch"
+                                            aria-checked={node.enabled}
+                                            aria-label={node.name}
+                                            disabled={Boolean(busy)}
+                                            onClick={() => handleToggle(node, !node.enabled)}
+                                            className={`ui-toggle ${toggling ? 'opacity-50' : ''}`}
+                                        />
+                                    </div>
+                                    <div className="min-w-0">
+                                        <div className="truncate text-gray-100" title={node.message || node.name}>{node.name}</div>
+                                    </div>
+                                    <div className="min-w-0 text-xs">
+                                        {node.remote ? (
+                                            <a
+                                                href={node.remote}
+                                                target="_blank"
+                                                rel="noreferrer"
+                                                className="flex items-center gap-1 text-brandInk hover:underline"
+                                                title={node.remote}
+                                            >
+                                                <span className="truncate">{node.remote.replace(/^https?:\/\//, '').replace(/^github\.com\//, '')}</span>
+                                                <ExternalLink size={10} className="shrink-0" />
+                                            </a>
+                                        ) : (
+                                            <span className="text-gray-500">{t('extensions.localInstall')}</span>
+                                        )}
+                                    </div>
+                                    <div className="tabular-nums text-[13px] text-gray-400 truncate">{node.branch || '—'}</div>
+                                    <div className="tabular-nums text-[13px] text-gray-400 truncate" title={node.hash}>
+                                        {node.hash || '—'}
+                                    </div>
+                                    <div className="tabular-nums text-[13px] text-gray-400 truncate">{node.date || '—'}</div>
+                                    <div className="flex items-center justify-end gap-1">
+                                        {node.isGit ? (
+                                            <>
+                                                {updates[node.dirName] === 'current' ? (
+                                                    <span className="px-2 py-1 text-[13px] text-gray-500">{t('extensions.latest')}</span>
+                                                ) : (
+                                                    <button
+                                                        onClick={() => handleUpdate(node)}
+                                                        disabled={Boolean(busy)}
+                                                        className={`ui-btn-ghost px-2 py-1 text-[13px] ${updates[node.dirName] === 'behind' ? 'font-medium text-statusDanger hover:text-statusDanger' : ''}`}
+                                                        title={updates[node.dirName] === 'behind' ? t('extensions.hasUpdate') : undefined}
+                                                    >
+                                                        {updating ? <Loader2 size={12} className="animate-spin" /> : null}
+                                                        {t('extensions.update')}
+                                                    </button>
+                                                )}
+                                                <button
+                                                    onClick={() => openVersions(node)}
+                                                    disabled={Boolean(busy)}
+                                                    className="ui-btn-ghost px-2 py-1 text-[13px]"
+                                                >
+                                                    {t('extensions.switchVersion')}
+                                                </button>
+                                            </>
+                                        ) : (
+                                            <span className="px-2 text-[13px] text-gray-500">{t('extensions.localOnly')}</span>
+                                        )}
+                                        <button
+                                            onClick={() => setUninstallTarget(node)}
+                                            disabled={Boolean(busy)}
+                                            className="ui-btn-ghost px-2 py-1 text-[11px] text-gray-400 hover:text-statusDanger"
+                                            title={t('extensions.uninstall')}
+                                        >
+                                            {removing ? <Loader2 size={12} className="animate-spin" /> : <Trash2 size={12} />}
+                                        </button>
+                                    </div>
+                                </div>
+                                {index === pinnedCount - 1 && pinnedCount < ordered.length && (
+                                    <div className="h-[2px] bg-gray-700" />
+                                )}
+                                </React.Fragment>
+                            );
+                        })}
                 </div>
             </div>
 

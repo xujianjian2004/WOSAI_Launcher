@@ -361,6 +361,7 @@
     "noUpdates": "All extensions are up to date",
     "hasUpdate": "The upstream repository has new commits",
     "groupUpdates": "Updates available ({{count}})",
+    "resizeColumn": "Drag to resize, double-click to reset",
     "checking": "Checking for updates…",
     "bulkTitle": "Update all",
     "bulkDesc": "{{count}} extensions will be updated one by one.",
