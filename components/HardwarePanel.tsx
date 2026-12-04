@@ -25,6 +25,10 @@ const BAR_TONE: Record<Tone, string> = {
     neutral: 'bg-brand'
 };
 
+// Small tag that names a metric, so the tiles read as labelled cards instead of
+// floating numbers.
+const LABEL_TAG = 'inline-flex max-w-full items-center rounded border border-gray-600/70 bg-gray-800/70 px-1.5 py-0.5 text-[11px] font-medium leading-none text-gray-300';
+
 /** One metric tile: label, headline value, usage pair and an optional bar. */
 const Tile: React.FC<{
     label: string;
@@ -37,7 +41,9 @@ const Tile: React.FC<{
     mono?: boolean;
 }> = ({ label, value, sub, percent, compact, wrap, tone = 'neutral', mono = false }) => (
     <div className={`min-w-0 rounded-lg border px-3 py-2 ${mono ? TILE_TONE.neutral : TILE_TONE[tone]}`}>
-        <div className="truncate text-[11px] text-gray-400" title={label}>{label}</div>
+        <div className={`mb-1.5 ${LABEL_TAG}`} title={label}>
+            <span className="truncate">{label}</span>
+        </div>
         <div
             className={`mt-1 text-gray-100 ${compact ? 'text-xs leading-4 font-medium' : 'text-lg leading-6 font-semibold'} ${wrap ? 'line-clamp-2 break-words' : 'truncate'}`}
             title={value}
@@ -217,7 +223,7 @@ export const HardwarePanel: React.FC = () => {
                             mono={monochrome}
                         />
                         <div className="min-w-0 rounded-lg border border-gray-700/60 bg-gray-900/50 px-3 py-2">
-                            <div className="text-[11px] text-gray-400">{t('hardware.runtime')}</div>
+                            <div className={`mb-1.5 ${LABEL_TAG}`}>{t('hardware.runtime')}</div>
                             <div className="mt-1 flex flex-col gap-0.5">
                                 {[
                                     ['Python', stats?.runtime?.python],
@@ -239,8 +245,8 @@ export const HardwarePanel: React.FC = () => {
                     <div className={`flex min-w-0 flex-col justify-center rounded-lg border px-3 py-2 ${monochrome ? 'border-gray-700/60 bg-gray-900/50' : 'border-cyan-500/20 bg-cyan-500/5'}`}>
                         {gpu ? (
                             <>
-                                <div className="flex min-w-0 items-baseline gap-2">
-                                    <span className="shrink-0 text-[11px] font-semibold uppercase tracking-wider text-gray-400">
+                                <div className="flex min-w-0 items-center gap-2">
+                                    <span className={`shrink-0 ${LABEL_TAG}`}>
                                         {t('hardware.gpu')}
                                     </span>
                                     <span className="truncate text-xs text-gray-200" title={gpu.name}>{gpu.name}</span>
