@@ -119,11 +119,12 @@ export const About: React.FC<AboutProps> = ({ version }) => {
                             </button>
 
                             {/* Below the card, never above it: up there the
-                                code would cover the product name and version. */}
+                                code would cover the product name and version.
+                                No frame and no caption: the QR images already
+                                carry their own header text. */}
                             {card.qr && qr === card.id && (
-                                <div className="pointer-events-none absolute left-1/2 top-full z-20 mt-2 w-[120px] -translate-x-1/2 rounded-lg border border-gray-600 bg-white p-1.5 shadow-xl">
-                                    <img src={card.qr} alt={card.name} className="h-[104px] w-[104px] object-contain" />
-                                    <div className="mt-1 text-center text-[10px] text-gray-600">{card.name}</div>
+                                <div className="pointer-events-none absolute left-1/2 top-full z-20 mt-2 w-[160px] -translate-x-1/2 overflow-hidden rounded-lg shadow-xl">
+                                    <img src={card.qr} alt={card.name} className="block w-full" />
                                 </div>
                             )}
                         </div>
