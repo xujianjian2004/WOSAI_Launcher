@@ -435,12 +435,12 @@ export const InstalledExtensions: React.FC<{
                                     {node.isGit ? (
                                         <>
                                             {updates[node.dirName] === 'current' ? (
-                                                <span className="px-2 py-1 text-[11px] text-gray-500">{t('extensions.latest')}</span>
+                                                <span className="px-2 py-1 text-[13px] text-gray-500">{t('extensions.latest')}</span>
                                             ) : (
                                                 <button
                                                     onClick={() => handleUpdate(node)}
                                                     disabled={Boolean(busy)}
-                                                    className={`ui-btn-ghost px-2 py-1 text-[11px] ${updates[node.dirName] === 'behind' ? 'font-medium text-statusDanger hover:text-statusDanger' : ''}`}
+                                                    className={`ui-btn-ghost px-2 py-1 text-[13px] ${updates[node.dirName] === 'behind' ? 'font-medium text-statusDanger hover:text-statusDanger' : ''}`}
                                                     title={updates[node.dirName] === 'behind' ? t('extensions.hasUpdate') : undefined}
                                                 >
                                                     {updating ? <Loader2 size={12} className="animate-spin" /> : null}
@@ -450,13 +450,13 @@ export const InstalledExtensions: React.FC<{
                                             <button
                                                 onClick={() => openVersions(node)}
                                                 disabled={Boolean(busy)}
-                                                className="ui-btn-ghost px-2 py-1 text-[11px]"
+                                                className="ui-btn-ghost px-2 py-1 text-[13px]"
                                             >
                                                 {t('extensions.switchVersion')}
                                             </button>
                                         </>
                                     ) : (
-                                        <span className="px-2 text-[11px] text-gray-500">{t('extensions.localOnly')}</span>
+                                        <span className="px-2 text-[13px] text-gray-500">{t('extensions.localOnly')}</span>
                                     )}
                                     <button
                                         onClick={() => setUninstallTarget(node)}
