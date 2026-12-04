@@ -15,14 +15,14 @@ type Notify = (text: string, tone?: 'info' | 'error' | 'success') => void;
 // width is stored in px. The last column stays flexible so the table always
 // fills the panel instead of leaving a gap on the right.
 const COLUMN_WIDTHS_KEY = 'extensions.columnWidths';
-const COLUMN_DEFAULTS = [54, 200, 90, 90, 145, 165];
-const COLUMN_MIN = [44, 160, 50, 50, 110, 120];
+const COLUMN_DEFAULTS = [54, 200, 220, 190, 145, 165];
+const COLUMN_MIN = [44, 160, 80, 80, 110, 120];
 const COLUMN_MAX = 640;
 const COLUMN_LABELS = [
     'extensions.colEnabled',
     'extensions.colName',
-    'extensions.colBranch',
-    'extensions.colVersion',
+    'extensions.colRepo',
+    'extensions.colCommit',
     'extensions.colDate',
     'extensions.colActions'
 ];
@@ -509,26 +509,25 @@ export const InstalledExtensions: React.FC<{
                                         />
                                     </div>
                                     <div className="min-w-0">
+                                        <div className="truncate text-gray-100">{node.name}</div>
+                                    </div>
+                                    <div className="min-w-0">
                                         {node.remote ? (
                                             <a
                                                 href={node.remote}
                                                 target="_blank"
                                                 rel="noreferrer"
-                                                className="group/repo flex items-center gap-1 text-gray-100 hover:text-brandInk"
-                                                title={node.message
-                                                    ? `${t('extensions.repoUrl')}: ${node.remote}  |  ${t('extensions.commitMessage')}: ${node.message}`
-                                                    : node.remote}
+                                                className="group/repo flex items-center gap-1 text-brandInk hover:underline"
                                             >
-                                                <span className="truncate">{node.name}</span>
+                                                <span className="truncate">{node.remote.replace(/^https?:\/\//, '').replace(/^github\.com\//, '')}</span>
                                                 <ExternalLink size={10} className="shrink-0 opacity-0 transition-opacity duration-120 group-hover/repo:opacity-70" />
                                             </a>
                                         ) : (
-                                            <div className="truncate text-gray-100" title={node.message || node.name}>{node.name}</div>
+                                            <span className="text-[13px] text-gray-500">—</span>
                                         )}
                                     </div>
-                                    <div className="tabular-nums text-[13px] text-gray-400 truncate">{node.branch || '—'}</div>
-                                    <div className="tabular-nums text-[13px] text-gray-400 truncate" title={node.hash}>
-                                        {node.hash || '—'}
+                                    <div className="min-w-0 truncate text-[13px] text-gray-400" title={node.message || undefined}>
+                                        {node.message || '—'}
                                     </div>
                                     <div className="tabular-nums text-[13px] text-gray-400 truncate">{node.date || '—'}</div>
                                     <div className="flex items-center justify-end gap-1">
