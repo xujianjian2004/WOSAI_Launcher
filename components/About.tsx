@@ -123,7 +123,7 @@ export const About: React.FC<AboutProps> = ({ version }) => {
                                 No frame and no caption: the QR images already
                                 carry their own header text. */}
                             {card.qr && qr === card.id && (
-                                <div className="pointer-events-none absolute left-1/2 top-full z-20 mt-2 w-[160px] -translate-x-1/2 overflow-hidden rounded-lg shadow-xl">
+                                <div className="pointer-events-none absolute left-1/2 top-full z-20 mt-2 w-[160px] -translate-x-1/2 shadow-xl">
                                     <img src={card.qr} alt={card.name} className="block w-full" />
                                 </div>
                             )}
