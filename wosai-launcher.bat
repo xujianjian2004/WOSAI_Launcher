@@ -2,17 +2,18 @@
 setlocal enabledelayedexpansion
 
 rem ---------------------------------------------------------------------
-rem  WOSAI Launcher - automatic start/stop toggle
+rem  WOSAI Launcher - dev start/stop toggle
 rem
 rem  Double-click this file:
-rem    * launcher not running -> start it
-rem    * launcher running     -> ask it to close, force-close it if it hangs
+rem    * not running -> make sure the Vite dev server answers on
+rem      http://127.0.0.1:5174, then start Electron from source, so the
+rem      window always runs the current source with hot reload
+rem    * running     -> close it, force-close it if it hangs
 rem
-rem  Lookup order for "WOSAI Launcher.exe":
-rem    1. next to this file
-rem    2. win-unpacked\ next to this file
-rem    3. the newest dist-electron\release-*\win-unpacked\ build
-rem  A full path given as the first argument overrides the lookup.
+rem  Run this from the repository root; node_modules must be installed.
+rem  This always runs the source, never a packaged build, so what you see is
+rem  the code on disk. Closing the window leaves the Vite server up: it is
+rem  cheap while idle and the next start then shows the window immediately.
 rem
 rem  On a double-click the window stays open long enough to read the result;
 rem  when the file is called from another script it returns at once.
@@ -20,9 +21,17 @@ rem
 rem  Exit code 0 = the wanted state was reached, 1 = it was not.
 rem ---------------------------------------------------------------------
 
-set "APP_NAME=WOSAI Launcher.exe"
-set "APP_EXE="
+rem %~dp0 already ends with a backslash.
+rem Some parents (IDEs, agent runtimes) export this; it turns Electron into
+rem plain node, so no window can ever appear.
+set "ELECTRON_RUN_AS_NODE="
+set "ROOT=%~dp0"
+set "ELECTRON=%ROOT%node_modules\electron\dist\electron.exe"
+set "VITE=%ROOT%node_modules\vite\bin\vite.js"
+set "DEV_URL=http://127.0.0.1:5174/index.html"
 set "ERRORCODE=0"
+set "RUNNING=0"
+set "VITEUP=0"
 
 rem %cmdcmdline% is the command line that started cmd.exe. It only mentions
 rem this file when the file itself was launched, i.e. by a double-click.
@@ -30,24 +39,30 @@ set "LINGER=0"
 echo %cmdcmdline% | find /i "%~f0" >nul 2>&1
 if not errorlevel 1 set "LINGER=1"
 
-if not "%~1"=="" set "APP_EXE=%~1"
-if not defined APP_EXE if exist "%~dp0%APP_NAME%" set "APP_EXE=%~dp0%APP_NAME%"
-if not defined APP_EXE if exist "%~dp0win-unpacked\%APP_NAME%" set "APP_EXE=%~dp0win-unpacked\%APP_NAME%"
-rem Newest build first: dir /o-d sorts by write time, and the first hit wins.
-rem (A plain for /d loop would instead take the last name alphabetically, which
-rem breaks as soon as 1.2.10 sorts before 1.2.4.)
-if not defined APP_EXE for /f "delims=" %%D in ('dir /b /ad /o-d "%~dp0dist-electron\release-*" 2^>nul') do if not defined APP_EXE if exist "%~dp0dist-electron\%%D\win-unpacked\%APP_NAME%" set "APP_EXE=%~dp0dist-electron\%%D\win-unpacked\%APP_NAME%"
+if not exist "%ELECTRON%" goto :nomodules
+if not exist "%VITE%" goto :nomodules
 
 call :is_running
 if "!RUNNING!"=="1" goto :stop
 
 :start
-if not defined APP_EXE goto :missing
-echo [START] "!APP_EXE!"
-start "" "!APP_EXE!"
+call :vite_up
+if "!VITEUP!"=="0" (
+    echo [START] Vite dev server on 5174
+    start "WOSAI vite" /min /d "%ROOT%" cmd /c node "%VITE%" --port 5174 --strictPort
+    call :wait_http 40
+    if "!VITEUP!"=="0" (
+        echo [ERROR] Vite did not answer on http://127.0.0.1:5174.
+        set "ERRORCODE=1"
+        goto :done
+    )
+)
+
+echo [START] Electron from source
+start "" /d "%ROOT%" "%ELECTRON%" "%ROOT%."
 call :wait_for 1 20
 if "!RUNNING!"=="1" (
-    echo [OK] WOSAI Launcher is running.
+    echo [OK] WOSAI Launcher is running from source on %DEV_URL%
     goto :done
 )
 echo [ERROR] The launcher did not appear within 20 seconds.
@@ -56,11 +71,13 @@ goto :done
 
 :stop
 echo [STOP] WOSAI Launcher is running, asking it to close...
-taskkill /IM "%APP_NAME%" /T >nul 2>&1
+call :kill_electron
+taskkill /IM "WOSAI Launcher.exe" /T >nul 2>&1
 call :wait_for 0 10
 if "!RUNNING!"=="0" goto :stopped
 echo [STOP] Still running, forcing it to close...
-taskkill /IM "%APP_NAME%" /T /F >nul 2>&1
+call :kill_electron
+taskkill /IM "WOSAI Launcher.exe" /T /F >nul 2>&1
 call :wait_for 0 10
 if "!RUNNING!"=="1" (
     echo [ERROR] Could not stop WOSAI Launcher. Close it manually.
@@ -68,13 +85,14 @@ if "!RUNNING!"=="1" (
     goto :done
 )
 :stopped
-echo [OK] WOSAI Launcher is stopped.
+rem The dev server is left running on purpose: it costs nothing while idle
+rem and the next start then shows the window immediately.
+echo [OK] WOSAI Launcher is stopped. Vite keeps serving %DEV_URL%
 goto :done
 
-:missing
-echo [ERROR] WOSAI Launcher.exe was not found.
-echo         Put this file next to the launcher, or run:
-echo             %~nx0 "D:\path\to\WOSAI Launcher.exe"
+:nomodules
+echo [ERROR] node_modules is missing Electron or Vite.
+echo         Run "npm install" in %ROOT% first.
 set "ERRORCODE=1"
 goto :done
 
@@ -91,13 +109,28 @@ if "!LINGER!"=="1" (
 exit /b !ERRORCODE!
 
 rem ---------------------------------------------------------------------
-rem  :is_running                  -> sets RUNNING to 1 or 0
-rem  :wait_for <wanted> <seconds> -> polls :is_running once per second
+rem  :is_running       -> RUNNING=1 when the dev window or the packaged app
+rem                      is up
+rem  :vite_up          -> VITEUP=1 when 5174 answers with 200
+rem  :wait_for <wanted> <seconds>
+rem  :wait_http <seconds>
+rem  :kill_electron
 rem ---------------------------------------------------------------------
 :is_running
 set "RUNNING=0"
-tasklist /NH /FI "IMAGENAME eq %APP_NAME%" 2>nul | find /I "%APP_NAME%" >nul
+rem Dev instances are launched with the repository path on their command
+rem line, which keeps other Electron apps out of the match.
+powershell -NoProfile -Command "if (Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'electron.exe' -and $_.CommandLine -like '*%ROOT%*' -and $_.CommandLine -notlike '*--type=*' }) { exit 0 } else { exit 1 }"
 if not errorlevel 1 set "RUNNING=1"
+if "!RUNNING!"=="1" exit /b 0
+tasklist /NH /FI "IMAGENAME eq WOSAI Launcher.exe" 2>nul | find /I "WOSAI Launcher.exe" >nul
+if not errorlevel 1 set "RUNNING=1"
+exit /b 0
+
+:vite_up
+set "VITEUP=0"
+powershell -NoProfile -Command "try { $r = Invoke-WebRequest -UseBasicParsing -TimeoutSec 2 '%DEV_URL%'; if ($r.StatusCode -eq 200) { exit 0 } } catch {}; exit 1"
+if not errorlevel 1 set "VITEUP=1"
 exit /b 0
 
 :wait_for
@@ -110,3 +143,17 @@ set /a TRIES-=1
 if !TRIES! LEQ 0 exit /b 1
 timeout /t 1 /nobreak >nul 2>&1
 goto :wait_loop
+
+:wait_http
+set /a "TRIES=%~1"
+:http_loop
+call :vite_up
+if "!VITEUP!"=="1" exit /b 0
+set /a TRIES-=1
+if !TRIES! LEQ 0 exit /b 1
+timeout /t 1 /nobreak >nul 2>&1
+goto :http_loop
+
+:kill_electron
+powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'electron.exe' -and $_.CommandLine -like '*%ROOT%*' -and $_.CommandLine -notlike '*--type=*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }"
+exit /b 0
