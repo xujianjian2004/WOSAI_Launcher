@@ -360,6 +360,7 @@
     "updateAllTip": "Update {{count}} extensions",
     "noUpdates": "All extensions are up to date",
     "hasUpdate": "The upstream repository has new commits",
+    "groupUpdates": "Updates available ({{count}})",
     "checking": "Checking for updates…",
     "bulkTitle": "Update all",
     "bulkDesc": "{{count}} extensions will be updated one by one.",

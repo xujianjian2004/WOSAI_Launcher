@@ -360,6 +360,7 @@
     "updateAllTip": "更新 {{count}} 个有更新的插件",
     "noUpdates": "所有插件均为最新",
     "hasUpdate": "官方仓库有新提交",
+    "groupUpdates": "待更新（{{count}} 个）",
     "checking": "正在检查更新…",
     "bulkTitle": "一键更新",
     "bulkDesc": "将依次更新 {{count}} 个有更新的插件。",

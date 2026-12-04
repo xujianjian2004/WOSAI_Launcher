@@ -130,6 +130,11 @@ export const InstalledExtensions: React.FC<{
         return [...behind, ...rest];
     }, [filtered, updates]);
 
+    const pinnedCount = useMemo(
+        () => filtered.filter(node => updates[node.dirName] === 'behind').length,
+        [filtered, updates]
+    );
+
     const handleToggle = async (node: CustomNodeInfo, enabled: boolean) => {
         setBusy(`toggle:${node.dirName}`);
         setFailure(null);
@@ -376,13 +381,19 @@ export const InstalledExtensions: React.FC<{
                 )}
 
                 <div className="flex-1 overflow-y-auto scrollbar-default">
-                    {ordered.map(node => {
+                    {pinnedCount > 0 && (
+                        <div className="flex items-center gap-1.5 border-b border-gray-700/60 bg-statusWarningSoft px-3 py-1.5 text-[11px] font-semibold text-statusWarning">
+                            <ArrowUpCircle size={11} />
+                            {t('extensions.groupUpdates', { count: pinnedCount })}
+                        </div>
+                    )}
+                    {ordered.map((node, index) => {
                         const toggling = busy === `toggle:${node.dirName}`;
                         const updating = busy === `update:${node.dirName}`;
                         const removing = busy === `remove:${node.dirName}`;
                         return (
+                            <React.Fragment key={node.dirName}>
                             <div
-                                key={node.dirName}
                                 className={`grid items-center gap-3 px-3 py-2 border-b border-gray-700/60 text-sm transition-colors duration-150 hover:bg-wash ${node.enabled ? '' : 'opacity-60'}`}
                                 style={{ gridTemplateColumns: GRID_COLUMNS }}
                             >
@@ -457,6 +468,10 @@ export const InstalledExtensions: React.FC<{
                                     </button>
                                 </div>
                             </div>
+                            {index === pinnedCount - 1 && pinnedCount < ordered.length && (
+                                <div className="h-[2px] bg-gray-700" />
+                            )}
+                            </React.Fragment>
                         );
                     })}
                 </div>
