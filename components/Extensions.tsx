@@ -117,6 +117,19 @@ export const InstalledExtensions: React.FC<{
         [nodes, updates]
     );
 
+    // Nodes with a pending update float to the top, newest publish date first,
+    // so the rows that need action are always the first thing on screen. The
+    // rest keep the alphabetical order the main process sends.
+    const ordered = useMemo(() => {
+        const behind = filtered.filter(node => updates[node.dirName] === 'behind');
+        if (!behind.length) return filtered;
+        const rest = filtered.filter(node => updates[node.dirName] !== 'behind');
+        behind.sort((a, b) =>
+            (b.date || '').localeCompare(a.date || '') ||
+            a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }));
+        return [...behind, ...rest];
+    }, [filtered, updates]);
+
     const handleToggle = async (node: CustomNodeInfo, enabled: boolean) => {
         setBusy(`toggle:${node.dirName}`);
         setFailure(null);
@@ -363,7 +376,7 @@ export const InstalledExtensions: React.FC<{
                 )}
 
                 <div className="flex-1 overflow-y-auto scrollbar-default">
-                    {filtered.map(node => {
+                    {ordered.map(node => {
                         const toggling = busy === `toggle:${node.dirName}`;
                         const updating = busy === `update:${node.dirName}`;
                         const removing = busy === `remove:${node.dirName}`;
