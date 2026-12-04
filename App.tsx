@@ -667,7 +667,7 @@ const NavItem: React.FC<{
       onClick={onClick}
       aria-current={active ? 'page' : undefined}
       className={`
-        w-[72px] h-[72px] flex flex-col items-center justify-center gap-1 rounded-lg
+        w-[72px] h-[72px] flex flex-col items-center justify-center gap-2 rounded-lg
         transition-[background-color,border-color,color,transform] duration-150 active:scale-95
         ${active
           ? 'ui-nav-active border border-transparent'
@@ -676,7 +676,7 @@ const NavItem: React.FC<{
       `}
     >
       <div className="text-xl">{icon}</div>
-      <span className="text-[13px] font-medium leading-none">{label}</span>
+      <span className="text-[14px] font-medium leading-none">{label}</span>
     </button>
   );
 };
