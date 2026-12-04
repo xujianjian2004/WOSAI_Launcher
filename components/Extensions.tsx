@@ -430,7 +430,7 @@ export const InstalledExtensions: React.FC<{
             <div className="flex-1 min-h-0 rounded-lg border border-gray-700 bg-gray-800 overflow-hidden flex flex-col">
                 <div className="flex-1 overflow-auto scrollbar-default">
                     <div
-                        className="sticky top-0 z-20 grid items-center gap-3 bg-gray-900 px-3 py-2.5 text-[13px] font-bold text-gray-400 border-b border-gray-700"
+                        className="sticky top-0 z-20 grid items-center gap-3 bg-gray-900 px-3 py-2.5 text-[12px] font-bold text-gray-400 border-b border-gray-700"
                         style={{ gridTemplateColumns: gridColumns }}
                     >
                         {COLUMN_LABELS.map((label, index) => (
@@ -505,7 +505,7 @@ export const InstalledExtensions: React.FC<{
                                             aria-label={node.name}
                                             disabled={Boolean(busy)}
                                             onClick={() => handleToggle(node, !node.enabled)}
-                                            className={`ui-toggle ${toggling ? 'opacity-50' : ''}`}
+                                            className={`ui-toggle-sm ${toggling ? 'opacity-50' : ''}`}
                                         />
                                     </div>
                                     <div className="min-w-0">
@@ -517,29 +517,29 @@ export const InstalledExtensions: React.FC<{
                                                 href={node.remote}
                                                 target="_blank"
                                                 rel="noreferrer"
-                                                className="group/repo flex items-center gap-1 text-brandInk hover:underline"
+                                                className="group/repo flex items-center gap-1 text-[12px] text-brandInk hover:underline"
                                             >
                                                 <span className="truncate">{node.remote.replace(/^https?:\/\//, '').replace(/^github\.com\//, '')}</span>
                                                 <ExternalLink size={10} className="shrink-0 opacity-0 transition-opacity duration-120 group-hover/repo:opacity-70" />
                                             </a>
                                         ) : (
-                                            <span className="text-[13px] text-gray-500">—</span>
+                                            <span className="text-[12px] text-gray-500">—</span>
                                         )}
                                     </div>
-                                    <div className="min-w-0 truncate text-[13px] text-gray-400" title={node.message || undefined}>
+                                    <div className="min-w-0 truncate text-[12px] text-gray-400" title={node.message || undefined}>
                                         {node.message || '—'}
                                     </div>
-                                    <div className="tabular-nums text-[13px] text-gray-400 truncate">{node.date || '—'}</div>
+                                    <div className="tabular-nums text-[12px] text-gray-400 truncate">{node.date || '—'}</div>
                                     <div className="flex items-center justify-end gap-1">
                                         {node.isGit ? (
                                             <>
                                                 {updates[node.dirName] === 'current' ? (
-                                                    <span className="px-2 py-1 text-[13px] text-gray-500">{t('extensions.latest')}</span>
+                                                    <span className="px-2 py-1 text-[12px] text-gray-500">{t('extensions.latest')}</span>
                                                 ) : (
                                                     <button
                                                         onClick={() => handleUpdate(node)}
                                                         disabled={Boolean(busy)}
-                                                        className={`ui-btn-ghost px-2 py-1 text-[13px] ${updates[node.dirName] === 'behind' ? 'font-medium text-statusDanger hover:text-statusDanger' : ''}`}
+                                                        className={`ui-btn-ghost px-2 py-1 text-[12px] ${updates[node.dirName] === 'behind' ? 'font-medium text-statusDanger hover:text-statusDanger' : ''}`}
                                                         title={updates[node.dirName] === 'behind' ? t('extensions.hasUpdate') : undefined}
                                                     >
                                                         {updating ? <Loader2 size={12} className="animate-spin" /> : null}
@@ -549,13 +549,13 @@ export const InstalledExtensions: React.FC<{
                                                 <button
                                                     onClick={() => openVersions(node)}
                                                     disabled={Boolean(busy)}
-                                                    className="ui-btn-ghost px-2 py-1 text-[13px]"
+                                                    className="ui-btn-ghost px-2 py-1 text-[12px]"
                                                 >
                                                     {t('extensions.switchVersion')}
                                                 </button>
                                             </>
                                         ) : (
-                                            <span className="px-2 text-[13px] text-gray-500">{t('extensions.localOnly')}</span>
+                                            <span className="px-2 text-[12px] text-gray-500">{t('extensions.localOnly')}</span>
                                         )}
                                         <button
                                             onClick={() => setUninstallTarget(node)}

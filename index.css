@@ -635,6 +635,38 @@ html.light,
     outline-offset: 2px;
   }
 
+  /* Compact switch for dense tables such as the installed-extension list. */
+  .ui-toggle-sm {
+    @apply relative inline-flex h-4 w-7 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-150;
+    background: var(--surface-active);
+  }
+
+  .ui-toggle-sm::after {
+    content: '';
+    position: absolute;
+    left: 2px;
+    top: 2px;
+    width: 12px;
+    height: 12px;
+    border-radius: 999px;
+    background: #ffffff;
+    transition: transform 180ms var(--ease-selection);
+  }
+
+  .ui-toggle-sm[aria-checked='true'] {
+    background: var(--brand);
+  }
+
+  .ui-toggle-sm[aria-checked='true']::after {
+    transform: translateX(12px);
+    background: var(--on-brand);
+  }
+
+  .ui-toggle-sm:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+
   /* Segmented control: fixed slots, deterministic sliding thumb */
   .ui-segment {
     position: relative;
