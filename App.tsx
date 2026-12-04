@@ -10,6 +10,7 @@ import { MaintenancePage } from './components/MaintenancePage';
 import { AppearancePage } from './components/AppearancePage';
 import { ResourcesPage } from './components/ResourcesPage';
 import { About } from './components/About';
+import { TooltipLayer } from './components/TooltipLayer';
 import { AppStatus, RunMode, LogEntry, AppSettings, TabView, VersionInfo } from './types';
 import { themeById, workspaceTokens } from './services/theme';
 import { useTheme } from './ThemeContext';
@@ -651,6 +652,9 @@ const App: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* Replaces every native title tooltip; see components/TooltipLayer.tsx. */}
+      <TooltipLayer />
     </div>
   );
 };
