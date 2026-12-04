@@ -515,7 +515,9 @@ export const InstalledExtensions: React.FC<{
                                                 target="_blank"
                                                 rel="noreferrer"
                                                 className="group/repo flex items-center gap-1 text-gray-100 hover:text-brandInk"
-                                                title={node.message ? `${node.remote} · ${node.message}` : node.remote}
+                                                title={node.message
+                                                    ? `${t('extensions.repoUrl')}: ${node.remote}  |  ${t('extensions.commitMessage')}: ${node.message}`
+                                                    : node.remote}
                                             >
                                                 <span className="truncate">{node.name}</span>
                                                 <ExternalLink size={10} className="shrink-0 opacity-0 transition-opacity duration-120 group-hover/repo:opacity-70" />
