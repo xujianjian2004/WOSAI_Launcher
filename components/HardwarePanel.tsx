@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Check, Copy } from 'lucide-react';
+import { Check, Copy, Cpu, Gpu, HardDrive, MemoryStick, Package } from 'lucide-react';
 import { HardwareStats } from '../types';
 import { useTranslation } from '../i18n';
 
@@ -25,13 +25,10 @@ const BAR_TONE: Record<Tone, string> = {
     neutral: 'bg-brand'
 };
 
-// Small tag that names a metric, so the tiles read as labelled cards instead of
-// floating numbers.
-const LABEL_TAG = 'inline-flex max-w-full items-center rounded border border-gray-600/70 bg-gray-800/70 px-1.5 py-0.5 text-[11px] font-medium leading-none text-gray-300';
-
 /** One metric tile: label, headline value, usage pair and an optional bar. */
 const Tile: React.FC<{
     label: string;
+    icon?: React.ReactNode;
     value: string;
     sub?: string;
     percent?: number | null;
@@ -39,9 +36,10 @@ const Tile: React.FC<{
     wrap?: boolean;
     tone?: Tone;
     mono?: boolean;
-}> = ({ label, value, sub, percent, compact, wrap, tone = 'neutral', mono = false }) => (
+}> = ({ label, icon, value, sub, percent, compact, wrap, tone = 'neutral', mono = false }) => (
     <div className={`min-w-0 rounded-lg border px-3 py-2 ${mono ? TILE_TONE.neutral : TILE_TONE[tone]}`}>
-        <div className={`mb-1.5 ${LABEL_TAG}`} title={label}>
+        <div className="mb-1.5 flex items-center gap-1 text-[11px] text-gray-400" title={label}>
+            {icon && <span className="shrink-0 text-gray-500">{icon}</span>}
             <span className="truncate">{label}</span>
         </div>
         <div
@@ -199,6 +197,7 @@ export const HardwarePanel: React.FC = () => {
                     <div className="grid grid-cols-2 gap-3">
                         <Tile
                             label={t('hardware.processor')}
+                            icon={<Cpu size={12} />}
                             value={cpu ? cpu.name : t('hardware.unavailable')}
                             sub={cpu && cpu.ghz ? `${cpu.ghz.toFixed(2)} GHz` : undefined}
                             compact
@@ -208,6 +207,7 @@ export const HardwarePanel: React.FC = () => {
                         />
                         <Tile
                             label={t('hardware.memory')}
+                            icon={<MemoryStick size={12} />}
                             value={memory ? `${memory.percent}%` : '—'}
                             sub={memory ? `${gb(memory.used)} / ${gb(memory.total)} GB` : undefined}
                             percent={memory?.percent ?? null}
@@ -216,6 +216,7 @@ export const HardwarePanel: React.FC = () => {
                         />
                         <Tile
                             label={`${t('hardware.disk')} ${disk?.path || ''}`.trim()}
+                            icon={<HardDrive size={12} />}
                             value={disk ? `${disk.percent}%` : '—'}
                             sub={disk ? `${gb(disk.used)} / ${gb(disk.total)} GB` : undefined}
                             percent={disk?.percent ?? null}
@@ -223,7 +224,10 @@ export const HardwarePanel: React.FC = () => {
                             mono={monochrome}
                         />
                         <div className="min-w-0 rounded-lg border border-gray-700/60 bg-gray-900/50 px-3 py-2">
-                            <div className={`mb-1.5 ${LABEL_TAG}`}>{t('hardware.runtime')}</div>
+                            <div className="mb-1.5 flex items-center gap-1 text-[11px] text-gray-400">
+                                <Package size={12} className="shrink-0 text-gray-500" />
+                                <span className="truncate">{t('hardware.runtime')}</span>
+                            </div>
                             <div className="mt-1 flex flex-col gap-0.5">
                                 {[
                                     ['Python', stats?.runtime?.python],
@@ -246,7 +250,8 @@ export const HardwarePanel: React.FC = () => {
                         {gpu ? (
                             <>
                                 <div className="flex min-w-0 items-center gap-2">
-                                    <span className={`shrink-0 ${LABEL_TAG}`}>
+                                    <span className="flex shrink-0 items-center gap-1 text-[11px] text-gray-400">
+                                        <Gpu size={12} className="text-gray-500" />
                                         {t('hardware.gpu')}
                                     </span>
                                     <span className="truncate text-xs text-gray-200" title={gpu.name}>{gpu.name}</span>
