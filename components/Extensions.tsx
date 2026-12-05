@@ -488,13 +488,13 @@ export const InstalledExtensions: React.FC<{
                                 {t('extensions.groupUpdates', { count: pinnedCount })}
                             </div>
                         )}
-                        {ordered.map((node, index) => {
+                        {ordered.map(node => {
                             const toggling = busy === `toggle:${node.dirName}`;
                             const updating = busy === `update:${node.dirName}`;
                             const removing = busy === `remove:${node.dirName}`;
                             return (
-                                <React.Fragment key={node.dirName}>
                                 <div
+                                    key={node.dirName}
                                     className={`grid items-center gap-3 px-3 py-2 border-b border-gray-700/60 text-sm transition-colors duration-150 hover:bg-wash ${node.enabled ? '' : 'opacity-60'}`}
                                     style={{ gridTemplateColumns: gridColumns }}
                                 >
@@ -567,10 +567,6 @@ export const InstalledExtensions: React.FC<{
                                         </button>
                                     </div>
                                 </div>
-                                {index === pinnedCount - 1 && pinnedCount < ordered.length && (
-                                    <div className="h-[2px] bg-gray-700" />
-                                )}
-                                </React.Fragment>
                             );
                         })}
                 </div>
