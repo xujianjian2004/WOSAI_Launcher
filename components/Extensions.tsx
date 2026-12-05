@@ -15,14 +15,14 @@ type Notify = (text: string, tone?: 'info' | 'error' | 'success') => void;
 // width is stored in px. The last column stays flexible so the table always
 // fills the panel instead of leaving a gap on the right.
 const COLUMN_WIDTHS_KEY = 'extensions.columnWidths';
-const COLUMN_DEFAULTS = [54, 200, 220, 190, 145, 165];
-const COLUMN_MIN = [44, 160, 80, 80, 110, 120];
+const COLUMN_DEFAULTS = [54, 200, 220, 90, 145, 165];
+const COLUMN_MIN = [44, 160, 80, 50, 110, 120];
 const COLUMN_MAX = 640;
 const COLUMN_LABELS = [
     'extensions.colEnabled',
     'extensions.colName',
     'extensions.colRepo',
-    'extensions.colCommit',
+    'extensions.colVersion',
     'extensions.colDate',
     'extensions.colActions'
 ];
@@ -526,8 +526,8 @@ export const InstalledExtensions: React.FC<{
                                             <span className="text-[12px] text-gray-500">—</span>
                                         )}
                                     </div>
-                                    <div className="min-w-0 truncate text-[12px] text-gray-400" title={node.message || undefined}>
-                                        {node.message || '—'}
+                                    <div className="min-w-0 truncate text-[12px] tabular-nums text-gray-400" title={node.message ? `${t('extensions.commitMessage')}: ${node.message}` : undefined}>
+                                        {node.hash || '—'}
                                     </div>
                                     <div className="tabular-nums text-[12px] text-gray-400 truncate">{node.date || '—'}</div>
                                     <div className="flex items-center justify-end gap-1">
