@@ -1,8 +1,8 @@
-# WOSAI-ComfyUI 节点安装与更新 / Node installation
+# WOSAI-ComfyUI 推荐安装插件 / Recommended plugin
 
 ## 使用
 
-在**资源**页找到 **WOSAI 节点安装与更新**。启动器自动识别当前便携包，安装位置为：
+在**资源**页找到 **推荐安装插件**。该插件为 ComfyUI 前端提供配色、布局、连线、收藏、高亮等增强能力。启动器自动识别当前便携包，安装位置为：
 
 ```text
 ComfyUI/custom_nodes/WOSAI-ComfyUI
@@ -65,7 +65,7 @@ node --check electron/ps-bridge-service.cjs
 
 ## English quick guide
 
-Open **Resources → WOSAI nodes installation and updates**. Stop ComfyUI, check the detected directory, and click **Install nodes** or **Update nodes**. Restart ComfyUI and hard-refresh the browser afterwards.
+Open **Resources → Recommended plugin**. It adds front-end enhancements to ComfyUI such as themes, layout, wiring, favourites and highlighting. Stop ComfyUI, check the detected directory, and click **Install nodes** or **Update nodes**. Restart ComfyUI and hard-refresh the browser afterwards.
 
 The installer follows the public repository's `main` branch and pins each download to a commit. It uses the configured ComfyUI Python, GitHub download mirror and PyPI mirror. It does not install ComfyUI itself.
 

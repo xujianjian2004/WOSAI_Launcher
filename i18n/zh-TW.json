@@ -156,8 +156,8 @@
     "hfMirror": "HuggingFace 國內映象",
     "hfMirrorDesc": "加速 AI 模型和資料集下載",
     "bridge": {
-      "title": "WOSAI 節點安裝與更新",
-      "description": "安裝到當前 ComfyUI，隨啟動器一鍵保持最新。",
+      "title": "推薦安裝外掛",
+      "description": "提供配色、佈局、連線、收藏、高亮等前端增強能力。",
       "project": "專案主頁",
       "version": "已安裝版本",
       "notInstalled": "未安裝",

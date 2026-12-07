@@ -91,7 +91,7 @@
 ---
 
 ## 4. 📦 资源 (Resources)
-安装与更新 [WOSAI-ComfyUI](https://github.com/xujianjian2004/WOSAI-ComfyUI) 节点包，为 ComfyUI 提供节点美化与可视化增强。详见 [安装说明](WOSAIInstallation.md)。
+**推荐安装插件**：安装与更新 [WOSAI-ComfyUI](https://github.com/xujianjian2004/WOSAI-ComfyUI)，提供配色、布局、连线、收藏、高亮等前端增强能力。详见 [安装说明](WOSAIInstallation.md)。
 
 *   **节点目录**: 显示识别到的 `custom_nodes/WOSAI-ComfyUI` 路径。该路径只读，由启动器决定节点装在哪里。
 *   **安装 / 更新**: 下载公开 `main` 分支的最新提交，安装 Python 依赖，并验证节点能否正常注册。

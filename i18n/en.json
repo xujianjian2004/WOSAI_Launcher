@@ -156,8 +156,8 @@
     "hfMirror": "HuggingFace Mirror",
     "hfMirrorDesc": "Accelerate AI model and dataset downloads",
     "bridge": {
-      "title": "WOSAI nodes installation and updates",
-      "description": "Installs WOSAI-ComfyUI into this environment and keeps it current.",
+      "title": "Recommended plugin",
+      "description": "Adds front-end enhancements such as themes, layout, wiring, favourites and highlighting.",
       "project": "Project website",
       "version": "Installed version",
       "notInstalled": "Not installed",

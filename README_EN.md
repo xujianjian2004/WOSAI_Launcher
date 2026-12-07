@@ -29,7 +29,7 @@ Six sidebar destinations plus two bottom entries:
 | **Dashboard** | Start ComfyUI in one click (CPU / GPU), six directory shortcuts, live hardware panel, current version and banner |
 | **Console** | Live logs, export logs, clear (with undo), terminate process, one-click launch, open terminal |
 | **Versions** | Three tabs: **Kernel** (Stable / Dev history and switching), **Extensions** (enable, update, switch tag, uninstall), **Store** (search and install from the official registry) |
-| **Resources** | Install and update the WOSAI-ComfyUI node pack (node visuals and tooling) |
+| **Resources** | Recommended plugin: install and update WOSAI-ComfyUI for front-end enhancements such as themes, layout, wiring, favourites and highlighting |
 | **Maintenance** | Two tabs: **Environment** (installed pip packages, mirror speed test), **Backup** (back up, restore, migrate) |
 | **Settings** | Interface language, model sharing, launch arguments, environment, network |
 | **Appearance** | Six colour themes with matching banners, starting on Dusk Black; follows the Windows light/dark setting on request |
