@@ -70,9 +70,11 @@ Three tabs: the ComfyUI kernel history, the extensions you already have, and the
 > ![Dev Version List](images/versions2.png)
 
 ### 3.2 Extensions (installed)
+*   **Columns**: Enabled / Extension / Repository / Version / Updated / Actions. The repository link opens the repo; hovering the version id shows that commit's message; drag a header divider to rebalance the columns, double-click it to reset.
+*   **Pending updates on top**: Extensions with new commits float to the top under a "Updates available (N)" header, newest first.
 *   **Enable / Disable**: The switch in each row renames the folder with a `.disabled` suffix. Nothing is deleted, so disabling is always reversible.
-*   **Update**: A red **Update** label means upstream has new commits; a grey **Latest** means it is current.
-*   **Update All**: Updates every pending extension, one repository at a time.
+*   **Update**: Rows default to a grey, non-clickable **Latest**; only a repository with new commits turns into a red **Update** that upgrades on click. The same "Latest" label is shown while the check is still running.
+*   **Update All**: Updates every pending extension, one repository at a time; the button icon spins while it runs and the badge counts what is pending.
 *   **Dependencies**: Reads each extension's `requirements.txt`, compares it against the packages installed in the environment and offers to install what is missing.
 *   **Tags**: Switch to another version tag of the extension.
 *   **Uninstall**: Moves the folder into `.vlauncher-trash/` next to the launcher, outside `custom_nodes`, so ComfyUI never loads it and it can still be restored by hand.

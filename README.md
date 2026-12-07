@@ -112,7 +112,7 @@ Double-click `WOSAI_Launcher_1.0.0_windows_x64.exe`. On first launch the environ
 
 - **Dashboard**: the banner carries the product title; the six shortcut tiles open the root directory, custom nodes, input, output, workflows and models; the footer shows the current ComfyUI version, the CPU/GPU switch, the start button and the status. The hardware panel reports processor, VRAM, memory and disk usage plus GPU temperature and power draw, live.
 - **Console**: exporting logs opens a confirmation dialog and then the system save dialog; a cleared log can be undone within 8 seconds. "Terminate process / One-click launch" carry text, while "open terminal / clear" are icon-only.
-- **Versions → Extensions**: the row switch toggles an extension; **Update** is red and clickable, **Latest** is grey and not. "Update all" on the right shows a badge with the number of pending updates.
+- **Versions → Extensions**: columns are Enabled / Extension / Repository / Version / Updated / Actions, and the dividers can be dragged to resize them; extensions with new commits float to the top under an "Updates available (N)" header; **Latest** is grey and not clickable and only turns into a red **Update** when a new commit is detected; "Update all" carries a count badge and its icon spins while the batch runs.
 - **Maintenance → Environment**: the search box filters the installed packages; picking a mirror in the dropdown applies it immediately and the speed test reports the latency of every source.
 
 See [docs/UserGuide.md](docs/UserGuide.md) and [docs/UserGuide_CN.md](docs/UserGuide_CN.md) for the full walkthrough.
@@ -129,10 +129,12 @@ npm run build        # type-check with tsc, then build with Vite
 
 In development Electron loads `http://127.0.0.1:5174/index.html` (`base: './'`).
 
+You can also double-click `wosai-launcher.bat` in the repository root: it starts Vite on demand and then runs Electron from source, so the window always shows the current code (closing it leaves Vite running for a fast next start).
+
 ### Tests
 
 ```bash
-npm test                      # the whole suite: 87 tests
+npm test                      # the whole suite: 94 tests
 node --test scripts/*.test.cjs  # same thing
 ```
 
