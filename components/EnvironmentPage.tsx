@@ -461,7 +461,7 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({
                         </div>
                     </div>
 
-                    <div className="border-t border-gray-700/70 px-4 py-1.5">
+                    <div className="flex-1 border-t border-gray-700/70 px-4 py-1.5 flex flex-col">
                         <div className="mb-1 flex items-center gap-2 text-sm font-semibold text-gray-100">
                             {t('environment.mirrorTitle')}
                             {activeMirror && (
@@ -489,16 +489,20 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({
                             </button>
                         </div>
 
-                        <div className="mt-1">
+                        <div className="mt-1.5 flex-1 min-h-0">
                             {latency ? (
-                                <div className="grid grid-cols-2 gap-x-3 gap-y-0.5">
+                                <div className="grid h-full grid-cols-2 auto-rows-fr gap-2">
                                     {PYPI_MIRRORS.map(source => {
                                         const ms = latency[source.value];
                                         const reachable = typeof ms === 'number';
+                                        const current = source.value === settings.pypiMirrorUrl && Boolean(settings.usePypiMirror);
                                         return (
-                                            <div key={source.value} className="flex min-w-0 items-center gap-1.5 text-[11px]">
+                                            <div
+                                                key={source.value}
+                                                className={`flex min-w-0 items-center gap-1.5 rounded-md border px-2 py-2 text-[11px] ${current ? 'border-brand/60 bg-brand/10' : 'border-gray-700/70 bg-gray-800/50'}`}
+                                            >
                                                 <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${reachable ? (ms < 150 ? 'bg-statusSuccess' : 'bg-statusWarning') : 'bg-statusDanger'}`} />
-                                                <span className="min-w-0 flex-1 truncate text-gray-400" title={source.label}>{source.label}</span>
+                                                <span className={`min-w-0 flex-1 truncate ${current ? 'text-gray-200' : 'text-gray-400'}`} title={source.label}>{source.label}</span>
                                                 <span className={`shrink-0 tabular-nums ${reachable ? 'text-gray-300' : 'text-statusDanger'}`}>
                                                     {reachable ? `${ms} ms` : t('environment.timeout')}
                                                 </span>
