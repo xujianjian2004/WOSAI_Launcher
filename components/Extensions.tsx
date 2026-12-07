@@ -535,18 +535,18 @@ export const InstalledExtensions: React.FC<{
                                     <div className="flex items-center justify-end gap-1">
                                         {node.isGit ? (
                                             <>
-                                                {updates[node.dirName] === 'current' ? (
-                                                    <span className="px-2 py-1 text-[12px] text-gray-500">{t('extensions.latest')}</span>
-                                                ) : (
+                                                {updates[node.dirName] === 'behind' ? (
                                                     <button
                                                         onClick={() => handleUpdate(node)}
                                                         disabled={Boolean(busy)}
-                                                        className={`ui-btn-ghost px-2 py-1 text-[12px] ${updates[node.dirName] === 'behind' ? 'font-medium text-statusDanger hover:text-statusDanger' : ''}`}
-                                                        title={updates[node.dirName] === 'behind' ? t('extensions.hasUpdate') : undefined}
+                                                        className="ui-btn-ghost px-2 py-1 text-[12px] font-medium text-statusDanger hover:text-statusDanger"
+                                                        title={t('extensions.hasUpdate')}
                                                     >
                                                         {updating ? <Loader2 size={12} className="animate-spin" /> : null}
                                                         {t('extensions.update')}
                                                     </button>
+                                                ) : (
+                                                    <span className="px-2 py-1 text-[12px] text-gray-500">{t('extensions.latest')}</span>
                                                 )}
                                                 <button
                                                     onClick={() => openVersions(node)}
