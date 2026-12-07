@@ -497,9 +497,13 @@ html.light,
     color: var(--on-brand);
   }
 
-  /* In-flight hint: uses the same accent as the selected tab pill, so the label
-     follows the palette in every theme. */
+  /* In-flight hint: the accent itself on the dark workspace, its ink on the pale
+     ones where the raw accent would be too light to read at 12px. */
   .ui-checking {
+    color: var(--brand-ink);
+  }
+
+  .ui-canvas.is-dark .ui-checking {
     color: var(--brand);
   }
 
