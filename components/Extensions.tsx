@@ -408,7 +408,9 @@ export const InstalledExtensions: React.FC<{
                             ? t('extensions.updateAllTip', { count: behindNodes.length })
                             : t('extensions.noUpdates')}
                     >
-                        <ArrowUpCircle size={13} />
+                        {busy === 'bulk'
+                            ? <Loader2 size={13} className="animate-spin" />
+                            : <ArrowUpCircle size={13} />}
                         {t('extensions.updateAll')}
                         {behindNodes.length > 0 && (
                             <span className="ml-0.5 rounded bg-black/20 px-1 text-[10px] leading-4">{behindNodes.length}</span>
