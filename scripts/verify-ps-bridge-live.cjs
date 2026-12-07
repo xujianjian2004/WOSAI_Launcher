@@ -1,6 +1,6 @@
 'use strict';
 
-// Opt-in live smoke test. All node, dependency, image and server state stays in .cache.
+// Opt-in live smoke test. All node, dependency and server state stays in .cache.
 // It reads the chosen ComfyUI Git checkout and borrows its Python's existing core dependencies.
 const fs = require('fs/promises');
 const path = require('path');
@@ -8,25 +8,28 @@ const crypto = require('crypto');
 const net = require('net');
 const { spawn } = require('child_process');
 const extract = require('extract-zip');
-const sharp = require('sharp');
 const { createPSBridgeService, runProcess } = require('../electron/ps-bridge-service.cjs');
 const { download } = require('../electron/ps-bridge-download.cjs');
 
+const PACKAGE_DIR = 'WOSAI-ComfyUI';
+const PROBE = path.resolve(__dirname, '..', 'electron', 'ps-bridge-probe.py');
+
 async function main() {
-  const sourceCore = process.env.PS_BRIDGE_TEST_COMFY_ROOT;
-  const python = process.env.PS_BRIDGE_TEST_PYTHON;
-  if (!sourceCore || !python) throw new Error('Set PS_BRIDGE_TEST_COMFY_ROOT and PS_BRIDGE_TEST_PYTHON to the existing core checkout and Python executable.');
-  const root = path.resolve('.cache', 'ps-bridge-live', `${Date.now()}-${crypto.randomUUID()}`);
+  const sourceCore = process.env.WOSAI_TEST_COMFY_ROOT || process.env.PS_BRIDGE_TEST_COMFY_ROOT;
+  const python = process.env.WOSAI_TEST_PYTHON || process.env.PS_BRIDGE_TEST_PYTHON;
+  if (!sourceCore || !python) throw new Error('Set WOSAI_TEST_COMFY_ROOT and WOSAI_TEST_PYTHON to the existing core checkout and Python executable.');
+  const root = path.resolve('.cache', 'wosai-plugin-live', `${Date.now()}-${crypto.randomUUID()}`);
   await fs.mkdir(root, { recursive: true });
   const core = path.join(root, 'ComfyUI');
   const dependencies = path.join(root, 'isolated-dependencies');
   const referenceDependencies = path.join(root, 'reference-dependencies');
   const archive = path.join(root, 'comfy-core.zip');
   console.log(`Isolated test directory: ${root}`);
-  const referenceCommit = process.env.PS_BRIDGE_TEST_CORE_COMMIT;
+  const referenceCommit = process.env.WOSAI_TEST_CORE_COMMIT || process.env.PS_BRIDGE_TEST_CORE_COMMIT;
   if (referenceCommit) {
     if (!/^[a-f0-9]{40}$/.test(referenceCommit)) throw new Error('Expected a full ComfyUI reference commit SHA.');
-    if (process.env.PS_BRIDGE_TEST_CORE_ARCHIVE) await fs.copyFile(process.env.PS_BRIDGE_TEST_CORE_ARCHIVE, archive);
+    const archiveOverride = process.env.WOSAI_TEST_CORE_ARCHIVE || process.env.PS_BRIDGE_TEST_CORE_ARCHIVE;
+    if (archiveOverride) await fs.copyFile(archiveOverride, archive);
     else await download(`https://github.com/Comfy-Org/ComfyUI/archive/${referenceCommit}.zip`, archive);
     const unpacked = path.join(root, 'reference-core');
     await extract(archive, { dir: unpacked });
@@ -54,7 +57,20 @@ async function main() {
   const result = await service.update();
   await fs.writeFile(path.join(root, 'installer-log.txt'), log.join('\n'), 'utf8');
   if (!result.success) throw new Error(JSON.stringify(result));
-  const installed = path.join(core, 'custom_nodes', 'comfyui-ps-bridge-nodes');
+
+  const installed = path.join(core, 'custom_nodes', PACKAGE_DIR);
+  for (const relative of ['__init__.py', 'pyproject.toml', 'extension.json', path.join('nodes', '__init__.py'), path.join('web', 'hub-bar.js')]) {
+    const target = path.join(installed, relative);
+    const stat = await fs.stat(target).catch(() => null);
+    if (!stat || !stat.isFile()) throw new Error(`Installed package is missing ${relative}`);
+  }
+
+  // The same read-only probe the launcher ships tells us which nodes the
+  // package registers, so the server check does not depend on hard-coded ids.
+  const probed = await runProcess(python, ['-s', '-B', PROBE, 'nodes', core, installed], { timeoutMs: 300000, onLog: console.log });
+  const expected = JSON.parse(probed.trim()).nodes;
+  if (!Array.isArray(expected) || expected.length === 0) throw new Error('Probe returned no node ids.');
+
   const port = await new Promise(resolve => {
     const socket = net.createServer(); socket.listen(0, '127.0.0.1', () => { const p = socket.address().port; socket.close(() => resolve(p)); });
   });
@@ -64,9 +80,9 @@ async function main() {
   // Skip ComfyUI's recursive temp cleanup in this test. Artifacts are retained for review.
   const args = [path.join(core, 'main.py'), '--cpu', '--listen', '127.0.0.1', '--port', String(port), '--base-directory', core,
     '--user-directory', userDirectory, '--disable-auto-launch', '--disable-api-nodes', '--disable-all-custom-nodes',
-    '--whitelist-custom-nodes', 'comfyui-ps-bridge-nodes', '--database-url', 'sqlite:///:memory:'];
+    '--whitelist-custom-nodes', PACKAGE_DIR, '--database-url', 'sqlite:///:memory:'];
   await fs.writeFile(bootstrap, `import sys\nsys.dont_write_bytecode = True\nsys.path.insert(0, ${JSON.stringify(referenceDependencies)})\nsys.path.insert(0, ${JSON.stringify(dependencies)})\nsys.path.insert(0, ${JSON.stringify(core)})\nsys.argv = ${JSON.stringify(args)}\nimport main\nmain.cleanup_temp = lambda: None\nloop, server, start = main.start_comfyui()\nloop.run_until_complete(start())\n`, 'utf8');
-  const server = spawn(python, ['-s', '-B', bootstrap], { cwd: root, windowsHide: true, env: { ...process.env, PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8', PS_BRIDGE_AUTH_TOKEN: '', PS_BRIDGE_ALLOW_LAN: '0', PS_BRIDGE_DATA_DIR: path.join(root, 'bridge-data') } });
+  const server = spawn(python, ['-s', '-B', bootstrap], { cwd: root, windowsHide: true, env: { ...process.env, PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8' } });
   const output = [];
   server.stdout.on('data', data => output.push(data));
   server.stderr.on('data', data => output.push(data));
@@ -80,36 +96,9 @@ async function main() {
       await new Promise(resolve => setTimeout(resolve, 1000));
     }
     if (!catalog) throw new Error('Isolated ComfyUI did not become ready.');
-    const expected = ['VP_Image', 'VP_SendToPS', 'VP_Seed', 'VP_Slider', 'VP_Prompt', 'VP_Batch'];
-    for (const name of expected) if (!catalog[name]) throw new Error(`Node missing: ${name}`);
-    const health = await (await fetch(`${base}/ps-bridge/v3/health`)).json();
-    if (!health.ok || health.data.contractVersion !== 3) throw new Error('Bridge health check failed.');
-    console.log('All six nodes and Bridge health endpoint loaded. Running the public model-free example…');
-    const png = await sharp({ create: { width: 64, height: 48, channels: 4, background: { r: 45, g: 170, b: 210, alpha: 0.5 } } }).png().toBuffer();
-    const upload = new FormData(); upload.append('image', new Blob([png], { type: 'image/png' }), 'bridge-smoke.png');
-    const uploaded = await (await fetch(`${base}/upload/image`, { method: 'POST', body: upload })).json();
-    const workflow = JSON.parse(await fs.readFile(path.join(installed, 'data', 'workflows', 'example-roundtrip.json'), 'utf8'));
-    workflow['1'].inputs.file_name = uploaded.name;
-    workflow['2'].inputs.value = 1;
-    workflow['3'].inputs.value = 2;
-    const queued = await (await fetch(`${base}/prompt`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: workflow, client_id: crypto.randomUUID() }) })).json();
-    if (!queued.prompt_id) throw new Error(`Queue rejected: ${JSON.stringify(queued)}`);
-    let history;
-    for (let attempt = 0; attempt < 90; attempt++) {
-      history = (await (await fetch(`${base}/history/${queued.prompt_id}`)).json())[queued.prompt_id];
-      if (history) break;
-      await new Promise(resolve => setTimeout(resolve, 1000));
-    }
-    if (!history || history.status.status_str !== 'success') throw new Error(`Execution failed: ${JSON.stringify(history)}`);
-    const images = history.outputs['6'].images;
-    if (images.length !== 2) throw new Error(`Expected two output images, got ${images.length}`);
-    for (const [index, entry] of images.entries()) {
-      const image = Buffer.from(await (await fetch(`${base}/view?${new URLSearchParams(entry)}`)).arrayBuffer());
-      const metadata = await sharp(image).metadata();
-      if (metadata.format !== 'png' || metadata.width !== 64 || metadata.height !== 48 || metadata.channels !== 4) throw new Error('Unexpected output image shape.');
-      await fs.writeFile(path.join(root, `result-${index + 1}.png`), image);
-    }
-    const report = { installer: result, nodes: expected, health: health.data, promptId: queued.prompt_id, outputCount: images.length, image: { format: 'png', width: 64, height: 48, channels: 4 }, history };
+    const missing = expected.filter(name => !catalog[name]);
+    if (missing.length) throw new Error(`Registered node missing from the server: ${missing.join(', ')}`);
+    const report = { installer: result, installed, nodes: expected, objectInfoCount: Object.keys(catalog).length };
     await fs.writeFile(path.join(root, 'report.json'), JSON.stringify(report, null, 2) + '\n', 'utf8');
     console.log(`LIVE CHECK PASSED: ${path.join(root, 'report.json')}`);
   } finally {

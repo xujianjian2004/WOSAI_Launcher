@@ -150,7 +150,7 @@
     "gitPathDesc": "留空則使用便攜包內建 Git 版本管理器",
     "networkSettings": "網路設定",
     "gitMirror": "Git 國內映象",
-    "gitMirrorDesc": "加速 Git 克隆、拉取及 PS 外掛下載",
+    "gitMirrorDesc": "加速 Git 克隆與拉取",
     "pypiMirror": "PyPI 國內映象",
     "pypiMirrorDesc": "加速 Python 依賴包安裝 (pip)",
     "hfMirror": "HuggingFace 國內映象",
@@ -162,7 +162,7 @@
       "version": "已安裝版本",
       "notInstalled": "未安裝",
       "externalVersion": "手動安裝 {{version}}",
-      "installHint": "請安裝 WOSAI-ComfyUI，以獲得節點美化、解析度選擇等增強功能。",
+      "installHint": "請安裝 WOSAI-ComfyUI，以獲得配色、佈局、連線、收藏、高亮等增強功能。",
       "channel": "更新來源：公開 main",
       "directory": "ComfyUI 節點安裝目錄",
       "detecting": "正在識別安裝目錄…",
@@ -554,6 +554,6 @@
   },
   "resources": {
     "title": "資源",
-    "subtitle": "安裝與更新隨 ComfyUI 一起執行的節點"
+    "subtitle": "安裝推薦外掛，增強 ComfyUI 前端體驗"
   }
 }

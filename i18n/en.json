@@ -150,7 +150,7 @@
     "gitPathDesc": "Leave empty to use built-in Git manager",
     "networkSettings": "Network Settings",
     "gitMirror": "Git Mirror",
-    "gitMirrorDesc": "Accelerate Git clone/pull and PS plugin download",
+    "gitMirrorDesc": "Accelerate Git clone and pull",
     "pypiMirror": "PyPI Mirror",
     "pypiMirrorDesc": "Accelerate Python package installation (pip)",
     "hfMirror": "HuggingFace Mirror",
@@ -162,7 +162,7 @@
       "version": "Installed version",
       "notInstalled": "Not installed",
       "externalVersion": "manual {{version}}",
-      "installHint": "Install WOSAI-ComfyUI for the node enhancements and visual tools.",
+      "installHint": "Install WOSAI-ComfyUI for themes, layout, wiring, favourites and highlighting.",
       "channel": "Update source: public main",
       "directory": "ComfyUI node installation directory",
       "detecting": "Detecting installation directory…",
@@ -554,6 +554,6 @@
   },
   "resources": {
     "title": "Resources",
-    "subtitle": "Install and update the nodes that run alongside ComfyUI"
+    "subtitle": "Recommended plugins that enhance the ComfyUI front end"
   }
 }

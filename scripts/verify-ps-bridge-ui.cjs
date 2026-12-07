@@ -22,7 +22,7 @@ async function main() {
   await fs.mkdir(output, { recursive: true });
   await app.whenReady();
   const settings = { pythonPath: '', gitPath: '', customArgs: '', useGithubMirror: false, githubMirrorUrl: 'https://ghproxy.net/', useGitHubProxy: false, usePypiMirror: false, pypiMirrorUrl: 'https://pypi.tuna.tsinghua.edu.cn/simple', useHfMirror: false, hfMirrorUrl: 'https://hf-mirror.com' };
-  let state = { state: 'notInstalled', code: 'READY', canUpdate: true, installPath: 'C:\\ComfyUI_windows_portable\\ComfyUI\\custom_nodes\\comfyui-ps-bridge-nodes', repositoryUrl: 'https://github.com/AIGCTV/comfyui-ps-bridge-nodes' };
+  let state = { state: 'notInstalled', code: 'READY', canUpdate: true, installPath: 'C:\\ComfyUI_windows_portable\\ComfyUI\\custom_nodes\\WOSAI-ComfyUI', repositoryUrl: 'https://github.com/xujianjian2004/WOSAI-ComfyUI' };
   let scenario = 'success';
   let window;
   let opened = 0, updateCalls = 0;
@@ -53,9 +53,9 @@ async function main() {
       window.webContents.send('ps-bridge-progress', state.progress);
       await delay(2400);
       const result = scenario === 'success'
-        ? { success: true, code: 'INSTALLED', version: '0.3.2', commit: '9acc82de6b6fd5a9f128e066156227f709f28a42', restartRequired: true }
+        ? { success: true, code: 'INSTALLED', version: '1.0.0', commit: 'c41a7f9b2d3e4f5061728394a5b6c7d8e9f0a1b2', restartRequired: true }
         : { success: false, code: 'DEPENDENCY_FAILED', message: 'Fixture: dependency download timed out. The installed node directory was preserved.' };
-      state = { ...state, state: 'installed', canUpdate: true, version: '0.3.2', commit: '9acc82de6b6fd5a9f128e066156227f709f28a42', lastResult: result };
+      state = { ...state, state: 'installed', canUpdate: true, version: '1.0.0', commit: 'c41a7f9b2d3e4f5061728394a5b6c7d8e9f0a1b2', lastResult: result };
       return result;
     },
   })) ipcMain.handle(channel, handler);
@@ -117,7 +117,7 @@ async function main() {
   for (const label of ['启动', '控制台', '版本', '资源', '维护', '设置']) {
     assert.ok(await evaluate(`[...document.querySelectorAll('button')].some(button => button.textContent.trim() === ${JSON.stringify(label)})`));
   }
-  // The PS Bridge panel lives on the Resources page.
+  // The WOSAI-ComfyUI panel lives on the Resources page.
   await click('资源', 'Resources');
   await waitFor('安装节点', 'Install nodes');
   assert.equal(await evaluate(`document.querySelector('#ps-bridge-path').readOnly`), true);
@@ -131,7 +131,7 @@ async function main() {
   await screenshot('02-downloading.png');
   await waitFor('节点安装 / 更新完成', 'Node installation / update completed');
   assert.equal(updateCalls, 1);
-  assert.ok((await text()).includes('0.3.2 · 9acc82d'));
+  assert.ok((await text()).includes('1.0.0 · c41a7f9'));
   await screenshot('03-completed.png');
   scenario = 'failure';
   await click('更新节点', 'Update nodes');
@@ -152,7 +152,7 @@ async function main() {
     await click('重新检查', 'Check again');
     // A previous fixture error is intentionally retained until a new operation; reload the component to display the real state.
     await window.reload(); await delay(500); await click('资源', 'Resources');
-    await waitFor('请安装 comfyui-ps-bridge-nodes');
+    await waitFor('请安装 WOSAI-ComfyUI');
     assert.equal(state.canUpdate, true);
     assert.ok(!(await text()).includes('移出 custom_nodes'));
     await screenshot('06-current-environment.png');

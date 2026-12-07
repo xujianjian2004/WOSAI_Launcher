@@ -1,6 +1,6 @@
 'use strict';
 
-// PS Bridge installation and custom node management
+// WOSAI-ComfyUI installation and custom node management
 const fs = require('fs');
 const { shell } = require('electron');
 const environment = require('../environment.cjs');

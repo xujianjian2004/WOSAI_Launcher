@@ -110,6 +110,7 @@ Double-click `WOSAI_Launcher_1.0.0_windows_x64.exe`. On first launch the environ
 - **Console**: exporting logs opens a confirmation dialog and then the system save dialog; a cleared log can be undone within 8 seconds. "Terminate process / One-click launch" carry text, while "open terminal / clear" are icon-only.
 - **Versions → Extensions**: columns are Enabled / Extension / Repository / Version / Updated / Actions, and the dividers can be dragged to resize them; extensions with new commits float to the top under an "Updates available (N)" header; **Latest** is grey and not clickable and only turns into a red **Update** when a new commit is detected; "Update all" carries a count badge and its icon spins while the batch runs.
 - **Maintenance → Environment**: the search box filters the installed packages; picking a mirror in the dropdown applies it immediately and the speed test reports the latency of every source.
+- **Resources**: **Recommended plugin** installs and updates WOSAI-ComfyUI in one click, showing the installed version, commit and directory; restart ComfyUI afterwards.
 
 See [docs/UserGuide.md](docs/UserGuide.md) and [docs/UserGuide_CN.md](docs/UserGuide_CN.md) for the full walkthrough.
 
@@ -139,7 +140,7 @@ node --test scripts/*.test.cjs  # same thing
 | `encoding.test.cjs` | Log decoding, ANSI stripping, emoji / control-character sanitising |
 | `environment.test.cjs` | Layout detection and Python / Git resolution for all four layouts |
 | `custom-nodes-service.test.cjs` | Listing, enabling, updating, uninstalling, path-escape guards |
-| `ps-bridge-service.test.cjs` | WOSAI node install, adoption of manual installs, verification, ZIP extraction |
+| `ps-bridge-service.test.cjs` | WOSAI-ComfyUI install, adoption of manual installs, verification, ZIP extraction |
 | `env-service.test.cjs` | pip operations, version lookup, requirements parsing |
 | `backup-service.test.cjs` | Backup / restore / migrate and the pre-checks |
 | `hardware-stats.test.cjs` | Hardware sampling and degradation |

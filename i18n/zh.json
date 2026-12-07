@@ -150,7 +150,7 @@
     "gitPathDesc": "留空则使用便携包内置 Git 版本管理器",
     "networkSettings": "网络设置",
     "gitMirror": "Git 国内镜像",
-    "gitMirrorDesc": "加速 Git 克隆、拉取及 PS 插件下载",
+    "gitMirrorDesc": "加速 Git 克隆与拉取",
     "pypiMirror": "PyPI 国内镜像",
     "pypiMirrorDesc": "加速 Python 依赖包安装 (pip)",
     "hfMirror": "HuggingFace 国内镜像",
@@ -162,7 +162,7 @@
       "version": "已安装版本",
       "notInstalled": "未安装",
       "externalVersion": "手动安装 {{version}}",
-      "installHint": "请安装 WOSAI-ComfyUI，以获得节点美化、分辨率选择等增强功能。",
+      "installHint": "请安装 WOSAI-ComfyUI，以获得配色、布局、连线、收藏、高亮等增强功能。",
       "channel": "更新来源：公开 main",
       "directory": "ComfyUI 节点安装目录",
       "detecting": "正在识别安装目录…",
@@ -554,6 +554,6 @@
   },
   "resources": {
     "title": "资源",
-    "subtitle": "安装与更新随 ComfyUI 一起运行的节点"
+    "subtitle": "安装推荐插件，增强 ComfyUI 前端体验"
   }
 }

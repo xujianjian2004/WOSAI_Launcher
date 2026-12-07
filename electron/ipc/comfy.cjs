@@ -21,7 +21,7 @@ function registerComfyIpc(ctx) {
     // Start ComfyUI
     ipcMain.handle('start-comfy', async (event, settings, mode) => {
       if (await psBridgeService.isInstalling()) {
-        throw new Error('PS Bridge 节点正在安装或更新，请等待完成后再启动 ComfyUI。');
+        throw new Error('WOSAI-ComfyUI 正在安装或更新，请等待完成后再启动 ComfyUI。');
       }
       if (comfyProcess) {
         sendLog('ComfyUI 已在运行中', 'error');

@@ -185,7 +185,7 @@ function createWindow() {
   mainWindow.on('close', event => {
     if (psBridgeService.isBusy()) {
       event.preventDefault();
-      sendLog('PS Bridge 节点正在安装或更新，请等待完成后再关闭启动器。', 'system');
+      sendLog('WOSAI-ComfyUI 正在安装或更新，请等待完成后再关闭启动器。', 'system');
     }
   });
 
@@ -418,7 +418,7 @@ ipcMain.handle('get-launcher-version', async () => {
   }
 });
 
-// PS Bridge node installation (public main source snapshots only).
+// WOSAI-ComfyUI plugin installation (public main source snapshots only).
 const { createPSBridgeService } = require('./ps-bridge-service.cjs');
 const psBridgeService = createPSBridgeService({
   getRoot: getComfyDir,

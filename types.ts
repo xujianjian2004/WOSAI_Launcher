@@ -42,7 +42,7 @@ export interface AppSettings {
   useHfMirror: boolean;
   hfMirrorUrl: string;
   modelsPath?: string;  // Shared models directory path
-  psPluginPath?: string; // Legacy value retained for compatibility; not used by PS Bridge.
+  psPluginPath?: string; // Legacy value retained for compatibility; unused by the WOSAI-ComfyUI plugin.
 }
 
 // A custom node installed in ComfyUI/custom_nodes
@@ -347,7 +347,7 @@ declare global {
       onComfyStatus: (callback: (status: { phase: 'starting' | 'running' | 'stopping' | 'stopped' | 'crashed', code?: number | null }) => void) => () => void;
       // Sync the dependencies of the freshly checked-out version
       runUpdateScript: () => Promise<{ success: boolean, message?: string }>;
-      // PS Bridge node installation
+      // WOSAI-ComfyUI plugin installation
       getPSBridgeStatus: () => Promise<PSBridgeStatus>;
       updatePSBridge: () => Promise<PSBridgeResult>;
       openPSBridgeDirectory: () => Promise<{ success: boolean; message?: string }>;

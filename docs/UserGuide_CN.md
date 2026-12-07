@@ -11,7 +11,7 @@
 | 1 | [▶️ 启动 (Dashboard)](#1-启动-dashboard) | 启动 ComfyUI、查看硬件状态 |
 | 2 | [🖥️ 控制台 (Console)](#2-控制台-console) | 实时日志与进程控制 |
 | 3 | [📚 版本 (Versions)](#3-版本-versions) | 内核历史、已装插件、插件商店 |
-| 4 | [📦 资源 (Resources)](#4-资源-resources) | 安装与更新 PS Bridge 节点 |
+| 4 | [📦 资源 (Resources)](#4-资源-resources) | 推荐安装插件：安装与更新 WOSAI-ComfyUI |
 | 5 | [🧰 维护 (Maintenance)](#5-维护-maintenance) | Python 包管理、环境备份 |
 | 6 | [⚙️ 设置 (Settings)](#6-设置-settings) | 语言、模型共享、启动参数、环境、网络 |
 | — | [🎨 外观 (Appearance)](#7-外观-appearance) | 六套配色主题 |

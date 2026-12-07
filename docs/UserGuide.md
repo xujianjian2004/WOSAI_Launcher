@@ -11,7 +11,7 @@ The launcher has six pages in the sidebar and two entries at the bottom:
 | 1 | [▶️ Dashboard](#1-dashboard) | Start ComfyUI, watch the hardware |
 | 2 | [🖥️ Console](#2-console) | Live logs and process control |
 | 3 | [📚 Versions](#3-versions) | Kernel history, installed extensions, extension store |
-| 4 | [📦 Resources](#4-resources) | Install and update the PS Bridge node |
+| 4 | [📦 Resources](#4-resources) | Recommended plugin: install and update WOSAI-ComfyUI |
 | 5 | [🧰 Maintenance](#5-maintenance) | Python packages, environment backup |
 | 6 | [⚙️ Settings](#6-settings) | Language, model sharing, arguments, environment, network |
 | — | [🎨 Appearance](#7-appearance) | Six colour themes |

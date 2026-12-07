@@ -19,7 +19,14 @@ assertClean(scanSource());
 assertClean(scanHistory());
 const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
 const { git, sourceSnapshot, assertNewVersion } = require('./release-policy.cjs');
-assertNewVersion(pkg.version, git(['tag', '--list']).trim().split('\n'));
+// Same-version rebuilds are refused by default. Setting WOSAI_ALLOW_VERSION_REBUILD=1
+// re-packs an already tagged version for local use only; publish-release.cjs still
+// rejects it, so such a build can never be uploaded over the existing release.
+if (process.env.WOSAI_ALLOW_VERSION_REBUILD === '1') {
+    console.warn(`[build-release] rebuilding tagged version ${pkg.version}; this build is local only and cannot be published`);
+} else {
+    assertNewVersion(pkg.version, git(['tag', '--list']).trim().split('\n'));
+}
 const date = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit'
 }).format(new Date()).replaceAll('-', '');
@@ -75,7 +82,7 @@ fs.writeFileSync(path.join(staging, 'release-manifest.json'), JSON.stringify({
     extraFiles: config.extraFiles,
     excluded: ['.env*', 'launcher-settings.json', 'rh-config.json', '.git', '.cache',
         'scripts', 'test fixtures', 'logs', 'ComfyUI', 'models', 'user data'],
-    emptyData: 'No user settings, credentials, installed PS nodes or ComfyUI data are bundled.',
+    emptyData: 'No user settings, credentials, installed plugins or ComfyUI data are bundled.',
     runtimeConfig: 'launcher-settings.json is initialized at runtime in the launcher directory.',
     signing: 'Unsigned, as configured in package.json; publish SHA-256 checksums.',
     exe: config.portable.artifactName,

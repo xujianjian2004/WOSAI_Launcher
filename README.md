@@ -110,6 +110,7 @@ ComfyUI_windows_portable/
 - **控制台**：导出日志会先弹确认框再唤起系统另存对话框；清空后可 8 秒内撤销；「终止进程 / 一键启动」带文字，「打开终端 / 清空」只留图标。
 - **版本 → 插件**：列为 启用 / 插件名 / 仓库链接 / 版本 ID / 更新日期 / 操作，列宽可拖动调整；有更新的插件自动置顶并标注「待更新（N 个）」；「最新」灰色不可点，检测到新提交才变红色「更新」；工具栏右侧「一键更新」带待更新数量角标，更新期间图标转动。
 - **维护 → 环境**：搜索框过滤已装包；右侧镜像源下拉选中即生效，测速结果显示各源延迟。
+- **资源**：「推荐安装插件」一键安装 / 更新 WOSAI-ComfyUI，显示已装版本、提交号与安装目录，更新后重启 ComfyUI 生效。
 
 更多细节见 [docs/UserGuide_CN.md](docs/UserGuide_CN.md) 与 [docs/UserGuide.md](docs/UserGuide.md)。
 
@@ -139,7 +140,7 @@ node --test scripts/*.test.cjs  # 同上
 | `encoding.test.cjs` | 日志解码、ANSI 剥离、emoji/控制符清洗 |
 | `environment.test.cjs` | 四种布局识别与 Python / Git 解析 |
 | `custom-nodes-service.test.cjs` | 插件启停、更新、卸载、目录越界防护 |
-| `ps-bridge-service.test.cjs` | PS Bridge 安装、接管、校验与 ZIP 解包 |
+| `ps-bridge-service.test.cjs` | WOSAI-ComfyUI 安装、接管、校验与 ZIP 解包 |
 | `env-service.test.cjs` | pip 操作、版本查询、清单解析 |
 | `backup-service.test.cjs` | 备份 / 还原 / 迁移与预检 |
 | `hardware-stats.test.cjs` | 硬件采样与降级 |

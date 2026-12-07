@@ -10,8 +10,8 @@ interface ResourcesPageProps {
 
 /**
  * Resources holds the things that get installed next to ComfyUI rather than
- * launcher preferences, so the PS bridge lives here instead of inside the
- * settings form where it read like another checkbox.
+ * launcher preferences, so the WOSAI-ComfyUI plugin lives here instead of inside
+ * the settings form where it read like another checkbox.
  */
 export const ResourcesPage: React.FC<ResourcesPageProps> = ({ settings, onViewLogs }) => {
     const { t } = useTranslation();

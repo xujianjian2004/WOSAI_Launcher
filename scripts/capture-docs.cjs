@@ -66,7 +66,7 @@ const PACKAGES = [
 
 const NODES = [
   ['ComfyUI-Manager', 'git', 'https://github.com/ltdrdata/ComfyUI-Manager', 'master', 'a1b2c3d', '2026-09-14', 'Manager for ComfyUI custom nodes'],
-  ['ComfyUI-PS-Bridge-Nodes', 'git', 'https://github.com/AIGCTV/comfyui-ps-bridge-nodes', 'main', '9acc82d', '2026-10-02', 'Bridge ComfyUI and Photoshop'],
+  ['WOSAI-ComfyUI', 'git', 'https://github.com/xujianjian2004/WOSAI-ComfyUI', 'main', 'c41a7f9', '2026-12-06', 'Themes, layout, wiring, favourites and highlighting'],
   ['rgthree', 'git', 'https://github.com/rgthree/rgthree-comfy', 'main', '5f7c1e2', '2026-08-30', 'Workflow nodes for ComfyUI'],
   ['ComfyUI-VideoHelperSuite', 'git', 'https://github.com/Kosinkadink/ComfyUI-VideoHelperSuite', 'main', 'c3d4e5f', '2026-09-01', 'Video processing nodes'],
   ['was-node-suite-comfyui', 'git', 'https://github.com/javaknight/was-node-suite-comfyui', 'main', 'e6f7a8b', '2026-07-22', 'Text and image utilities']
@@ -168,10 +168,10 @@ async function main() {
       state: 'installed',
       code: 'READY',
       canUpdate: true,
-      installPath: 'C:\\ComfyUI_windows_portable\\ComfyUI\\custom_nodes\\comfyui-ps-bridge-nodes',
-      version: '0.3.2',
-      commit: '9acc82de6b6fd5a9f128e066156227f709f28a42',
-      repositoryUrl: 'https://github.com/AIGCTV/comfyui-ps-bridge-nodes'
+      installPath: 'C:\\ComfyUI_windows_portable\\ComfyUI\\custom_nodes\\WOSAI-ComfyUI',
+      version: '1.0.0',
+      commit: 'c41a7f9b2d3e4f5061728394a5b6c7d8e9f0a1b2',
+      repositoryUrl: 'https://github.com/xujianjian2004/WOSAI-ComfyUI'
     }),
     'mirror-test': () => ({ ok: true, results: [] })
   };

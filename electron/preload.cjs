@@ -54,7 +54,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
         ipcRenderer.on('comfy-status', listener);
         return () => ipcRenderer.removeListener('comfy-status', listener);
     },
-    // PS Bridge node installation
+    // WOSAI-ComfyUI plugin installation
     getPSBridgeStatus: () => ipcRenderer.invoke('get-ps-bridge-status'),
     updatePSBridge: () => ipcRenderer.invoke('update-ps-bridge'),
     openPSBridgeDirectory: () => ipcRenderer.invoke('open-ps-bridge-directory'),
