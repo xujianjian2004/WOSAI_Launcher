@@ -15,14 +15,14 @@
 
 GitHub Security 工作流和原生 secret scanning/push protection 是补充防线。上传后的检查不能阻止秘密首次公开；不要跳过本地 hooks。GitHub 推送保护不能保证识别所有供应商或任意格式的 API Key。
 
-## 下一次真正发布时
+## 发布流程
 
-1. 拉取已清理的最新代码和 tags；在新克隆安装 hooks。
-2. 更新 package.json 和 package-lock.json 的版本，必须高于已有版本；新增 `docs/Release_<版本>.md`。
-3. 运行 `npm run test:security`、项目相关测试和 `npm run security:check`、`npm run security:history`。
-4. 运行 `npm run release:build`。旧的 electron:build 命令统一转到这一个流程。
-5. 检查本地程序启动与需要验证的业务功能。提交对应源码和 build-info.json，创建版本 tag，推送；pre-push 再次检查。
-6. 执行 `npm run release:publish -- <本次发布目录>`。
+1. 拉取已清理的最新代码；在新克隆安装 hooks（`npm run security:install-hooks`）。
+2. 更新 `package.json` 与 `package-lock.json` 的版本，必须高于所有已有 tag（当前基线 1.0.0，tag 已清空）；新增 `docs/Release_<版本>.md`，并同步 README 的版本与截图。
+3. 运行 `npm run test:security`、`npm test`、`npm run security:check`、`npm run security:history`。
+4. 运行 `npm run release:build`（`electron:build*` 都转到这一个流程）。
+5. 检查本地启动与关键业务功能；提交源码和 `build-info.json` 并推送，pre-push 再次扫描。
+6. 需要公开发布时执行 `npm run release:publish -- <本次发布目录>`；若要打 tag，须在发布后创建，且后续版本号必须更高。
 
 ## 自动构建关卡
 

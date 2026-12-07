@@ -3,6 +3,8 @@
 > 源项目：`D:\comfyui_envtools`（ComfyUI 环境维护小工具 v3.0.3，PySide6 桌面程序）
 > 目标项目：`D:\V-comfyui-launcher`（WOSAI 万象启动器，Electron + React）
 > 本文只做**能力盘点与迁移设计**，附高保真设计稿 `environment-backup-mockup.html`。实现阶段按第 11 节分批落地。
+>
+> **当前状态（2026-12）**：P0–P3 均已实现，见 §10.5。文中 P0 行写的「备份页为占位页」是当时的阶段状态，现由 P2 取代；界面与行为以代码（`components/EnvironmentPage.tsx`、`components/BackupPage.tsx`、`electron/env-service.cjs`、`electron/backup-service.cjs`）为准。
 
 ---
 
