@@ -91,10 +91,10 @@
 ---
 
 ## 4. 📦 资源 (Resources)
-安装与更新 PS Bridge 节点，即 ComfyUI 与 Photoshop 的联动通道。详见 [安装说明](PSBridgeInstallation.md)。
+安装与更新 [WOSAI-ComfyUI](https://github.com/xujianjian2004/WOSAI-ComfyUI) 节点包，为 ComfyUI 提供节点美化与可视化增强。详见 [安装说明](WOSAIInstallation.md)。
 
-*   **节点目录**: 显示识别到的 `custom_nodes/comfyui-ps-bridge-nodes` 路径。该路径只读，由启动器决定节点装在哪里。
-*   **安装 / 更新**: 下载公开 `main` 分支的最新提交，安装 Python 依赖，并验证六个节点能否正常导入。
+*   **节点目录**: 显示识别到的 `custom_nodes/WOSAI-ComfyUI` 路径。该路径只读，由启动器决定节点装在哪里。
+*   **安装 / 更新**: 下载公开 `main` 分支的最新提交，安装 Python 依赖，并验证节点能否正常注册。
 *   **接管手动安装**: 如果目标目录里是通过 Git 或节点管理器手动装的副本，点击安装会用官方版本替换它，旧目录会完整保留为备份。
 *   **重启**: 安装或更新成功后，重启 ComfyUI 并按 Ctrl+F5 刷新浏览器。
 

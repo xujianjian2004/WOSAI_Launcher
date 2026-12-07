@@ -13,12 +13,11 @@ const { readJson, download, extractArchive, mirrorUrl } = require('../electron/p
 const A = 'a'.repeat(40), B = 'b'.repeat(40);
 const required = {
   '__init__.py': '# fixture\n',
-  'pyproject.toml': '[project]\nname = "aigctv-ps-bridge-nodes"\nversion = "0.3.2"\n',
+  'pyproject.toml': '[project]\nname = "WOSAI-ComfyUI"\nversion = "2.1.10"\n',
   'requirements.txt': 'rfc8785==0.1.4\njsonschema>=4.20,<5\n',
-  'ps_bridge/nodes.py': '# six nodes\n',
-  'ps_bridge/protocol.py': '# protocol\n',
-  'ps_bridge/routes.py': '# routes\n',
-  'js/bridge.js': '// frontend\n',
+  'extension.json': '{}\n',
+  'nodes/__init__.py': '# node registry\n',
+  'web/hub-bar.js': '// frontend\n',
 };
 
 // Small stored-ZIP fixture writer; archive validation uses the real ZIP reader.
@@ -48,7 +47,7 @@ function zipEntries(entries) {
 }
 
 function archive(sha, extra = {}) {
-  return zipEntries(Object.entries({ ...required, ...extra }).map(([name, data]) => ({ name: `comfyui-ps-bridge-nodes-${sha}/${name}`, data })));
+  return zipEntries(Object.entries({ ...required, ...extra }).map(([name, data]) => ({ name: `WOSAI-ComfyUI-${sha}/${name}`, data })));
 }
 
 async function fixture(t, overrides = {}) {
@@ -59,7 +58,7 @@ async function fixture(t, overrides = {}) {
   await fs.writeFile(path.join(root, 'ComfyUI', 'comfy_api', 'latest', '__init__.py'), '# fixture\n', 'utf8');
   await fs.mkdir(path.join(root, 'python_embeded'));
   await fs.writeFile(path.join(root, 'python_embeded', 'python.exe'), '', 'utf8');
-  const state = { sha: A, archives: { [A]: archive(A), [B]: archive(B, { 'js/bridge.js': '// changed\n' }) }, requests: [], calls: [], running: false, stages: [], settings: {} };
+  const state = { sha: A, archives: { [A]: archive(A), [B]: archive(B, { 'web/hub-bar.js': '// changed\n' }) }, requests: [], calls: [], running: false, stages: [], settings: {} };
   const server = http.createServer((req, res) => {
     state.requests.push(req.url);
     if (req.url === '/metadata') { res.end(JSON.stringify({ sha: state.sha })); return; }
@@ -84,7 +83,7 @@ async function fixture(t, overrides = {}) {
     }, ...overrides,
   };
   const service = createPSBridgeService(options);
-  return { root, state, options, service, base, target: path.join(root, 'ComfyUI', 'custom_nodes', 'comfyui-ps-bridge-nodes') };
+  return { root, state, options, service, base, target: path.join(root, 'ComfyUI', 'custom_nodes', 'WOSAI-ComfyUI') };
 }
 
 test('fresh install uses fixed SHA, records inventory, and repeated install does not run pip', async t => {
@@ -93,7 +92,7 @@ test('fresh install uses fixed SHA, records inventory, and repeated install does
   const first = await f.service.update();
   assert.equal(first.code, 'INSTALLED', first.message);
   assert.equal(first.restartRequired, true);
-  assert.equal(f.state.lastDownloadUrl, `https://github.com/AIGCTV/comfyui-ps-bridge-nodes/archive/${A}.zip`);
+  assert.equal(f.state.lastDownloadUrl, `https://github.com/xujianjian2004/WOSAI-ComfyUI/archive/${A}.zip`);
   const receipt = JSON.parse(await fs.readFile(path.join(f.target, RECEIPT), 'utf8'));
   assert.equal(receipt.commit, A);
   assert.equal(receipt.files.length, Object.keys(required).length);
@@ -101,7 +100,7 @@ test('fresh install uses fixed SHA, records inventory, and repeated install does
   assert.equal(second.code, 'UP_TO_DATE');
   assert.equal(second.restartRequired, false);
   assert.equal(f.state.calls.filter(call => call.args.includes('pip')).length, 1);
-  assert.equal((await f.service.getStatus()).version, '0.3.2');
+  assert.equal((await f.service.getStatus()).version, '2.1.10');
 });
 
 test('same-version new commit preserves user data, removes retired source via snapshot, and retains backup outside custom_nodes', async t => {
@@ -114,7 +113,7 @@ test('same-version new commit preserves user data, removes retired source via sn
   f.state.sha = B;
   const result = await f.service.update();
   assert.equal(result.code, 'INSTALLED', result.message);
-  assert.equal(result.version, '0.3.2');
+  assert.equal(result.version, '2.1.10');
   assert.equal(await fs.readFile(path.join(f.target, 'data', 'bridge-v3', '用户.json'), 'utf8'), '{"prompt":"你好"}');
   assert.equal((await fs.stat(path.join(f.target, 'empty-user-folder'))).isDirectory(), true);
   await assert.rejects(fs.stat(path.join(f.target, 'retired.py')), { code: 'ENOENT' });
@@ -173,7 +172,7 @@ test('a copy installed by hand is adopted, replaced by the official build, and k
   assert.equal(status.state, 'notInstalled');
   assert.equal(status.canUpdate, true);
   assert.equal(status.externalInstall, true);
-  assert.equal(status.externalVersion, '0.3.2');
+  assert.equal(status.externalVersion, '2.1.10');
 
   const result = await f.service.update();
   assert.equal(result.code, 'INSTALLED', result.message);
@@ -267,7 +266,7 @@ test('download handles relative redirect, rate limit, timeout, and interrupted b
 
 test('unsafe archives are rejected before extraction creates directories', async t => {
   const f = await fixture(t);
-  const prefix = `comfyui-ps-bridge-nodes-${A}/`;
+  const prefix = `WOSAI-ComfyUI-${A}/`;
   const cases = [
     [{ name: `${prefix}../escape.txt` }],
     [{ name: `${prefix}C:/escape.txt` }],

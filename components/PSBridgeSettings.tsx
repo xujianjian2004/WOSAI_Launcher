@@ -79,7 +79,7 @@ export const PSBridgeSettings: React.FC<{ settings: AppSettings, onViewLogs?: ()
             <div className="ui-panel">
                 <div className="ui-row">
                     <div className="ui-row-label">
-                        <div className="ui-row-title">ComfyUI PS Bridge Nodes</div>
+                        <div className="ui-row-title">WOSAI-ComfyUI</div>
                         <div className="ui-row-desc">{t('settings.bridge.description')}</div>
                     </div>
                     <div className="ui-row-control">
@@ -91,7 +91,7 @@ export const PSBridgeSettings: React.FC<{ settings: AppSettings, onViewLogs?: ()
                                     ? t('settings.bridge.externalVersion', { version: status.externalVersion || '?' })
                                     : t('settings.bridge.notInstalled')}
                         </span>
-                        <button type="button" onClick={() => window.electronAPI?.openUrl('https://github.com/AIGCTV/comfyui-ps-bridge-nodes')}
+                        <button type="button" onClick={() => window.electronAPI?.openUrl('https://github.com/xujianjian2004/WOSAI-ComfyUI')}
                             disabled={!available} className="ui-btn-secondary px-3 py-1.5 text-xs">
                             <ExternalLink size={13} />{t('settings.bridge.project')}
                         </button>

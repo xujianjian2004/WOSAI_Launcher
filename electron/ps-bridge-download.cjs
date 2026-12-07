@@ -18,7 +18,7 @@ class BridgeError extends Error {
 }
 
 const fail = (code, message) => { throw new BridgeError(code, message); };
-const REPOSITORY = 'AIGCTV/comfyui-ps-bridge-nodes';
+const REPOSITORY = 'xujianjian2004/WOSAI-ComfyUI';
 const REPO_URL = `https://github.com/${REPOSITORY}`;
 
 function mirrorUrl(url, settings = {}) {
@@ -108,7 +108,7 @@ function safeRelative(name) {
 
 // Preflight the entire central directory BEFORE extract-zip creates any paths.
 async function validateZip(zipPath, sha) {
-  const root = `comfyui-ps-bridge-nodes-${sha}`;
+  const root = `${REPOSITORY.split('/').pop()}-${sha}`;
   await new Promise((resolve, reject) => {
     yauzl.open(zipPath, { lazyEntries: true, strictFileNames: true }, (error, zip) => {
       if (error) { reject(new BridgeError('ARCHIVE_INVALID', error.message)); return; }

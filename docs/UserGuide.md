@@ -91,10 +91,10 @@ Three tabs: the ComfyUI kernel history, the extensions you already have, and the
 ---
 
 ## 4. 📦 Resources
-Install and update the PS Bridge node, the ComfyUI ↔ Photoshop link. See the [installation guide](PSBridgeInstallation.md).
+Install and update the [WOSAI-ComfyUI](https://github.com/xujianjian2004/WOSAI-ComfyUI) node pack, which adds the node visuals and tooling. See the [installation guide](WOSAIInstallation.md).
 
-*   **Directory**: The detected `custom_nodes/comfyui-ps-bridge-nodes` path. It is read-only; the launcher decides where the node goes.
-*   **Install / Update**: Downloads the newest commit of the public `main` branch, installs the Python dependencies and verifies that all six nodes import.
+*   **Directory**: The detected `custom_nodes/WOSAI-ComfyUI` path. It is read-only; the launcher decides where the node goes.
+*   **Install / Update**: Downloads the newest commit of the public `main` branch, installs the Python dependencies and verifies that the nodes register.
 *   **Adoption**: If a copy was installed by hand (through Git or a node manager), installing replaces it with the official build and keeps the old folder as a backup.
 *   **Restart**: After a successful install or update, restart ComfyUI and refresh the browser with Ctrl+F5.
 

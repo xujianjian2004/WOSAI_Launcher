@@ -8,9 +8,9 @@ const { spawn } = require('child_process');
 const { createLineDecoder } = require('./encoding.cjs');
 const { BridgeError, fail, REPOSITORY, REPO_URL, mirrorUrl, readJson, download, extractArchive, safeRelative } = require('./ps-bridge-download.cjs');
 
-const NODE_DIRECTORY = 'comfyui-ps-bridge-nodes';
+const NODE_DIRECTORY = 'WOSAI-ComfyUI';
 const RECEIPT = '.vlauncher-install.json';
-const REQUIRED = ['__init__.py', 'pyproject.toml', 'requirements.txt', 'ps_bridge/nodes.py', 'ps_bridge/protocol.py', 'ps_bridge/routes.py', 'js/bridge.js'];
+const REQUIRED = ['__init__.py', 'pyproject.toml', 'requirements.txt', 'extension.json', 'nodes/__init__.py', 'web/hub-bar.js'];
 const utf8 = buffer => new TextDecoder('utf-8', { fatal: true }).decode(buffer);
 const hash = async file => crypto.createHash('sha256').update(await fsp.readFile(file)).digest('hex');
 const exists = async file => { try { await fsp.lstat(file); return true; } catch (error) { if (error.code === 'ENOENT') return false; throw error; } };
@@ -72,7 +72,7 @@ async function scanTree(directory) {
 async function adoptedInstall(target) {
   try {
     const project = utf8(await fsp.readFile(await checkedPath(target, path.join(target, 'pyproject.toml'))));
-    if (!/^name\s*=\s*["']aigctv-ps-bridge-nodes["']/m.test(project)) return null;
+    if (!/^name\s*=\s*["']WOSAI-ComfyUI["']/m.test(project)) return null;
     return { version: project.match(/^version\s*=\s*["']([^"']+)["']/m)?.[1] || null };
   } catch (error) {
     return null;
@@ -154,7 +154,7 @@ function createPSBridgeService(options) {
   const emit = (stage, extra = {}) => {
     progress = { stage, ...extra };
     options.onProgress?.(progress);
-    if (extra.percent === undefined) log(`[PS Bridge] ${stage}`);
+    if (extra.percent === undefined) log(`[WOSAI nodes] ${stage}`);
   };
   const runner = options.runProcess || runProcess;
   const network = options.network || {};
@@ -277,9 +277,9 @@ function createPSBridgeService(options) {
       emit('extracting');
       const staged = await extractArchive(zip, path.join(job, 'extracted'), commit);
       const tree = await scanTree(staged);
-      if (tree.files.has(RECEIPT) || REQUIRED.some(file => !tree.files.has(file))) fail('ARCHIVE_INVALID', 'The archive does not contain a complete PS Bridge node package.');
+      if (tree.files.has(RECEIPT) || REQUIRED.some(file => !tree.files.has(file))) fail('ARCHIVE_INVALID', 'The archive does not contain a complete WOSAI node package.');
       const project = utf8(await fsp.readFile(path.join(staged, 'pyproject.toml')));
-      if (!/^name\s*=\s*["']aigctv-ps-bridge-nodes["']/m.test(project)) fail('ARCHIVE_INVALID', 'Unexpected node project identity.');
+      if (!/^name\s*=\s*["']WOSAI-ComfyUI["']/m.test(project)) fail('ARCHIVE_INVALID', 'Unexpected node project identity.');
       const version = project.match(/^version\s*=\s*["']([^"']+)["']/m)?.[1];
       if (!version) fail('ARCHIVE_INVALID', 'Node package version is missing.');
       const files = [];
@@ -312,7 +312,7 @@ function createPSBridgeService(options) {
       emit('dependencies');
       const pipArgs = ['-s', '-m', 'pip', 'install', '--disable-pip-version-check', '--no-input', '-r', path.join(staged, 'requirements.txt')];
       if (paths.settings.usePypiMirror) pipArgs.push('--index-url', paths.settings.pypiMirrorUrl || 'https://pypi.tuna.tsinghua.edu.cn/simple');
-      log(`[PS Bridge] ${JSON.stringify({ executable: paths.python, args: pipArgs })}`);
+      log(`[WOSAI nodes] ${JSON.stringify({ executable: paths.python, args: pipArgs })}`);
       try { await runner(paths.python, pipArgs, { cwd: paths.root, timeoutMs: 600000, onLog: log }); }
       catch (error) { throw new BridgeError('DEPENDENCY_FAILED', error.message); }
       emit('validating');
@@ -348,19 +348,19 @@ function createPSBridgeService(options) {
       }
       lastResult = { success: true, code: 'INSTALLED', version, commit, restartRequired: true, backupPath, retainedPath: job };
       emit('complete');
-      log(`[PS Bridge] Installed ${version} (${commit}). Retained files: ${job}`);
+      log(`[WOSAI nodes] Installed ${version} (${commit}). Retained files: ${job}`);
       return lastResult;
     } catch (error) {
       const code = error.code === 'EEXIST' ? 'BUSY' : error.code;
       const known = /^[A-Z_]+$/.test(code || '') && !['ENOENT', 'EACCES', 'EPERM', 'EBUSY'].includes(code);
       lastResult = { success: false, code: known ? code : 'INSTALL_FAILED', message: error.message, retainedPath: job, backupPath: error.backupPath };
       emit('failed');
-      log(`[PS Bridge] ${lastResult.code}: ${error.message}`);
+      log(`[WOSAI nodes] ${lastResult.code}: ${error.message}`);
       return lastResult;
     } finally {
       if (lock) {
         await lock.close().catch(error => log(error.message));
-        await fsp.unlink(await checkedPath(paths.root, paths.lock)).catch(error => log(`[PS Bridge] Lock retained: ${error.message}`));
+        await fsp.unlink(await checkedPath(paths.root, paths.lock)).catch(error => log(`[WOSAI nodes] Lock retained: ${error.message}`));
       }
       busy = false;
     }

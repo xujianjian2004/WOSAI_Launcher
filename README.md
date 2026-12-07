@@ -29,7 +29,7 @@
 | **启动** | 一键拉起 ComfyUI（CPU / GPU 切换）、六个目录快捷方式、硬件资源实时面板、当前版本与横幅 |
 | **控制台** | 实时日志、导出日志、清空（可撤销）、终止进程、一键启动、打开终端 |
 | **版本** | 三个子页：**内核**（Stable / Dev 分支历史与切换）、**插件**（已装插件的启停 / 更新 / 换版 / 卸载）、**安装插件**（官方 Registry 搜索与安装） |
-| **资源** | PS Bridge 节点的安装与更新（ComfyUI 与 Photoshop 联动） |
+| **资源** | WOSAI-ComfyUI 节点包的安装与更新（节点美化与可视化增强） |
 | **维护** | 两个子页：**环境**（已装 pip 包管理、镜像源测速）、**备份**（备份 / 还原 / 迁移） |
 | **设置** | 界面语言、模型共享、启动参数、环境设置、网络设置 |
 | **外观** | 六套配色主题 + 对应横幅，默认暮色黑；可选「跟随系统」自动适配 Windows 深浅色 |
@@ -206,14 +206,14 @@ electron/            主进程（CommonJS）
   env-service.cjs      pip 包查询与操作
   backup-service.cjs   备份 / 还原 / 迁移
   hardware-stats.cjs   CPU / 显存 / 内存 / 磁盘 / GPU
-  ps-bridge-service.cjs     PS Bridge 安装与更新
+  ps-bridge-service.cjs     WOSAI 节点安装与更新
   encoding.cjs         日志解码与字符清洗
 components/         渲染进程页面
   Dashboard.tsx        首页
   Console.tsx          控制台
   Versions.tsx         版本（内核 / 插件 / 安装插件）
   MaintenancePage.tsx  维护（环境 / 备份）
-  ResourcesPage.tsx    资源（PS Bridge）
+  ResourcesPage.tsx    资源（WOSAI 节点）
   AppearancePage.tsx   外观（主题）
   About.tsx            关于
 services/           前端服务（主题、GitHub、镜像源、错误文案）

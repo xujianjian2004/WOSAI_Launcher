@@ -33,6 +33,6 @@ Release binaries or ZIP packages should be accompanied by the corresponding sour
 
 ## Third-Party Plugin Notice / 第三方插件说明
 
-The launcher installs ComfyUI PS Bridge Nodes from the public repository `https://github.com/AIGCTV/comfyui-ps-bridge-nodes` at the user's request. That plugin is not licensed by this repository and is not bundled in a release. If a release bundles that plugin or a modified copy of it, confirm and follow the plugin's own license and any required author permissions first.
+The launcher installs WOSAI-ComfyUI from the public repository `https://github.com/xujianjian2004/WOSAI-ComfyUI` at the user's request. That plugin is not bundled in a release; the launcher downloads the requested commit directly. If a release bundles that plugin or a modified copy of it, confirm and follow the plugin's own license (MIT) and any required author permissions first.
 
-启动器会按用户操作从公开仓库 `https://github.com/AIGCTV/comfyui-ps-bridge-nodes` 安装 ComfyUI PS Bridge Nodes。该插件不由本仓库授权，也不会随发布包一起打包。如果发布包中直接打包该插件或其修改版，请先确认并遵守插件自身许可证以及可能需要的原作者授权。
+启动器会按用户操作从公开仓库 `https://github.com/xujianjian2004/WOSAI-ComfyUI` 安装 WOSAI-ComfyUI 节点包。该插件不会随发布包一起打包，而是按用户选择的版本从仓库下载。如果发布包中直接打包该插件或其修改版，请先确认并遵守插件自身许可证（MIT）以及可能需要的原作者授权。

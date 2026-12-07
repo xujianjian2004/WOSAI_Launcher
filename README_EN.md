@@ -29,7 +29,7 @@ Six sidebar destinations plus two bottom entries:
 | **Dashboard** | Start ComfyUI in one click (CPU / GPU), six directory shortcuts, live hardware panel, current version and banner |
 | **Console** | Live logs, export logs, clear (with undo), terminate process, one-click launch, open terminal |
 | **Versions** | Three tabs: **Kernel** (Stable / Dev history and switching), **Extensions** (enable, update, switch tag, uninstall), **Store** (search and install from the official registry) |
-| **Resources** | Install and update the PS Bridge node (the ComfyUI ↔ Photoshop link) |
+| **Resources** | Install and update the WOSAI-ComfyUI node pack (node visuals and tooling) |
 | **Maintenance** | Two tabs: **Environment** (installed pip packages, mirror speed test), **Backup** (back up, restore, migrate) |
 | **Settings** | Interface language, model sharing, launch arguments, environment, network |
 | **Appearance** | Six colour themes with matching banners, starting on Dusk Black; follows the Windows light/dark setting on request |
@@ -139,7 +139,7 @@ node --test scripts/*.test.cjs  # same thing
 | `encoding.test.cjs` | Log decoding, ANSI stripping, emoji / control-character sanitising |
 | `environment.test.cjs` | Layout detection and Python / Git resolution for all four layouts |
 | `custom-nodes-service.test.cjs` | Listing, enabling, updating, uninstalling, path-escape guards |
-| `ps-bridge-service.test.cjs` | PS Bridge install, adoption of manual installs, verification, ZIP extraction |
+| `ps-bridge-service.test.cjs` | WOSAI node install, adoption of manual installs, verification, ZIP extraction |
 | `env-service.test.cjs` | pip operations, version lookup, requirements parsing |
 | `backup-service.test.cjs` | Backup / restore / migrate and the pre-checks |
 | `hardware-stats.test.cjs` | Hardware sampling and degradation |
@@ -206,14 +206,14 @@ electron/            main process (CommonJS)
   env-service.cjs      pip package queries and operations
   backup-service.cjs   backup / restore / migrate
   hardware-stats.cjs   CPU / VRAM / memory / disk / GPU
-  ps-bridge-service.cjs     PS Bridge install and update
+  ps-bridge-service.cjs     WOSAI node install and update
   encoding.cjs         log decoding and character sanitising
 components/         renderer pages
   Dashboard.tsx        dashboard
   Console.tsx          console
   Versions.tsx         versions (kernel / extensions / store)
   MaintenancePage.tsx  maintenance (environment / backup)
-  ResourcesPage.tsx    resources (PS Bridge)
+  ResourcesPage.tsx    resources (WOSAI nodes)
   AppearancePage.tsx   appearance (themes)
   About.tsx            about
 services/           front-end services (themes, GitHub, mirrors, error text)
