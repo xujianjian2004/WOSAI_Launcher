@@ -1,6 +1,6 @@
-# WOSAI Launcher
+# WOSAI 万象启动器
 
-[English](README.md) | [中文](README_CN.md)
+[English](README_EN.md) | 中文
 
 <p align="center">
   <img src="https://img.shields.io/github/v/release/xujianjian2004/WOSAI_Launcher?color=orange&label=release" />
@@ -14,236 +14,232 @@
   <a href="https://space.bilibili.com/343804503" target="_blank"><img src="https://img.shields.io/badge/Bilibili-WOSAI-FF69B4?logo=bilibili&logoColor=white" alt="Bilibili"></a>
 </p>
 
-**WOSAI Launcher** is a Windows desktop launcher for ComfyUI, built for creators: it turns "install ComfyUI", "manage the Python environment", "manage extensions", "switch versions" and "watch your hardware" — all of which normally mean typing commands — into a graphical interface.
+**WOSAI 万象启动器** 是一款面向创作者的 Windows 桌面端 ComfyUI 启动器：把「装 ComfyUI」「管 Python 环境」「管插件」「换版本」「看硬件」这些原本要敲命令的活儿，收进一个图形界面。
 
-Current version **1.0.0**, licensed under GPL-3.0-only.
+当前版本 **1.0.0**，GPL-3.0-only 授权。
 
 ---
 
-## What it does
+## 功能一览
 
-Six sidebar destinations plus two bottom entries:
+侧栏共六项，外加底部两个入口：
 
-| Destination | Purpose |
+| 入口 | 做什么 |
 |---|---|
-| **Dashboard** | Start ComfyUI in one click (CPU / GPU), six directory shortcuts, live hardware panel, current version and banner |
-| **Console** | Live logs, export logs, clear (with undo), terminate process, one-click launch, open terminal |
-| **Versions** | Three tabs: **Kernel** (Stable / Dev history and switching), **Extensions** (enable, update, switch tag, uninstall), **Store** (search and install from the official registry) |
-| **Resources** | Install and update the PS Bridge node (the ComfyUI ↔ Photoshop link) |
-| **Maintenance** | Two tabs: **Environment** (installed pip packages, mirror speed test), **Backup** (back up, restore, migrate) |
-| **Settings** | Interface language, model sharing, launch arguments, environment, network |
-| **Appearance** | Six colour themes with matching banners, starting on Dusk Black; follows the Windows light/dark setting on request |
-| **About** | Product info, social links, user agreement |
+| **启动** | 一键拉起 ComfyUI（CPU / GPU 切换）、六个目录快捷方式、硬件资源实时面板、当前版本与横幅 |
+| **控制台** | 实时日志、导出日志、清空（可撤销）、终止进程、一键启动、打开终端 |
+| **版本** | 三个子页：**内核**（Stable / Dev 分支历史与切换）、**插件**（已装插件的启停 / 更新 / 换版 / 卸载）、**安装插件**（官方 Registry 搜索与安装） |
+| **资源** | PS Bridge 节点的安装与更新（ComfyUI 与 Photoshop 联动） |
+| **维护** | 两个子页：**环境**（已装 pip 包管理、镜像源测速）、**备份**（备份 / 还原 / 迁移） |
+| **设置** | 界面语言、模型共享、启动参数、环境设置、网络设置 |
+| **外观** | 六套配色主题 + 对应横幅，默认暮色黑；可选「跟随系统」自动适配 Windows 深浅色 |
+| **关于** | 产品信息、社媒入口、用户协议 |
 
-### Highlights
+### 亮点
 
-**1. All three ComfyUI layouts are supported**
-The launcher detects the install layout and picks the interpreter itself:
+**1. 三种 ComfyUI 布局都能管**
+启动器自动识别安装结构并挑选解释器：
 
-| Layout | Detected by | Python used |
+| 布局 | 特征 | 使用的 Python |
 |---|---|---|
-| Desktop | `standalone-env/` or `ComfyUI/.comfy_environment` | `ComfyUI/.venv/Scripts/python.exe` (falls back to `standalone-env/python.exe`) |
-| Portable | `python_embeded/` | `python_embeded/python.exe` (with `PYTHONHOME` injected) |
-| Qiuye / HuiShi | `python/python.exe` (a full CPython, not embedded) | `python/python.exe` (**no** `PYTHONHOME` injected) |
-| Custom | path you type in Settings | your path |
+| 桌面版 | `standalone-env/` 或 `ComfyUI/.comfy_environment` | `ComfyUI/.venv/Scripts/python.exe`（缺失时回退 `standalone-env/python.exe`） |
+| 便携版 | `python_embeded/` | `python_embeded/python.exe`（注入 `PYTHONHOME`） |
+| 秋枼 / 绘世 | `python/python.exe`（完整 CPython，非嵌入式） | `python/python.exe`（**不注入** `PYTHONHOME`） |
+| 自定义 | 设置里手动指定 | 你填的路径 |
 
-The ComfyUI install directory, the Python path and the Git path can all be overridden manually.
+也可以在设置里手动覆盖 ComfyUI 安装目录、Python 路径、Git 路径。
 
-**2. Visual version management**
-Browse the Stable and Dev commit histories and switch ComfyUI versions with one click. Switching asks for confirmation first and installs the dependencies for the detected layout afterwards (`pip install -r requirements.txt` for Desktop / Qiuye). When the network is slow, a GitHub mirror can be enabled, with several mirrors tried in turn.
+**2. 可视化版本管理**
+直接浏览 Stable / Dev 的提交历史，一键切换 ComfyUI 版本；切换前会二次确认，切换后按布局自动装依赖（桌面版 / 绘世走 `pip install -r requirements.txt`）。网络慢时可开启 GitHub 镜像，走多级镜像回退。
 
-**3. The full extension lifecycle**
-- Search and install extensions from the official registry (`api.comfy.org`)
-- Detect whether upstream has new commits: a clickable red **Update**, or a grey non-clickable **Latest**
-- Bulk update everything at once
-- Dependency health check: read each extension's `requirements.txt`, compare against the packages installed locally, then bulk-install what is missing
-- Enable/disable extensions (the directory is renamed with a `.disabled` suffix — nothing is deleted), switch tags, and uninstall (moved into `.vlauncher-trash/` beside the launcher, outside `custom_nodes`, so ComfyUI never scans it and it can still be restored)
+**3. 插件全生命周期**
+- 从官方 Registry（`api.comfy.org`）搜索并安装扩展
+- 检测上游是否有新提交：有则显示红色可点的「更新」，没有则显示灰色不可点的「最新」
+- 一键批量更新
+- 依赖体检：逐个读插件的 `requirements.txt`，比对本机已装包，列出缺失项并批量补装
+- 启停插件（目录加 `.disabled` 后缀，不删文件）、切换 tag、卸载（移入启动器目录下的 `.vlauncher-trash/`，在 `custom_nodes` 之外，ComfyUI 不会扫描到，仍可手动还原）
 
-**4. Python environment management**
-List and search installed packages, install / upgrade / uninstall, install from a `.whl` or from a source directory, run `pip check` for dependency conflicts, export and re-import a requirements list, and benchmark six PyPI mirrors (choosing one applies it immediately).
+**4. Python 环境管理**
+已装包列表 + 搜索、安装 / 升级 / 卸载 `.whl` / 从源码目录安装、`pip check` 依赖冲突检测、清单导出与导入还原、六个 PyPI 镜像源测速（选源即生效）。
 
-**5. Environment backup, restore and migration**
-The unit of backup is the **environment root** — not the directory containing `python.exe`, which would produce a useless copy. Pre-checks cover size, file count and free space on the target drive; progress is reported and the job can be cancelled at any time. A safety backup before restoring is on by default and can be switched off.
+**5. 环境备份 / 还原 / 迁移**
+备份单位是**环境根目录**（不是 `python.exe` 所在目录，否则备份出来是废的）。支持预检（体积、文件数、目标盘剩余空间）、进度显示、随时取消；还原前自动备份默认开启，可取消勾选。
 
-**6. Six colour themes**
-Frost White / Pine Green / Clear Sky Blue / Aurora Purple / Sunset Orange / Dusk Black, each with its own banner, ordered as a day running from morning to night. A fresh install starts on Dusk Black; picking **Follow system** hands the choice to Windows and switches between Dusk Black and Frost White as the desktop flips, without a restart. An explicit palette always ignores the system setting. Switching reveals the new palette with a circle that grows out of the card you clicked.
+**6. 六套配色主题**
+凝霜白 / 青松绿 / 晴空蓝 / 霞光紫 / 落日橙 / 暮色黑，每套自带横幅，颜色与横幅按「清晨 → 夜晚」的时间流排列。首次启动停在暮色黑；选「跟随系统」后交给 Windows 决定，桌面切深色/浅色时在暮色黑与凝霜白之间实时跟随，无需重启；选中具体配色后不再理会系统设置。切换时新配色会从你点中的那张卡片扩散开来。
 
-**7. Three languages**
-Simplified Chinese / Traditional Chinese / English. The Traditional build is generated from the Simplified one with `npm run i18n:tw` (OpenCC), with a protected-terms table so brand words are never mistranslated.
+**7. 三语界面**
+简体中文 / 繁體中文 / English。繁體由 `npm run i18n:tw` 从简体自动生成（OpenCC），品牌词有保护表，不会被误转。
 
 ---
 
-## Installation
+## 安装
 
-### 1. Git runtime
+### 1. Git 运行环境
 
-Version management, updates and extension installs all need Git. Install or unpack a Windows Git build first:
+版本管理、更新与插件安装都依赖 Git，请先安装或解压一份 Windows 版 Git。
 
-- [Git for Windows releases](https://github.com/git-for-windows/git/releases)
-- [Google Drive mirror](https://drive.google.com/file/d/12kELPaEiuC0DkMsCf3wOiDMp4_2UywR8/view?usp=sharing)
-- [Quark mirror](https://pan.quark.cn/s/fc25d5b7ec59)
+### 2. 目录结构
 
-### 2. Directory layout
-
-Place the launcher in the ComfyUI install root (the directory that contains `ComfyUI/main.py`):
+把启动器放在 ComfyUI 安装根目录里（该目录下应有 `ComfyUI/main.py`）：
 
 ```text
 ComfyUI_windows_portable/
-├── ComfyUI/                 # ComfyUI source
+├── ComfyUI/                 # ComfyUI 源码
 │   ├── main.py
 │   ├── custom_nodes/
 │   ├── models/
 │   └── ...
-├── python_embeded/          # portable Python
-├── git/                     # portable Git (bundled with some packages)
-├── standalone-env/          # desktop environment
+├── python_embeded/          # 便携版 Python
+├── git/                     # 便携版 Git（部分整合包自带）
+├── standalone-env/          # 桌面版环境
 └── WOSAI_Launcher_1.0.0_windows_x64.exe
 ```
 
-You can also put it elsewhere and set the absolute path under **Settings → Environment → ComfyUI install directory**. [INSTALL.txt](INSTALL.txt) ships next to the executable with the same short version of these steps.
+也可以放在别处，然后在 **设置 → 环境设置 → ComfyUI 安装目录** 里填绝对路径。同一份简短说明也随程序一起分发，见 [INSTALL.txt](INSTALL.txt)。
 
-### 3. Run
+### 3. 运行
 
-Double-click `WOSAI_Launcher_1.0.0_windows_x64.exe`. On first launch the environment, Python and Git are detected; then pick **GPU** or **CPU** on the dashboard and start.
-
----
-
-## Usage
-
-- **Dashboard**: the banner carries the product title; the six shortcut tiles open the root directory, custom nodes, input, output, workflows and models; the footer shows the current ComfyUI version, the CPU/GPU switch, the start button and the status. The hardware panel reports processor, VRAM, memory and disk usage plus GPU temperature and power draw, live.
-- **Console**: exporting logs opens a confirmation dialog and then the system save dialog; a cleared log can be undone within 8 seconds. "Terminate process / One-click launch" carry text, while "open terminal / clear" are icon-only.
-- **Versions → Extensions**: columns are Enabled / Extension / Repository / Version / Updated / Actions, and the dividers can be dragged to resize them; extensions with new commits float to the top under an "Updates available (N)" header; **Latest** is grey and not clickable and only turns into a red **Update** when a new commit is detected; "Update all" carries a count badge and its icon spins while the batch runs.
-- **Maintenance → Environment**: the search box filters the installed packages; picking a mirror in the dropdown applies it immediately and the speed test reports the latency of every source.
-
-See [docs/UserGuide.md](docs/UserGuide.md) and [docs/UserGuide_CN.md](docs/UserGuide_CN.md) for the full walkthrough.
+双击 `WOSAI_Launcher_1.0.0_windows_x64.exe`。首次启动会检测环境、Python 与 Git，随后在首页选择 **GPU** 或 **CPU** 并启动。
 
 ---
 
-## Development
+## 使用
+
+- **首页**：顶部横幅显示产品标题；左侧六格快捷入口分别打开 根目录 / 自定义插件 / 输入图片 / 输出图片 / 工作流 / 模型；底部显示当前 ComfyUI 版本、CPU/GPU 开关、启动按钮与状态；硬件资源面板实时显示处理器、显存、内存、磁盘占用与 GPU 温度功耗。
+- **控制台**：导出日志会先弹确认框再唤起系统另存对话框；清空后可 8 秒内撤销；「终止进程 / 一键启动」带文字，「打开终端 / 清空」只留图标。
+- **版本 → 插件**：列为 启用 / 插件名 / 仓库链接 / 版本 ID / 更新日期 / 操作，列宽可拖动调整；有更新的插件自动置顶并标注「待更新（N 个）」；「最新」灰色不可点，检测到新提交才变红色「更新」；工具栏右侧「一键更新」带待更新数量角标，更新期间图标转动。
+- **维护 → 环境**：搜索框过滤已装包；右侧镜像源下拉选中即生效，测速结果显示各源延迟。
+
+更多细节见 [docs/UserGuide_CN.md](docs/UserGuide_CN.md) 与 [docs/UserGuide.md](docs/UserGuide.md)。
+
+---
+
+## 开发
 
 ```bash
-npm install          # install dependencies
-npm run electron:dev # run Vite and Electron together
-npm run build        # type-check with tsc, then build with Vite
+npm install          # 安装依赖
+npm run electron:dev # 起 Vite + Electron 开发环境
+npm run build        # tsc 类型检查 + vite 产物构建
 ```
 
-In development Electron loads `http://127.0.0.1:5174/index.html` (`base: './'`).
+开发时 Electron 走 `http://127.0.0.1:5174/index.html`（`base: './'`）。
 
-You can also double-click `wosai-launcher.bat` in the repository root: it starts Vite on demand and then runs Electron from source, so the window always shows the current code (closing it leaves Vite running for a fast next start).
+也可以直接双击根目录的 `wosai-launcher.bat`：它会按需启动 Vite，再用源码运行 Electron，界面即为当前代码（关闭窗口后 Vite 继续驻留，下次秒开）。
 
-### Tests
+### 测试
 
 ```bash
-npm test                      # the whole suite: 94 tests
-node --test scripts/*.test.cjs  # same thing
+npm test                       # 全部测试：94 项
+node --test scripts/*.test.cjs  # 同上
 ```
 
-| Test file | Covers |
+| 测试文件 | 覆盖 |
 |---|---|
-| `encoding.test.cjs` | Log decoding, ANSI stripping, emoji / control-character sanitising |
-| `environment.test.cjs` | Layout detection and Python / Git resolution for all four layouts |
-| `custom-nodes-service.test.cjs` | Listing, enabling, updating, uninstalling, path-escape guards |
-| `ps-bridge-service.test.cjs` | PS Bridge install, adoption of manual installs, verification, ZIP extraction |
-| `env-service.test.cjs` | pip operations, version lookup, requirements parsing |
-| `backup-service.test.cjs` | Backup / restore / migrate and the pre-checks |
-| `hardware-stats.test.cjs` | Hardware sampling and degradation |
-| `theme-contrast.test.cjs` | Contrast, chroma and gold/orange separation for all six themes |
-| `tailwind-theme.test.cjs` | Theme tokens must resolve per element (guards against a frozen `@theme`) |
-| `lucide-icons.test.cjs` | Every lucide icon name exists in the installed version |
-| `security-audit.test.cjs` | Source and history scanning rules |
-| `license.test.cjs` | The GPL text and the install guide ship with every release |
+| `encoding.test.cjs` | 日志解码、ANSI 剥离、emoji/控制符清洗 |
+| `environment.test.cjs` | 四种布局识别与 Python / Git 解析 |
+| `custom-nodes-service.test.cjs` | 插件启停、更新、卸载、目录越界防护 |
+| `ps-bridge-service.test.cjs` | PS Bridge 安装、接管、校验与 ZIP 解包 |
+| `env-service.test.cjs` | pip 操作、版本查询、清单解析 |
+| `backup-service.test.cjs` | 备份 / 还原 / 迁移与预检 |
+| `hardware-stats.test.cjs` | 硬件采样与降级 |
+| `theme-contrast.test.cjs` | 六套主题的对比度 / 彩度 / 金橙分离断言 |
+| `tailwind-theme.test.cjs` | 主题令牌必须逐元素解析（防止 `@theme` 冻结） |
+| `lucide-icons.test.cjs` | 所有 lucide 图标名在当前版本存在 |
+| `security-audit.test.cjs` | 源码 / 历史扫描规则 |
+| `license.test.cjs` | GPL 正文与安装说明随每次发布一起打包 |
 
-### Security checks
+### 安全检查
 
 ```bash
-npm run security:check          # scan the source tree
-npm run security:history        # scan the commit history
-npm run security:install-hooks  # enable the local pre-commit / pre-push hooks
+npm run security:check          # 扫描源码
+npm run security:history        # 扫描提交历史
+npm run security:install-hooks  # 启用本地 pre-commit / pre-push
 ```
 
-### Documentation images
+### 文档配图
 
-The screenshots in `docs/images/` are generated from the current build:
+`docs/images/` 里的截图由当前构建自动生成：
 
 ```bash
 npm run build
 npm run docs:screenshots
 ```
 
-Every IPC call is stubbed, so it needs no ComfyUI install and no network.
+脚本会模拟全部 IPC 调用，因此不需要安装 ComfyUI，也不需要联网。
 
-### Release build
+### 打包发布
 
 ```bash
-npm run release:build   # audit → build → package → verify
+npm run release:build   # 完整发布：审计 → 构建 → 打包 → 校验
 ```
 
-Output lands in `dist-electron/release-<version>-<date>-<timestamp>/` and contains the portable exe, the zip, `SHA256SUMS_*.txt`, `security-audit.json` and `release-manifest.json`.
+产物落在 `dist-electron/release-<版本>-<日期>-<时间戳>/`，包含 portable exe、zip、`SHA256SUMS_*.txt`、`security-audit.json` 与 `release-manifest.json`。
 
-The release policy requires a new numeric `major.minor.patch` version that does not collide with an existing tag; rebuilding the same version is refused.
+发布策略要求版本号必须是新的数字三元组（`major.minor.patch`）且不能与已有 tag 重复；同版本重建会被拒绝。
 
 ---
 
-## Tech stack
+## 技术栈
 
-| | Version |
+| | 版本 |
 |---|---|
-| Electron | 45.6.0 (Chromium 156) |
+| Electron | 45.6.0（Chromium 156） |
 | React / React DOM | 19.3.1 |
 | TypeScript | 5.9.3 |
 | Vite | 8.4.1 |
-| Tailwind CSS | 4.3.5 (`@theme inline`) |
+| Tailwind CSS | 4.3.5（`@theme inline`） |
 | electron-builder | 26.18.0 |
 
-The batch plan, the breakages hit and the acceptance data for the stack upgrade are recorded in [docs/TechStackUpgrade_202612.md](docs/TechStackUpgrade_202612.md).
+技术栈升级的批次划分、断点与验收记录见 [docs/TechStackUpgrade_202612.md](docs/TechStackUpgrade_202612.md)。
 
 ---
 
-## Project layout
+## 项目结构
 
 ```text
-electron/            main process (CommonJS)
-  main.cjs             window, IPC registration, starting ComfyUI
-  preload.cjs          renderer bridge
-  environment.cjs      layout detection and Python / Git resolution
-  custom-nodes-service.cjs  extension list / enable / update / install / uninstall
-  env-service.cjs      pip package queries and operations
-  backup-service.cjs   backup / restore / migrate
-  hardware-stats.cjs   CPU / VRAM / memory / disk / GPU
-  ps-bridge-service.cjs     PS Bridge install and update
-  encoding.cjs         log decoding and character sanitising
-components/         renderer pages
-  Dashboard.tsx        dashboard
-  Console.tsx          console
-  Versions.tsx         versions (kernel / extensions / store)
-  MaintenancePage.tsx  maintenance (environment / backup)
-  ResourcesPage.tsx    resources (PS Bridge)
-  AppearancePage.tsx   appearance (themes)
-  About.tsx            about
-services/           front-end services (themes, GitHub, mirrors, error text)
-scripts/            build, audit, test and release scripts
+electron/            主进程（CommonJS）
+  main.cjs             窗口、IPC 注册、启动 ComfyUI
+  preload.cjs          渲染进程桥接
+  environment.cjs      四种布局识别与 Python / Git 解析
+  custom-nodes-service.cjs  插件列表 / 启停 / 更新 / 安装 / 卸载
+  env-service.cjs      pip 包查询与操作
+  backup-service.cjs   备份 / 还原 / 迁移
+  hardware-stats.cjs   CPU / 显存 / 内存 / 磁盘 / GPU
+  ps-bridge-service.cjs     PS Bridge 安装与更新
+  encoding.cjs         日志解码与字符清洗
+components/         渲染进程页面
+  Dashboard.tsx        首页
+  Console.tsx          控制台
+  Versions.tsx         版本（内核 / 插件 / 安装插件）
+  MaintenancePage.tsx  维护（环境 / 备份）
+  ResourcesPage.tsx    资源（PS Bridge）
+  AppearancePage.tsx   外观（主题）
+  About.tsx            关于
+services/           前端服务（主题、GitHub、镜像源、错误文案）
+scripts/            构建、审计、测试与发布脚本
 i18n/               zh.json / zh-TW.json / en.json
-public/             icon, logo, six theme banners
-docs/               design documents and user manuals
+public/             图标、LOGO、六套主题横幅
+docs/               设计文档与用户手册
 ```
 
 ---
 
-## Known limitations
+## 已知限制
 
-- Windows x64 only.
-- Extension tasks are globally exclusive: while one clone is running, other extension operations report "a task is already running".
-- `.vlauncher-trash/` (beside the launcher, not inside `custom_nodes`) only grows; uninstalled extensions must be restored or removed from it by hand.
-- Interface language and theme live in `localStorage` (per installed instance) and do not travel with `launcher-settings.json` to another machine.
+- 仅支持 Windows x64。
+- 插件任务全局互斥：一次克隆期间，其它插件操作会提示「已有任务在跑」。
+- `.vlauncher-trash/`（在启动器目录下，不在 `custom_nodes` 里）只增不减，卸载的插件需要手动从该目录还原或清理。
+- 界面语言、主题等偏好存在 `localStorage`（按安装实例），不随 `launcher-settings.json` 迁移到其它机器。
 
 ---
 
-## License and credits
+## 许可与致谢
 
-This project is licensed under the **GPL-3.0-only**. See [LICENSE](LICENSE).
+本项目以 **GPL-3.0-only** 授权，详见 [LICENSE](LICENSE)。
 
-- Includes [Electron](https://electronjs.org/) (MIT); the license copy is in [LICENSE.electron.txt](LICENSE.electron.txt).
-- Icons come from [Lucide](https://lucide.dev/) (ISC); the GitHub mark on the About page is Octicons' `mark-github` (MIT).
-- Traditional Chinese conversion uses [OpenCC JS](https://github.com/BYVoid/OpenCC-js) (Apache-2.0).
+- 包含 [Electron](https://electronjs.org/)（MIT），许可副本见 [LICENSE.electron.txt](LICENSE.electron.txt)。
+- 图标素材来自 [Lucide](https://lucide.dev/)（ISC）；关于页的 GitHub 标志为 Octicons 的 `mark-github`（MIT）。
+- 繁體中文转换使用 [OpenCC JS](https://github.com/BYVoid/OpenCC-js)（Apache-2.0）。
 
-See [NOTICE.md](NOTICE.md) for the modification notice and third-party components, [SECURITY.md](SECURITY.md) for the security policy, and [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidelines.
+修改声明与第三方组件说明见 [NOTICE.md](NOTICE.md)，安全策略见 [SECURITY.md](SECURITY.md)，贡献指南见 [CONTRIBUTING.md](CONTRIBUTING.md)。
