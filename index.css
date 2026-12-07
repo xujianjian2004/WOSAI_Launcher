@@ -497,6 +497,12 @@ html.light,
     color: var(--on-brand);
   }
 
+  /* In-flight hint: uses the same accent as the selected tab pill, so the label
+     follows the palette in every theme. */
+  .ui-checking {
+    color: var(--brand);
+  }
+
   .ui-btn-secondary {
     @apply bg-gray-800 border-gray-600 text-gray-300 hover:bg-wash hover:text-gray-100;
   }

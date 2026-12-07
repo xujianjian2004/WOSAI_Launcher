@@ -375,7 +375,7 @@ export const InstalledExtensions: React.FC<{
                     {t('extensions.installedCount', { enabled: enabledCount, total: nodes.length })}
                 </span>
                 {checking && (
-                    <span className="flex items-center gap-1 text-xs text-[#3DABFF]">
+                    <span className="ui-checking flex items-center gap-1 text-xs">
                         <Loader2 size={11} className="animate-spin" /> {t('extensions.checking')}
                     </span>
                 )}
