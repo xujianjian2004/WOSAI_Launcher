@@ -129,6 +129,9 @@ async function main() {
     'open-url': () => {},
     'open-directory': () => {},
     'open-terminal': () => {},
+    // The renderer reports the active palette so the frame background matches on
+    // the next launch; the handler validates a #rrggbb string and returns a boolean.
+    'appearance-background': (background) => /^#[0-9a-f]{6}$/i.test(String(background || '')),
     'get-environment-info': () => ({
       comfyDir: 'C:\\ComfyUI_windows_portable\\ComfyUI',
       layout: 'portable',
