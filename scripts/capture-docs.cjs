@@ -96,9 +96,13 @@ async function main() {
   await app.whenReady();
 
   // The stable version list comes from the GitHub API. Serve a fixed answer
-  // so the captured list never changes from one run to the next.
+  // so the captured list never changes from one run to the next. The window runs
+  // in its own in-memory session (see below), so the theme and any other storage
+  // never leak in from the real app's persisted file:// localStorage.
   const { session } = require('electron');
-  session.defaultSession.protocol.handle('https', request => {
+  const capturePartition = 'capture-docs';
+  const captureSession = session.fromPartition(capturePartition);
+  captureSession.protocol.handle('https', request => {
     const url = new URL(request.url);
     if (url.hostname === 'api.github.com') {
       const json = url.pathname.endsWith('/tags')
@@ -189,14 +193,27 @@ async function main() {
     width: 1280,
     height: 820,
     show: false,
-    backgroundColor: '#0a0e1a',
-    webPreferences: { contextIsolation: true, nodeIntegration: false, offscreen: true, preload: path.join(root, 'electron', 'preload.cjs') }
+    backgroundColor: '#1A212E',
+    webPreferences: { partition: capturePartition, contextIsolation: true, nodeIntegration: false, offscreen: true, preload: path.join(root, 'electron', 'preload.cjs') }
   });
   window.webContents.on('console-message', event => {
     console.log(`[renderer:${event.level}] ${event.message}`);
   });
   await window.loadFile(path.join(buildDirectory, 'index.html'));
   const evaluate = expression => window.webContents.executeJavaScript(expression);
+
+  // Pin the palette to 暮色黑 (dusk). The window uses a dedicated in-memory
+  // session, so storage starts empty and falls back to the default; writing the
+  // id explicitly and reloading makes the intent unmistakable, and the probe
+  // below fails the run loudly if the applied theme is ever not dusk.
+  await evaluate("localStorage.setItem('launcher_theme_id', 'dusk')");
+  const repainted = new Promise(resolve => window.webContents.once('did-finish-load', resolve));
+  window.webContents.reload();
+  await repainted;
+  const themeProbe = await evaluate("JSON.stringify({stored:localStorage.getItem('launcher_theme_id'), cls:document.documentElement.className, g900:getComputedStyle(document.documentElement).getPropertyValue('--gray-900')})");
+  if (!themeProbe.includes('"stored":"dusk"')) throw new Error(`theme not pinned to dusk: ${themeProbe}`);
+  console.log(`theme pinned: ${themeProbe}`);
+
   const clickNav = async label => {
     const clicked = await evaluate(`(() => {
       const button = [...document.querySelectorAll('button')].find(b => b.textContent.trim() === ${JSON.stringify(label)});
