@@ -16,6 +16,7 @@ const { app, BrowserWindow, ipcMain, protocol, net } = require('electron');
 const fs = require('fs/promises');
 const path = require('path');
 const crypto = require('crypto');
+const sharp = require('sharp');
 
 const root = path.resolve(__dirname, '..');
 const buildDirectory = path.join(root, 'dist');
@@ -208,7 +209,9 @@ async function main() {
   };
   const shoot = async name => {
     await delay(350);
-    await fs.writeFile(path.join(output, name), (await window.webContents.capturePage()).toPNG());
+    const png = (await window.webContents.capturePage()).toPNG();
+    const webp = await sharp(png).webp({ quality: 90 }).toBuffer();
+    await fs.writeFile(path.join(output, name), webp);
     console.log(`captured ${name}`);
   };
   const clickTab = async label => {
@@ -223,38 +226,38 @@ async function main() {
   };
 
   await delay(1200);
-  await shoot('dashboard.png');
+  await shoot('启动.webp');
 
   await clickNav('控制台');
-  await shoot('console1.png');
+  await shoot('控制台.webp');
 
   await clickNav('版本');
   await delay(1500);
-  await shoot('versions1.png');
+  await shoot('稳定版本.webp');
   await clickTab('开发版本');
-  await shoot('versions2.png');
+  await shoot('开发版本.webp');
   await clickTab('插件');
-  await shoot('extensions.png');
+  await shoot('插件.webp');
   await clickTab('安装插件');
-  await shoot('store.png');
+  await shoot('安装插件.webp');
 
   await clickNav('资源');
-  await shoot('resources.png');
+  await shoot('资源.webp');
 
   await clickNav('维护');
   await clickTab('环境');
-  await shoot('environment.png');
+  await shoot('维护.webp');
   await clickTab('备份');
-  await shoot('backup.png');
+  await shoot('备份.webp');
 
   await clickNav('设置');
-  await shoot('settings.png');
+  await shoot('设置.webp');
 
   await clickNav('外观');
-  await shoot('appearance.png');
+  await shoot('外观.webp');
 
   await clickNav('关于');
-  await shoot('about.png');
+  await shoot('关于.webp');
 
   window.destroy();
   app.quit();

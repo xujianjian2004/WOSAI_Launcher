@@ -79,12 +79,12 @@ Simplified Chinese / Traditional Chinese / English. The Traditional build is gen
 
 | Dashboard | Console |
 |:---:|:---:|
-| <img src="docs/images/dashboard.png" width="480" alt="Dashboard: one-click launch, six directory shortcuts and the live hardware panel"> | <img src="docs/images/console1.png" width="480" alt="Console: live logs, export, clear with undo, terminate process, one-click launch"> |
-| <img src="docs/images/versions1.png" width="480" alt="Versions · Kernel: Stable branch commit history and switching"> | <img src="docs/images/versions2.png" width="480" alt="Versions · Dev: Dev branch commit history and switching"> |
-| <img src="docs/images/extensions.png" width="480" alt="Versions · Extensions: enable, update, switch tag and uninstall installed extensions"> | <img src="docs/images/store.png" width="480" alt="Versions · Store: search and install from the official registry"> |
-| <img src="docs/images/resources.png" width="480" alt="Resources: install and update the recommended WOSAI-ComfyUI"> | <img src="docs/images/environment.png" width="480" alt="Maintenance · Environment: installed pip packages and mirror speed test"> |
-| <img src="docs/images/backup.png" width="480" alt="Maintenance · Backup: back up, restore and migrate"> | <img src="docs/images/settings.png" width="480" alt="Settings: interface language, model sharing, launch arguments, environment and network"> |
-| <img src="docs/images/appearance.png" width="480" alt="Appearance: six colour themes with matching banners"> | <img src="docs/images/about.png" width="480" alt="About: product info, social links and the user agreement"> |
+| <img src="docs/images/启动.webp" width="480" alt="Dashboard: one-click launch, six directory shortcuts and the live hardware panel"> | <img src="docs/images/控制台.webp" width="480" alt="Console: live logs, export, clear with undo, terminate process, one-click launch"> |
+| <img src="docs/images/稳定版本.webp" width="480" alt="Versions · Kernel: Stable branch commit history and switching"> | <img src="docs/images/开发版本.webp" width="480" alt="Versions · Dev: Dev branch commit history and switching"> |
+| <img src="docs/images/插件.webp" width="480" alt="Versions · Extensions: enable, update, switch tag and uninstall installed extensions"> | <img src="docs/images/安装插件.webp" width="480" alt="Versions · Store: search and install from the official registry"> |
+| <img src="docs/images/资源.webp" width="480" alt="Resources: install and update the recommended WOSAI-ComfyUI"> | <img src="docs/images/维护.webp" width="480" alt="Maintenance · Environment: installed pip packages and mirror speed test"> |
+| <img src="docs/images/备份.webp" width="480" alt="Maintenance · Backup: back up, restore and migrate"> | <img src="docs/images/设置.webp" width="480" alt="Settings: interface language, model sharing, launch arguments, environment and network"> |
+| <img src="docs/images/外观.webp" width="480" alt="Appearance: six colour themes with matching banners"> | <img src="docs/images/关于.webp" width="480" alt="About: product info, social links and the user agreement"> |
 
 </div>
 

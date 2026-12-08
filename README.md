@@ -79,12 +79,12 @@
 
 | 启动 | 控制台 |
 |:---:|:---:|
-| <img src="docs/images/dashboard.png" width="480" alt="启动页：一键启动、六个目录快捷入口与硬件资源面板"> | <img src="docs/images/console1.png" width="480" alt="控制台：实时日志、导出、清空（可撤销）、终止进程、一键启动"> |
-| <img src="docs/images/versions1.png" width="480" alt="版本 · 内核：Stable 分支提交历史与一键切换"> | <img src="docs/images/versions2.png" width="480" alt="版本 · 开发版本：Dev 分支提交历史与切换"> |
-| <img src="docs/images/extensions.png" width="480" alt="版本 · 插件：已装插件的启停、更新、换版与卸载"> | <img src="docs/images/store.png" width="480" alt="版本 · 安装插件：官方 Registry 搜索与安装"> |
-| <img src="docs/images/resources.png" width="480" alt="资源：推荐安装 / 更新 WOSAI-ComfyUI"> | <img src="docs/images/environment.png" width="480" alt="维护 · 环境：已装 pip 包管理与镜像源测速"> |
-| <img src="docs/images/backup.png" width="480" alt="维护 · 备份：备份 / 还原 / 迁移"> | <img src="docs/images/settings.png" width="480" alt="设置：界面语言、模型共享、启动参数、环境与网络"> |
-| <img src="docs/images/appearance.png" width="480" alt="外观：六套配色主题与横幅"> | <img src="docs/images/about.png" width="480" alt="关于：产品信息、社媒入口与用户协议"> |
+| <img src="docs/images/启动.webp" width="480" alt="启动页：一键启动、六个目录快捷入口与硬件资源面板"> | <img src="docs/images/控制台.webp" width="480" alt="控制台：实时日志、导出、清空（可撤销）、终止进程、一键启动"> |
+| <img src="docs/images/稳定版本.webp" width="480" alt="版本 · 内核：Stable 分支提交历史与一键切换"> | <img src="docs/images/开发版本.webp" width="480" alt="版本 · 开发版本：Dev 分支提交历史与切换"> |
+| <img src="docs/images/插件.webp" width="480" alt="版本 · 插件：已装插件的启停、更新、换版与卸载"> | <img src="docs/images/安装插件.webp" width="480" alt="版本 · 安装插件：官方 Registry 搜索与安装"> |
+| <img src="docs/images/资源.webp" width="480" alt="资源：推荐安装 / 更新 WOSAI-ComfyUI"> | <img src="docs/images/维护.webp" width="480" alt="维护 · 环境：已装 pip 包管理与镜像源测速"> |
+| <img src="docs/images/备份.webp" width="480" alt="维护 · 备份：备份 / 还原 / 迁移"> | <img src="docs/images/设置.webp" width="480" alt="设置：界面语言、模型共享、启动参数、环境与网络"> |
+| <img src="docs/images/外观.webp" width="480" alt="外观：六套配色主题与横幅"> | <img src="docs/images/关于.webp" width="480" alt="关于：产品信息、社媒入口与用户协议"> |
 
 </div>
 
