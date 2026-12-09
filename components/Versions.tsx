@@ -52,10 +52,10 @@ const VersionRow = React.memo(function VersionRow({
     const isLinkable = !!ver.fullId && ver.id !== 'Error';
 
     return (
-        <tr className={`border-b border-gray-800 transition-colors text-sm group ${isCurrent ? 'bg-green-900/20 hover:bg-green-900/30' : 'hover:bg-wash'}`}>
+        <tr className={`border-b border-gray-800 transition-colors text-sm group ${isCurrent ? 'bg-statusSuccessSoft hover:bg-statusSuccessStrong' : 'hover:bg-wash'}`}>
             <td className="py-3 pl-4 tabular-nums">
                 {isLinkable ? (
-                    <a href={commitUrl(repoInfo, ver.fullId || ver.id)} target="_blank" rel="noreferrer" className={`flex items-center gap-1 hover:underline ${isCurrent ? 'text-statusSuccessInk font-bold' : 'text-blue-400'}`}>
+                    <a href={commitUrl(repoInfo, ver.fullId || ver.id)} target="_blank" rel="noreferrer" className={`flex items-center gap-1 hover:underline ${isCurrent ? 'text-statusSuccessInk font-bold' : 'text-brandInk'}`}>
                         {ver.id} <ExternalLink size={10} className="opacity-0 group-hover:opacity-100 transition-opacity" />
                     </a>
                 ) : (
@@ -264,7 +264,7 @@ export const Versions: React.FC<VersionsProps> = ({ onUpdate, currentVersionId, 
                     <div>
                         <div className="flex items-center gap-2 mb-1">
                             <span className="text-gray-400 text-sm">{t('versions.remoteUrl')}:</span>
-                            <a href={repoInfo?.url ? commitUrl(repoInfo, '').replace(/\/commit\/$/, '') : 'https://github.com/comfyanonymous/ComfyUI'} target="_blank" rel="noreferrer" className="tabular-nums text-sm text-blue-400 hover:underline flex items-center gap-1">
+                            <a href={repoInfo?.url ? commitUrl(repoInfo, '').replace(/\/commit\/$/, '') : 'https://github.com/comfyanonymous/ComfyUI'} target="_blank" rel="noreferrer" className="tabular-nums text-sm text-brandInk hover:underline flex items-center gap-1">
                                 {repoInfo?.url || 'https://github.com/comfyanonymous/ComfyUI'} <ExternalLink size={10} />
                             </a>
                         </div>
