@@ -403,7 +403,9 @@ export const InstalledExtensions: React.FC<{
                     <button
                         onClick={() => setBulkOpen(true)}
                         disabled={Boolean(busy) || loading || !behindNodes.length}
-                        className="ui-btn-primary px-3 py-1.5"
+                        // Keep the primary accent solid even when there is nothing
+                        // to update, so it always matches the active tab colour.
+                        className="ui-btn-primary px-3 py-1.5 disabled:opacity-100"
                         title={behindNodes.length
                             ? t('extensions.updateAllTip', { count: behindNodes.length })
                             : t('extensions.noUpdates')}
