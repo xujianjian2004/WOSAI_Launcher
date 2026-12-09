@@ -310,10 +310,10 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({
 
             <div className="mb-3 flex items-center gap-2 text-[11px] text-ink-faint">
                 <span className="tabular-nums text-ink-muted">{pythonVersion || '—'}</span>
-                {layoutLabel && <><span className="text-gray-600">·</span><span>{layoutLabel}</span></>}
-                <span className="text-gray-600">·</span>
+                {layoutLabel && <><span className="text-ink-fainter">·</span><span>{layoutLabel}</span></>}
+                <span className="text-ink-fainter">·</span>
                 <span>{packages.length} {t('environment.packages')}</span>
-                <span className="text-gray-600">·</span>
+                <span className="text-ink-fainter">·</span>
                 <span className="truncate tabular-nums" title={pythonPath}>{pythonPath || '—'}</span>
             </div>
 
@@ -375,7 +375,7 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({
                                     <button
                                         onClick={() => setUninstallTarget(pkg)}
                                         disabled={busy}
-                                        className="rounded p-1 text-gray-600 opacity-0 transition-opacity duration-150 hover:text-statusDanger group-hover:opacity-100 focus-visible:opacity-100"
+                                        className="rounded p-1 text-ink-fainter opacity-0 transition-opacity duration-150 hover:text-statusDanger group-hover:opacity-100 focus-visible:opacity-100"
                                         title={t('environment.uninstall')}
                                         aria-label={`${t('environment.uninstall')} ${pkg.name}`}
                                     >
@@ -390,7 +390,7 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({
                 <aside className="w-[340px] shrink-0 flex flex-col min-h-0 overflow-hidden">
                     <div className="flex flex-1 flex-col rounded-xl border border-line bg-surface-card">
                     <div className="px-4 py-1.5">
-                        <div className="mb-1 flex items-center gap-2 text-sm font-semibold text-gray-100">
+                        <div className="mb-1 flex items-center gap-2 text-sm font-semibold text-ink-bright">
                             {t('environment.installTitle')}
                             {installedVersion && (
                                 <span className="ml-auto text-[11px] font-normal tabular-nums text-ink-faint" title={t('environment.installedHint', { version: installedVersion })}>
@@ -439,7 +439,7 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({
                     </div>
 
                     <div className="border-t border-line/70 px-4 py-1.5">
-                        <div className="mb-1 flex items-center gap-2 text-sm font-semibold text-gray-100">
+                        <div className="mb-1 flex items-center gap-2 text-sm font-semibold text-ink-bright">
                             {t('environment.toolsTitle')}
                         </div>
                         <div className="grid grid-cols-4 gap-2">
@@ -462,7 +462,7 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({
                     </div>
 
                     <div className="flex-1 border-t border-line/70 px-4 py-1.5 flex flex-col">
-                        <div className="mb-1 flex items-center gap-2 text-sm font-semibold text-gray-100">
+                        <div className="mb-1 flex items-center gap-2 text-sm font-semibold text-ink-bright">
                             {t('environment.mirrorTitle')}
                             {activeMirror && (
                                 <span className="ml-auto flex items-center gap-1 text-[11px] font-normal text-ink-muted">
@@ -580,7 +580,7 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({
                         onClick={event => event.stopPropagation()}
                     >
                         <div className="flex items-center justify-between border-b border-line px-5 py-3">
-                            <div className="flex items-center gap-2 font-semibold text-gray-100">
+                            <div className="flex items-center gap-2 font-semibold text-ink-bright">
                                 <Trash2 size={16} className="text-statusDanger" />
                                 {t('environment.uninstallTitle')}
                             </div>

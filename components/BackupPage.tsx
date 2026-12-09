@@ -178,7 +178,7 @@ export const BackupPage: React.FC<{
                             >
                                 <span className={`mt-0.5 ${selected ? 'text-brand' : 'text-ink-faint'}`}>{entry.icon}</span>
                                 <span className="min-w-0">
-                                    <span className={`block text-sm font-medium ${selected ? 'text-gray-100' : 'text-ink-soft'}`}>
+                                    <span className={`block text-sm font-medium ${selected ? 'text-ink-bright' : 'text-ink-soft'}`}>
                                         {t(entry.titleKey)}
                                     </span>
                                     <span className="mt-0.5 block text-[11px] leading-4 text-ink-faint">{t(entry.descKey)}</span>
@@ -338,13 +338,13 @@ export const BackupPage: React.FC<{
                     <FileText size={13} className="text-ink-faint" />
                     <button
                         onClick={() => setLogTab('log')}
-                        className={`text-xs font-semibold transition-colors ${logTab === 'log' ? 'text-gray-100' : 'text-ink-faint hover:text-ink-soft'}`}
+                        className={`text-xs font-semibold transition-colors ${logTab === 'log' ? 'text-ink-bright' : 'text-ink-faint hover:text-ink-soft'}`}
                     >
                         {t('backup.logTitle')}
                     </button>
                     <button
                         onClick={() => setLogTab('history')}
-                        className={`text-xs font-semibold transition-colors ${logTab === 'history' ? 'text-gray-100' : 'text-ink-faint hover:text-ink-soft'}`}
+                        className={`text-xs font-semibold transition-colors ${logTab === 'history' ? 'text-ink-bright' : 'text-ink-faint hover:text-ink-soft'}`}
                     >
                         {t('backup.historyTitle')}{history.length ? ` (${history.length})` : ''}
                     </button>
@@ -429,7 +429,7 @@ export const BackupPage: React.FC<{
                 >
                     <div className="w-[480px] rounded-lg border border-line bg-surface-card shadow-xl animate-modal-in" onClick={event => event.stopPropagation()}>
                         <div className="flex items-center justify-between border-b border-line px-5 py-3">
-                            <div className="flex items-center gap-2 font-semibold text-gray-100">
+                            <div className="flex items-center gap-2 font-semibold text-ink-bright">
                                 <Archive size={16} className="text-brand" />
                                 {t('backup.confirmTitle')}
                             </div>

@@ -479,11 +479,11 @@ const App: React.FC = () => {
   };
 
   return (
-    <div className="h-screen w-screen flex flex-col bg-surface-page text-gray-100 overflow-hidden">
+    <div className="h-screen w-screen flex flex-col bg-surface-page text-ink-bright overflow-hidden">
       {/* Custom Title Bar — double height so the product name reads as a header */}
       <div className="h-16 bg-surface-inset text-ink flex items-center justify-between px-6 shrink-0 select-none" style={{ ...canvasTokens, WebkitAppRegion: 'drag' } as any}>
         <div className="flex items-center gap-3">
-          <span className="text-[17px] font-semibold tracking-wide text-gray-100">{t('app.title')}</span>
+          <span className="text-[17px] font-semibold tracking-wide text-ink-bright">{t('app.title')}</span>
           <span className="rounded-md border border-line bg-surface-card px-2 py-0.5 text-[11px] tabular-nums text-ink-muted">
             V{launcherVersion.version}
           </span>
@@ -491,7 +491,7 @@ const App: React.FC = () => {
         <div className="flex items-center gap-1" style={{ WebkitAppRegion: 'no-drag' } as any}>
           <button
             onClick={() => { void window.electronAPI?.minimizeWindow?.(); }}
-            className="w-10 h-9 rounded-md flex items-center justify-center text-ink-muted hover:bg-wash hover:text-gray-100 transition-colors"
+            className="w-10 h-9 rounded-md flex items-center justify-center text-ink-muted hover:bg-wash hover:text-ink-bright transition-colors"
             title={t('window.minimize')}
             aria-label={t('window.minimize')}
           >
@@ -501,7 +501,7 @@ const App: React.FC = () => {
             onClick={() => {
               void window.electronAPI?.maximizeWindow?.();
             }}
-            className="w-10 h-9 rounded-md flex items-center justify-center text-ink-muted hover:bg-wash hover:text-gray-100 transition-colors"
+            className="w-10 h-9 rounded-md flex items-center justify-center text-ink-muted hover:bg-wash hover:text-ink-bright transition-colors"
             title={t('window.maximize')}
             aria-label={t('window.maximize')}
           >
@@ -675,7 +675,7 @@ const NavItem: React.FC<{
         transition-[background-color,border-color,color,transform] duration-150 active:scale-95
         ${active
           ? 'ui-nav-active border border-transparent'
-          : 'border border-transparent hover:bg-wash hover:text-gray-100'
+          : 'border border-transparent hover:bg-wash hover:text-ink-bright'
         }
       `}
     >

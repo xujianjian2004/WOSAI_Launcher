@@ -100,14 +100,14 @@ export const Dashboard: React.FC<DashboardProps> = ({
                                     title={dir.path || 'ComfyUI'}
                                 >
                                     <span className="min-w-0 flex-1">
-                                        <span className="block text-sm text-ink transition-colors duration-150 group-hover:text-gray-100">
+                                        <span className="block text-sm text-ink transition-colors duration-150 group-hover:text-ink-bright">
                                             {t(dir.labelKey)}
                                         </span>
                                         <span className="block truncate text-xs text-ink-faint">
                                             {dir.path.split('\\').pop() || 'ComfyUI'}
                                         </span>
                                     </span>
-                                    <ChevronRight size={14} className="shrink-0 text-gray-600 transition-colors duration-150 group-hover:text-brand" />
+                                    <ChevronRight size={14} className="shrink-0 text-ink-fainter transition-colors duration-150 group-hover:text-brand" />
                                 </button>
                             ))}
                     </div>

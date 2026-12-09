@@ -60,7 +60,7 @@ export const AppearancePage: React.FC = () => {
                     >
                         <Monitor size={16} className="shrink-0 text-ink-muted" />
                         <span className="flex min-w-0 flex-col">
-                            <span className={`text-[13px] ${preference === 'system' ? 'text-gray-100' : 'text-ink-soft'}`}>
+                            <span className={`text-[13px] ${preference === 'system' ? 'text-ink-bright' : 'text-ink-soft'}`}>
                                 {t('appearance.system')}
                             </span>
                             <span className="truncate text-[11px] text-ink-faint">{t('appearance.systemHint')}</span>
@@ -108,7 +108,7 @@ export const AppearancePage: React.FC = () => {
                                         />
                                     </span>
                                     <span className="flex items-center justify-between gap-2 px-3 py-2">
-                                        <span className={`min-w-0 truncate text-[13px] ${active ? 'text-gray-100' : 'text-ink-soft'}`}>
+                                        <span className={`min-w-0 truncate text-[13px] ${active ? 'text-ink-bright' : 'text-ink-soft'}`}>
                                             {label}
                                         </span>
                                         {active && <Check size={14} className="shrink-0 text-brand" />}

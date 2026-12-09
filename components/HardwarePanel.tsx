@@ -43,7 +43,7 @@ const Tile: React.FC<{
             <span className="truncate">{label}</span>
         </div>
         <div
-            className={`mt-1 text-gray-100 ${compact ? 'text-xs leading-4 font-medium' : 'text-lg leading-6 font-semibold'} ${wrap ? 'line-clamp-2 break-words' : 'truncate'}`}
+            className={`mt-1 text-ink-bright ${compact ? 'text-xs leading-4 font-medium' : 'text-lg leading-6 font-semibold'} ${wrap ? 'line-clamp-2 break-words' : 'truncate'}`}
             title={value}
         >
             {value}
@@ -115,7 +115,7 @@ const RadialGauge: React.FC<{
             </svg>
             <div className="pointer-events-none absolute inset-x-0 flex flex-col items-center" style={{ top: '46%' }}>
                 <div className="flex items-baseline gap-1">
-                    <span className="text-xl font-bold leading-none text-gray-100">{value ?? `${safe.toFixed(1)}%`}</span>
+                    <span className="text-xl font-bold leading-none text-ink-bright">{value ?? `${safe.toFixed(1)}%`}</span>
                 </div>
                 <span className="mt-1 text-[11px] leading-none text-ink-faint">{caption}</span>
             </div>

@@ -63,7 +63,7 @@ const Dialog: React.FC<{
             onClick={event => event.stopPropagation()}
         >
             <div className="flex items-center justify-between px-5 py-3 border-b border-line">
-                <div className="flex items-center gap-2 text-gray-100 font-semibold">
+                <div className="flex items-center gap-2 text-ink-bright font-semibold">
                     {icon}
                     {title}
                 </div>
@@ -513,7 +513,7 @@ export const InstalledExtensions: React.FC<{
                                         />
                                     </div>
                                     <div className="min-w-0">
-                                        <div className="truncate text-gray-100">{node.name}</div>
+                                        <div className="truncate text-ink-bright">{node.name}</div>
                                     </div>
                                     <div className="min-w-0">
                                         {node.remote ? (
@@ -712,7 +712,7 @@ export const InstalledExtensions: React.FC<{
                                 <button
                                     key={tag}
                                     onClick={() => setSelectedRef(tag)}
-                                    className={`w-full flex items-center gap-2 px-3 py-2 text-left text-xs tabular-nums transition-colors duration-120 ${selectedRef === tag ? 'bg-brandSoft text-gray-100' : 'text-ink-soft hover:bg-wash'}`}
+                                    className={`w-full flex items-center gap-2 px-3 py-2 text-left text-xs tabular-nums transition-colors duration-120 ${selectedRef === tag ? 'bg-brandSoft text-ink-bright' : 'text-ink-soft hover:bg-wash'}`}
                                 >
                                     <span className={`w-3 h-3 rounded-full border ${selectedRef === tag ? 'border-brand bg-brand' : 'border-line-strong'}`} />
                                     {tag}
@@ -945,13 +945,13 @@ export const ExtensionStore: React.FC<{
                                                 href={extension.repository}
                                                 target="_blank"
                                                 rel="noreferrer"
-                                                className="flex items-center gap-1 text-sm text-gray-100 hover:text-brandInk hover:underline"
+                                                className="flex items-center gap-1 text-sm text-ink-bright hover:text-brandInk hover:underline"
                                             >
                                                 <span className="truncate">{extension.name}</span>
                                                 <ExternalLink size={10} className="shrink-0 opacity-60" />
                                             </a>
                                         ) : (
-                                            <span className="text-sm text-gray-100 truncate">{extension.name}</span>
+                                            <span className="text-sm text-ink-bright truncate">{extension.name}</span>
                                         )}
                                         <div className="text-[11px] text-ink-faint">
                                             {extension.version ? `v${extension.version}` : ''}

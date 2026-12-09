@@ -87,7 +87,7 @@ export const About: React.FC<AboutProps> = ({ version }) => {
                 </div>
 
                 <div className="mt-5 shrink-0 flex flex-col items-center text-center">
-                    <div className="text-2xl font-semibold tracking-wide text-gray-100">{t('app.title')}</div>
+                    <div className="text-2xl font-semibold tracking-wide text-ink-bright">{t('app.title')}</div>
                     {version && (
                         <div className="mt-1 text-sm tabular-nums text-ink-muted">V{version}</div>
                     )}

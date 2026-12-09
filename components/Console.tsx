@@ -112,7 +112,7 @@ export const Console: React.FC<ConsoleProps> = ({
   return (
     <div className="h-full flex flex-col bg-gray-950">
       {/* Header */}
-      <div className="h-14 bg-surface-page border-b border-gray-800 flex items-center justify-between px-6 shrink-0">
+      <div className="h-14 bg-surface-page border-b border-line-faint flex items-center justify-between px-6 shrink-0">
         <div className="flex items-center gap-2 text-ink font-semibold">
           <Terminal size={18} className="text-blue-500" />
           {t('console.title')}
@@ -223,7 +223,7 @@ export const Console: React.FC<ConsoleProps> = ({
             onClick={event => event.stopPropagation()}
           >
             <div className="flex items-center justify-between px-5 py-3 border-b border-line">
-              <div className="flex items-center gap-2 text-gray-100 font-semibold">
+              <div className="flex items-center gap-2 text-ink-bright font-semibold">
                 <Download size={16} className="text-blue-500" />
                 {t('console.exportTitle')}
               </div>
@@ -277,7 +277,7 @@ export const Console: React.FC<ConsoleProps> = ({
             onClick={event => event.stopPropagation()}
           >
             <div className="flex items-center justify-between px-5 py-3 border-b border-line">
-              <div className="flex items-center gap-2 text-gray-100 font-semibold">
+              <div className="flex items-center gap-2 text-ink-bright font-semibold">
                 <Trash2 size={16} className="text-red-400" />
                 {t('console.clearTitle')}
               </div>

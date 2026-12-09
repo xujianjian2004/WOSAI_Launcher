@@ -52,7 +52,7 @@ const VersionRow = React.memo(function VersionRow({
     const isLinkable = !!ver.fullId && ver.id !== 'Error';
 
     return (
-        <tr className={`border-b border-gray-800 transition-colors text-sm group ${isCurrent ? 'bg-statusSuccessSoft hover:bg-statusSuccessStrong' : 'hover:bg-wash'}`}>
+        <tr className={`border-b border-line-faint transition-colors text-sm group ${isCurrent ? 'bg-statusSuccessSoft hover:bg-statusSuccessStrong' : 'hover:bg-wash'}`}>
             <td className="py-3 pl-4 tabular-nums">
                 {isLinkable ? (
                     <a href={commitUrl(repoInfo, ver.fullId || ver.id)} target="_blank" rel="noreferrer" className={`flex items-center gap-1 hover:underline ${isCurrent ? 'text-statusSuccessInk font-bold' : 'text-brandInk'}`}>
@@ -76,8 +76,8 @@ const VersionRow = React.memo(function VersionRow({
                         onClick={() => onUpdate(ver)}
                         disabled={disabled || !isLinkable}
                         className={`px-3 py-1 border rounded text-xs mx-auto w-16 transition-[background-color,border-color,color,transform] duration-150 active:scale-95 ${(disabled || !isLinkable)
-                            ? 'border-line text-gray-600 cursor-not-allowed'
-                            : 'border-line-strong text-ink-muted hover:text-gray-100 hover:bg-wash'
+                            ? 'border-line text-ink-fainter cursor-not-allowed'
+                            : 'border-line-strong text-ink-muted hover:text-ink-bright hover:bg-wash'
                             }`}
                     >
                         {t('versions.switch')}
@@ -201,7 +201,7 @@ export const Versions: React.FC<VersionsProps> = ({ onUpdate, currentVersionId, 
     const listFailed = versions.length === 1 && versions[0].id === 'Error';
 
     return (
-        <div className="h-full flex flex-col bg-surface-page text-gray-100 overflow-hidden">
+        <div className="h-full flex flex-col bg-surface-page text-ink-bright overflow-hidden">
 
             {/* Section switcher */}
             <div className="px-6 pt-4">
@@ -320,7 +320,7 @@ export const Versions: React.FC<VersionsProps> = ({ onUpdate, currentVersionId, 
                         aria-selected={activeTab === 'stable'}
                         role="tab"
                         className={`px-6 py-2 text-sm font-medium rounded-t-lg transition-[background-color,color] duration-150 relative top-[1px] ${activeTab === 'stable'
-                            ? 'bg-surface-card text-gray-100 font-semibold border-t border-l border-r border-line-strong'
+                            ? 'bg-surface-card text-ink-bright font-semibold border-t border-l border-r border-line-strong'
                             : 'bg-transparent text-ink-faint hover:text-ink'
                             }`}
                     >
@@ -331,7 +331,7 @@ export const Versions: React.FC<VersionsProps> = ({ onUpdate, currentVersionId, 
                         aria-selected={activeTab === 'dev'}
                         role="tab"
                         className={`px-6 py-2 text-sm font-medium rounded-t-lg transition-[background-color,color] duration-150 relative top-[1px] ${activeTab === 'dev'
-                            ? 'bg-surface-card text-gray-100 font-semibold border-t border-l border-r border-line-strong'
+                            ? 'bg-surface-card text-ink-bright font-semibold border-t border-l border-r border-line-strong'
                             : 'bg-transparent text-ink-faint hover:text-ink'
                             }`}
                     >
@@ -427,7 +427,7 @@ export const Versions: React.FC<VersionsProps> = ({ onUpdate, currentVersionId, 
                         onClick={event => event.stopPropagation()}
                     >
                         <div className="flex items-center justify-between px-5 py-3 border-b border-line">
-                            <div className="flex items-center gap-2 text-gray-100 font-semibold">
+                            <div className="flex items-center gap-2 text-ink-bright font-semibold">
                                 <RefreshCw size={16} className="text-blue-500" />
                                 {t('versions.switchTitle')}
                             </div>
