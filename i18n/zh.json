@@ -23,7 +23,12 @@
     "depsFailed": "依赖同步失败：{{message}}",
     "operationFailed": "操作失败：{{message}}",
     "proxyEnabled": "GitHub 代理已启用",
-    "proxyDisabled": "GitHub 代理已关闭"
+    "proxyDisabled": "GitHub 代理已关闭",
+    "closeTitle": "关闭软件",
+    "closeHint": "请选择关闭方式",
+    "closeRemember": "记住此操作",
+    "closeQuit": "直接退出",
+    "closeTray": "最小化到托盘"
   },
   "sidebar": {
     "dashboardShort": "启动",

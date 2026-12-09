@@ -372,6 +372,8 @@ declare global {
       minimizeWindow: () => Promise<void>;
       maximizeWindow: () => Promise<void>;
       closeWindow: () => Promise<void>;
+      windowCloseAction: (payload: { action: 'quit' | 'tray' | 'cancel'; remember: boolean }) => Promise<boolean>;
+      onCloseRequested: (callback: () => void) => () => void;
     }
   }
 }

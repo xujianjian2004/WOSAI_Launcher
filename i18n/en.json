@@ -23,7 +23,12 @@
     "depsFailed": "Dependency sync failed: {{message}}",
     "operationFailed": "Operation failed: {{message}}",
     "proxyEnabled": "GitHub proxy enabled",
-    "proxyDisabled": "GitHub proxy disabled"
+    "proxyDisabled": "GitHub proxy disabled",
+    "closeTitle": "Close WOSAI Launcher",
+    "closeHint": "Choose how to close",
+    "closeRemember": "Remember this choice",
+    "closeQuit": "Quit",
+    "closeTray": "Minimize to tray"
   },
   "sidebar": {
     "dashboardShort": "Start",

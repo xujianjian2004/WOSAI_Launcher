@@ -86,6 +86,13 @@ contextBridge.exposeInMainWorld('electronAPI', {
     minimizeWindow: () => ipcRenderer.invoke('minimize-window'),
     maximizeWindow: () => ipcRenderer.invoke('maximize-window'),
     closeWindow: () => ipcRenderer.invoke('close-window'),
+    // Close prompt: the main process asks before closing; the renderer answers.
+    windowCloseAction: (payload) => ipcRenderer.invoke('window-close-action', payload),
+    onCloseRequested: (callback) => {
+        const listener = () => callback();
+        ipcRenderer.on('close-requested', listener);
+        return () => ipcRenderer.removeListener('close-requested', listener);
+    },
 
     // Run update script after version switch
     runUpdateScript: () => ipcRenderer.invoke('run-update-script')

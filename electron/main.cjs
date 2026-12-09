@@ -1,4 +1,4 @@
-﻿const { app, BrowserWindow, ipcMain, dialog, nativeTheme } = require('electron');
+﻿const { app, BrowserWindow, ipcMain, dialog, nativeTheme, Tray, Menu, nativeImage } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { spawn, exec, execFile } = require('child_process');
@@ -106,32 +106,98 @@ function describeEnvironment(comfyDir, settings) {
 let mainWindow;
 let comfyProcess = null;
 
+// Close-to-tray / quit prompt. `isQuitting` marks a real quit in progress so the
+// window close handler stops intercepting it; `tray` is created lazily the first
+// time the window is hidden to it; `closeActionPreference` is the remembered
+// choice ('quit' | 'tray' | null) that skips the prompt on later closes.
+let isQuitting = false;
+let tray = null;
+let closeActionPreference = null;
+
 // The window paints its own background before the renderer has any tokens, so
 // the colour the interface last asked for is remembered between launches.
 let lastWindowBackground = null;
 
-function windowBackgroundFile() {
+function windowConfigFile() {
   return path.join(getLauncherDir(), '.launcher', 'window.json');
 }
 
-function readWindowBackground() {
+function readWindowConfig() {
+  try { return JSON.parse(fs.readFileSync(windowConfigFile(), 'utf8')) || {}; }
+  catch (_error) { return {}; }
+}
+
+// A development checkout keeps no runtime state of its own, so the merged
+// window.json is only written from a packaged build; in-memory values still work
+// for the current session.
+function updateWindowConfig(patch) {
+  if (!app.isPackaged) return;
   try {
-    const saved = JSON.parse(fs.readFileSync(windowBackgroundFile(), 'utf8')).background;
-    if (/^#[0-9a-f]{6}$/i.test(saved)) return saved;
-  } catch (_error) { /* first run, or a read-only install directory */ }
+    const file = windowConfigFile();
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, JSON.stringify({ ...readWindowConfig(), ...patch }) + '\n', 'utf8');
+  } catch (_error) { /* cosmetic only: a read-only directory still runs */ }
+}
+
+function readWindowBackground() {
+  const saved = readWindowConfig().background;
+  if (/^#[0-9a-f]{6}$/i.test(saved)) return saved;
   return nativeTheme.shouldUseDarkColors ? '#0a0e1a' : '#f2f2f2';
 }
 
 function rememberWindowBackground(background) {
   if (background === lastWindowBackground) return;
   lastWindowBackground = background;
-  // A development checkout keeps no runtime state of its own.
-  if (!app.isPackaged) return;
-  try {
-    const file = windowBackgroundFile();
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(file, JSON.stringify({ background }) + '\n', 'utf8');
-  } catch (_error) { /* cosmetic only: a read-only directory still runs */ }
+  updateWindowConfig({ background });
+}
+
+// The remembered close choice ('quit' | 'tray' | null). Kept in memory so it
+// works within a session even in development, and persisted when packaged.
+function writeCloseAction(action) {
+  closeActionPreference = action;
+  updateWindowConfig({ closeAction: action });
+}
+
+function trayIcon() {
+  const iconPath = path.join(__dirname, '../public/icon.ico');
+  const image = nativeImage.createFromPath(iconPath);
+  return image.isEmpty() ? nativeImage.createEmpty() : image;
+}
+
+// The tray is created on demand (first minimize-to-tray) so there is no icon in
+// the notification area unless the user actually parked the window there.
+function ensureTray() {
+  if (tray) return tray;
+  tray = new Tray(trayIcon());
+  tray.setToolTip('WOSAI 万象启动器');
+  tray.setContextMenu(Menu.buildFromTemplate([
+    { label: '显示主界面', click: showFromTray },
+    { type: 'separator' },
+    { label: '退出', click: quitApp }
+  ]));
+  // A single click brings the parked window back.
+  tray.on('click', showFromTray);
+  return tray;
+}
+
+function showFromTray() {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.show();
+    mainWindow.focus();
+  }
+}
+
+function hideToTray() {
+  ensureTray();
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.hide();
+}
+
+// A real quit: stop intercepting the close, then close the window so the normal
+// teardown (kill ComfyUI, window-all-closed) runs.
+function quitApp() {
+  isQuitting = true;
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.close();
+  else app.quit();
 }
 
 function createWindow() {
@@ -181,12 +247,24 @@ function createWindow() {
     });
   }
 
-  // Finish the node transaction before allowing the launcher window to close.
+  // Decide what "close" means: a real quit lets it through; a remembered tray
+  // choice parks the window; otherwise the renderer is asked to show the close
+  // prompt. The node transaction must finish before any close is allowed.
   mainWindow.on('close', event => {
+    if (isQuitting) return;
     if (psBridgeService.isBusy()) {
       event.preventDefault();
       sendLog('WOSAI-ComfyUI 正在安装或更新，请等待完成后再关闭启动器。', 'system');
+      return;
     }
+    if (closeActionPreference === 'tray') {
+      event.preventDefault();
+      hideToTray();
+      return;
+    }
+    if (closeActionPreference === 'quit') return;
+    event.preventDefault();
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('close-requested');
   });
 
   // Handle window closed
@@ -355,6 +433,7 @@ function resolvePythonForSettings(settings) {
 
 // App lifecycle
 app.whenReady().then(() => {
+  closeActionPreference = readWindowConfig().closeAction || null;
   createWindow();
 
   app.on('activate', () => {
@@ -460,6 +539,22 @@ registerSettingsIpc(ipcContext);
 registerEnvIpc(ipcContext);
 registerBackupIpc(ipcContext);
 registerCustomNodesIpc(ipcContext);
+
+// The close prompt's three choices, decided in the renderer. `remember` stores
+// the pick so later closes skip the prompt entirely.
+ipcMain.handle('window-close-action', (_event, payload) => {
+  const action = payload && payload.action;
+  if (action !== 'quit' && action !== 'tray' && action !== 'cancel') return false;
+  if (payload.remember) writeCloseAction(action === 'cancel' ? null : action);
+  if (action === 'quit') quitApp();
+  else if (action === 'tray') hideToTray();
+  return true;
+});
+
+// Tear the tray down on quit so no stale icon lingers in the notification area.
+app.on('will-quit', () => {
+  if (tray) { tray.destroy(); tray = null; }
+});
 
 // Handle app quit
 app.on('before-quit', event => {

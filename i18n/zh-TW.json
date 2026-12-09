@@ -23,7 +23,12 @@
     "depsFailed": "依賴同步失敗：{{message}}",
     "operationFailed": "操作失敗：{{message}}",
     "proxyEnabled": "GitHub 代理已啟用",
-    "proxyDisabled": "GitHub 代理已關閉"
+    "proxyDisabled": "GitHub 代理已關閉",
+    "closeTitle": "關閉軟體",
+    "closeHint": "請選擇關閉方式",
+    "closeRemember": "記住此操作",
+    "closeQuit": "直接退出",
+    "closeTray": "最小化到托盤"
   },
   "sidebar": {
     "dashboardShort": "啟動",

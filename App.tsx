@@ -89,6 +89,24 @@ const App: React.FC = () => {
   }, [notice]);
   const [crashed, setCrashed] = useState(false);
 
+  // Close prompt: the main process asks before closing (X button, Alt+F4, task
+  // bar close); this collects the choice and an optional "remember".
+  const [closeDialog, setCloseDialog] = useState(false);
+  const [closeRemember, setCloseRemember] = useState(false);
+
+  useEffect(() => {
+    if (!window.electronAPI?.onCloseRequested) return;
+    return window.electronAPI.onCloseRequested(() => {
+      setCloseRemember(false);
+      setCloseDialog(true);
+    });
+  }, []);
+
+  const chooseCloseAction = useCallback((action: 'quit' | 'tray' | 'cancel') => {
+    setCloseDialog(false);
+    void window.electronAPI?.windowCloseAction?.({ action, remember: closeRemember });
+  }, [closeRemember]);
+
   // Launcher Version Info
   const [launcherVersion, setLauncherVersion] = useState<{ version: string; buildDate: string }>(buildInfo);
 
@@ -653,6 +671,49 @@ const App: React.FC = () => {
               }`}
               style={{ width: `${(noticeSeconds / NOTICE_SECONDS) * 100}%` }}
             />
+          </div>
+        </div>
+      )}
+
+      {/* Close prompt: quit, park in the tray, or cancel; optionally remembered. */}
+      {closeDialog && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 animate-backdrop-in"
+          onClick={() => setCloseDialog(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={t('app.closeTitle')}
+            className="w-[460px] rounded-lg border border-line bg-surface-card shadow-xl animate-modal-in"
+            onClick={event => event.stopPropagation()}
+          >
+            <div className="px-5 pt-4">
+              <div className="text-base font-semibold text-ink">{t('app.closeTitle')}</div>
+              <div className="mt-1 text-sm text-ink-muted">{t('app.closeHint')}</div>
+            </div>
+            <div className="px-5 py-4">
+              <label className="flex cursor-pointer select-none items-center gap-2 text-sm text-ink-soft">
+                <input
+                  type="checkbox"
+                  checked={closeRemember}
+                  onChange={event => setCloseRemember(event.target.checked)}
+                  className="h-4 w-4 accent-brand"
+                />
+                {t('app.closeRemember')}
+              </label>
+            </div>
+            <div className="flex items-center gap-2 px-5 pb-5">
+              <button autoFocus onClick={() => chooseCloseAction('quit')} className="ui-btn-primary flex-1 px-4 py-2">
+                {t('app.closeQuit')}
+              </button>
+              <button onClick={() => chooseCloseAction('tray')} className="ui-btn-secondary flex-1 px-4 py-2">
+                {t('app.closeTray')}
+              </button>
+              <button onClick={() => chooseCloseAction('cancel')} className="ui-btn-secondary flex-1 px-4 py-2">
+                {t('common.cancel')}
+              </button>
+            </div>
           </div>
         </div>
       )}
