@@ -596,22 +596,8 @@ const App: React.FC = () => {
             onClick={() => setCurrentTab('appearance')}
           />
 
-          {/* Sponsor: a coffee tile that reveals the support image on hover or
-              focus. It is not a page, so it has no active state. */}
-          <div className="group relative">
-            <div
-              role="button"
-              tabIndex={0}
-              aria-label={t('sidebar.sponsor')}
-              className="flex h-[72px] w-[72px] cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-transparent text-gray-200 transition-[background-color,color] duration-150 hover:bg-wash hover:text-ink-bright focus-visible:bg-wash focus-visible:text-ink-bright"
-            >
-              <div className="text-xl"><Coffee size={20} /></div>
-              <span className="text-[14px] font-medium leading-none">{t('sidebar.sponsor')}</span>
-            </div>
-            <div className="pointer-events-none absolute bottom-0 left-full z-40 ml-2 w-[276px] rounded-lg border border-line bg-surface-card p-1.5 opacity-0 shadow-2xl transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100">
-              <img src="./赞助.webp" alt={t('sidebar.sponsor')} className="block w-full rounded" />
-            </div>
-          </div>
+          {/* Sponsor: a coffee tile that toggles the support image on click. */}
+          <SponsorTile label={t('sidebar.sponsor')} image="./赞助.webp" />
 
           <NavItem
             icon={<HelpCircle size={20} />}
@@ -764,6 +750,48 @@ const NavItem: React.FC<{
       <div className="text-xl">{icon}</div>
       <span className="text-[14px] font-medium leading-none">{label}</span>
     </button>
+  );
+};
+
+// Sponsor tile: a coffee button that toggles the support image on click and
+// dismisses it on an outside click. The image is shown at its natural size; the
+// popup carries an explicit width so it cannot collapse inside the narrow rail.
+const SponsorTile: React.FC<{ label: string; image: string }> = ({ label, image }) => {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: MouseEvent) => {
+      if (ref.current && !ref.current.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    return () => document.removeEventListener('mousedown', onPointerDown);
+  }, [open]);
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        aria-label={label}
+        aria-expanded={open}
+        onClick={() => setOpen(value => !value)}
+        className={`
+          w-[72px] h-[72px] flex flex-col items-center justify-center gap-2 rounded-lg
+          transition-[background-color,border-color,color,transform] duration-150 active:scale-95
+          border border-transparent
+          ${open ? 'ui-nav-active' : 'hover:bg-wash hover:text-ink-bright'}
+        `}
+      >
+        <div className="text-xl"><Coffee size={20} /></div>
+        <span className="text-[14px] font-medium leading-none">{label}</span>
+      </button>
+      {open && (
+        <div className="absolute bottom-0 left-full z-40 ml-2 w-[670px] rounded-lg border border-line bg-surface-card p-2 shadow-2xl">
+          <img src={image} alt={label} className="block w-full rounded" />
+        </div>
+      )}
+    </div>
   );
 };
 
