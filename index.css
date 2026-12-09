@@ -21,6 +21,8 @@
   --color-washStrong: var(--wash-strong);
   --color-status-success: rgb(var(--status-success));
   --color-statusSuccess: rgb(var(--status-success));
+  --color-status-success-ink: rgb(var(--status-success-ink));
+  --color-statusSuccessInk: rgb(var(--status-success-ink));
   --color-status-warning: rgb(var(--status-warning));
   --color-statusWarning: rgb(var(--status-warning));
   --color-status-danger: rgb(var(--status-danger));
@@ -248,6 +250,7 @@
   /* code / terminal surface */
   /* status ink + surfaces (Wosai Canvas status tokens) */
   --status-success: 74 222 128;
+  --status-success-ink: 74 222 128;
   --status-warning: 251 191 36;
   --status-danger: 250 138 138;
   --status-info: 138 184 255;
@@ -375,6 +378,9 @@ html.light,
 
   /* status ink + surfaces (Wosai Canvas status tokens) */
   --status-success: 22 101 52;
+  /* A deeper success green reserved for text on a tinted surface, where the
+     base ink only reaches ~3.2:1. Used by the current-version row. */
+  --status-success-ink: 15 61 32;
   --status-warning: 146 64 14;
   --status-danger: 153 27 27;
   --status-info: 29 78 216;

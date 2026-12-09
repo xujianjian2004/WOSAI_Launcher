@@ -55,19 +55,19 @@ const VersionRow = React.memo(function VersionRow({
         <tr className={`border-b border-gray-800 transition-colors text-sm group ${isCurrent ? 'bg-green-900/20 hover:bg-green-900/30' : 'hover:bg-wash'}`}>
             <td className="py-3 pl-4 tabular-nums">
                 {isLinkable ? (
-                    <a href={commitUrl(repoInfo, ver.fullId || ver.id)} target="_blank" rel="noreferrer" className={`flex items-center gap-1 hover:underline ${isCurrent ? 'text-green-400 font-bold' : 'text-blue-400'}`}>
+                    <a href={commitUrl(repoInfo, ver.fullId || ver.id)} target="_blank" rel="noreferrer" className={`flex items-center gap-1 hover:underline ${isCurrent ? 'text-statusSuccessInk font-bold' : 'text-blue-400'}`}>
                         {ver.id} <ExternalLink size={10} className="opacity-0 group-hover:opacity-100 transition-opacity" />
                     </a>
                 ) : (
                     <span className="flex items-center gap-2 text-red-400">{ver.id}</span>
                 )}
             </td>
-            <td className={`py-3 pr-4 ${isCurrent ? 'text-green-300' : 'text-gray-300'}`}>
+            <td className={`py-3 pr-4 ${isCurrent ? 'text-statusSuccessInk' : 'text-gray-300'}`}>
                 <div className="truncate" title={ver.message}>{ver.message}</div>
             </td>
-            <td className={`truncate py-3 tabular-nums text-xs ${isCurrent ? 'text-green-400/70' : 'text-gray-400'}`} title={ver.date}>{ver.date}</td>
+            <td className={`truncate py-3 tabular-nums text-xs ${isCurrent ? 'text-statusSuccessInk' : 'text-gray-400'}`} title={ver.date}>{ver.date}</td>
             <td className="py-3 text-center pr-2">
-                {isCurrent ? <CheckCircle2 size={18} className="text-green-500 mx-auto" /> : switching ? (
+                {isCurrent ? <CheckCircle2 size={18} className="text-statusSuccessInk mx-auto" /> : switching ? (
                     <span className="inline-flex items-center gap-1 text-xs text-yellow-400 animate-fade-in">
                         <Loader2 size={13} className="animate-spin" /> {t('versions.switching')}
                     </span>
@@ -275,13 +275,13 @@ export const Versions: React.FC<VersionsProps> = ({ onUpdate, currentVersionId, 
                         <div className="flex items-center gap-2">
                             <span className="text-gray-400 text-sm">{t('versions.currentVersion')}:</span>
                             <span
-                                className={`tabular-nums text-sm transition-colors duration-150 ${isUpdating ? 'text-yellow-400' : 'text-green-400'}`}
+                                className={`tabular-nums text-sm transition-colors duration-150 ${isUpdating ? 'text-yellow-400' : 'text-statusSuccessInk'}`}
                                 title={localVersion?.fullHash || currentVersionId}
                             >
                                 {localVersion?.hash || currentVersionId}
                             </span>
                             {localVersion?.date && (
-                                <span className={`text-sm transition-colors duration-150 ${isUpdating ? 'text-yellow-400' : 'text-green-400'}`}>
+                                <span className={`text-sm transition-colors duration-150 ${isUpdating ? 'text-yellow-400' : 'text-statusSuccessInk'}`}>
                                     {localVersion.date}
                                 </span>
                             )}
