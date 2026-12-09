@@ -24,13 +24,39 @@ function run(exe, args, timeoutMs = 4000) {
   });
 }
 
-function cpuInfo() {
+// Aggregate idle/total jiffies across every core. The usage percentage is the
+// drop in idle share between two samples, so it is a true load figure rather
+// than the instantaneous clock speed.
+function cpuTimes() {
+  let idle = 0;
+  let total = 0;
+  for (const cpu of os.cpus()) {
+    for (const key of Object.keys(cpu.times)) total += cpu.times[key];
+    idle += cpu.times.idle || 0;
+  }
+  return { idle, total };
+}
+
+// Kept between collect() calls (the dashboard polls every five seconds) so the
+// delta spans the poll interval; the first call seeds with a short sample.
+let prevCpuTimes = null;
+
+async function cpuInfo() {
   const cpu = os.cpus()[0];
-  if (!cpu) return { name: '', ghz: 0 };
-  return {
-    name: String(cpu.model || '').replace(/\s+/g, ' ').trim(),
-    ghz: cpu.speed ? Math.round(cpu.speed) / 1000 : 0
-  };
+  const name = cpu ? String(cpu.model || '').replace(/\s+/g, ' ').trim() : '';
+  const ghz = cpu && cpu.speed ? Math.round(cpu.speed) / 1000 : 0;
+  if (!prevCpuTimes) {
+    prevCpuTimes = cpuTimes();
+    await new Promise(resolve => setTimeout(resolve, 200));
+  }
+  const current = cpuTimes();
+  const deltaTotal = current.total - prevCpuTimes.total;
+  const deltaIdle = current.idle - prevCpuTimes.idle;
+  prevCpuTimes = current;
+  const percent = deltaTotal > 0
+    ? Number(Math.min(100, Math.max(0, (1 - deltaIdle / deltaTotal) * 100)).toFixed(1))
+    : 0;
+  return { name, ghz, percent };
 }
 
 function memoryInfo() {
@@ -193,16 +219,17 @@ async function runtimeInfo(comfyDir) {
 }
 
 async function collect({ comfyDir, port, comfyRunning } = {}) {
-  const [gpu, disk] = await Promise.all([
+  const [gpu, disk, cpu] = await Promise.all([
     gpuInfo(),
-    diskInfo(comfyDir)
+    diskInfo(comfyDir),
+    cpuInfo()
   ]);
   const pytorch = comfyRunning ? await pytorchInfo(port) : null;
   const runtime = await runtimeInfo(comfyDir);
   return {
     ok: true,
     at: new Date().toISOString(),
-    cpu: cpuInfo(),
+    cpu,
     memory: memoryInfo(),
     disk,
     gpu,

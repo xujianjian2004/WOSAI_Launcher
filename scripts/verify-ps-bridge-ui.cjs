@@ -41,7 +41,7 @@ async function main() {
       git: 'C:\\ComfyUI_windows_portable\\git\\cmd\\git.exe',
       gitSource: 'portable'
     }),
-    'hardware-stats': () => ({ ok: true, cpu: { name: '', ghz: 0 }, memory: { total: 0, used: 0, free: 0, percent: 0 }, disk: null, gpu: null, pytorch: null }),
+    'hardware-stats': () => ({ ok: true, cpu: { name: '', ghz: 0, percent: 0 }, memory: { total: 0, used: 0, free: 0, percent: 0 }, disk: null, gpu: null, pytorch: null }),
     'env-packages': () => ({ ok: true, packages: [], pythonVersion: '3.12.7', python: '' }),
     'custom-nodes-list': () => ({ ok: true, dir: '', items: [] }),
     'backup-history': () => ({ ok: true, history: [] }),

@@ -41,11 +41,12 @@ test('pytorch info ignores responses without a device list', async t => {
   assert.equal(await hardware.pytorchInfo(server.address().port), null);
 });
 
-test('cpu and memory metrics are self-consistent', () => {
-  const cpu = hardware.cpuInfo();
+test('cpu and memory metrics are self-consistent', async () => {
+  const cpu = await hardware.cpuInfo();
   assert.equal(typeof cpu.name, 'string');
   assert.ok(cpu.name.length > 0);
   assert.ok(cpu.ghz >= 0);
+  assert.ok(typeof cpu.percent === 'number' && cpu.percent >= 0 && cpu.percent <= 100);
 
   const memory = hardware.memoryInfo();
   assert.ok(memory.total > 0);

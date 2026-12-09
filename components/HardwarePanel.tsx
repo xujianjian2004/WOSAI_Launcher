@@ -69,12 +69,13 @@ const GAUGE_TRACK = 'rgba(148, 163, 184, 0.28)';
  * large value and a small label resting in the opening below.
  */
 const RadialGauge: React.FC<{
-    percent: number;
+    percent: number | null;
     caption: string;
     value?: string;
     size?: number;
 }> = ({ percent, caption, value, size = 116 }) => {
-    const safe = Number.isFinite(percent) ? Math.min(Math.max(percent, 0), 100) : 0;
+    const known = typeof percent === 'number' && Number.isFinite(percent);
+    const safe = known ? Math.min(Math.max(percent as number, 0), 100) : 0;
     const ticks = 40;
     const start = -120;   // degrees clockwise from the top, opening downward
     const sweep = 240;
@@ -115,7 +116,7 @@ const RadialGauge: React.FC<{
             </svg>
             <div className="pointer-events-none absolute inset-x-0 flex flex-col items-center" style={{ top: '46%' }}>
                 <div className="flex items-baseline gap-1">
-                    <span className="text-xl font-bold leading-none text-ink-bright">{value ?? `${safe.toFixed(1)}%`}</span>
+                    <span className="text-xl font-bold leading-none text-ink-bright">{value ?? (known ? `${safe.toFixed(1)}%` : '—')}</span>
                 </div>
                 <span className="mt-1 text-[11px] leading-none text-ink-faint">{caption}</span>
             </div>
@@ -271,18 +272,20 @@ export const HardwarePanel: React.FC = () => {
                         <Tile
                             label={t('hardware.memory')}
                             icon={<MemoryStick size={12} />}
-                            value={memory ? `${memory.percent}%` : '—'}
-                            sub={memory ? `${gb(memory.used)} / ${gb(memory.total)} GB` : undefined}
+                            value={memory ? `${gb(memory.used)} / ${gb(memory.total)} GB` : '—'}
+                            sub={memory ? `${t('hardware.free')} ${gb(Math.max(memory.total - memory.used, 0))} GB` : undefined}
                             percent={memory?.percent ?? null}
+                            compact
                             tone="green"
                             mono={monochrome}
                         />
                         <Tile
                             label={`${t('hardware.disk')} ${disk?.path || ''}`.trim()}
                             icon={<HardDrive size={12} />}
-                            value={disk ? `${disk.percent}%` : '—'}
-                            sub={disk ? `${gb(disk.used)} / ${gb(disk.total)} GB` : undefined}
+                            value={disk ? `${gb(disk.used)} / ${gb(disk.total)} GB` : '—'}
+                            sub={disk ? `${t('hardware.free')} ${gb(Math.max(disk.total - disk.used, 0))} GB` : undefined}
                             percent={disk?.percent ?? null}
+                            compact
                             tone="amber"
                             mono={monochrome}
                         />
@@ -310,27 +313,15 @@ export const HardwarePanel: React.FC = () => {
                     </div>
 
                     <div className={`flex min-w-0 flex-col justify-center rounded-lg border px-3 py-2 ${monochrome ? 'border-line/60 bg-surface-page/50' : 'border-cyan-500/20 bg-cyan-500/5'}`}>
+                        {/* Three headline gauges: VRAM, memory and processor load. */}
+                        <div className="flex items-center justify-around gap-2">
+                            <RadialGauge percent={gpu ? gpu.percent : null} caption={t('hardware.vram')} size={104} />
+                            <RadialGauge percent={memory ? memory.percent : null} caption={t('hardware.memory')} size={104} />
+                            <RadialGauge percent={cpu ? cpu.percent : null} caption={t('hardware.processor')} size={104} />
+                        </div>
+
                         {gpu ? (
                             <>
-                                {/* The GPU name and the used / total / free
-                                    breakdown lead; the gauge carrying the headline
-                                    VRAM percentage sits to the right. */}
-                                <div className="mt-1.5 flex items-center gap-3">
-                                    <div className="min-w-0">
-                                        <div className="flex min-w-0 items-center gap-1.5">
-                                            <Gpu size={12} className="shrink-0 text-ink-faint" />
-                                            <span className="truncate text-xs text-ink" title={gpu.name}>{gpu.name}</span>
-                                        </div>
-                                        <div className="mt-1 text-[11px] leading-4 text-ink-faint">
-                                            {gb(gpu.used)} / {gb(gpu.total)} GB
-                                        </div>
-                                        <div className="text-[11px] leading-4 text-ink-faint">
-                                            {t('hardware.free')} {gb(Math.max(gpu.total - gpu.used, 0))} GB
-                                        </div>
-                                    </div>
-                                    <RadialGauge percent={gpu.percent} caption={t('hardware.vram')} />
-                                </div>
-
                                 <div className="mt-2 flex h-2 w-full overflow-hidden rounded-full bg-surface-hover">
                                     {segments.map(part => (
                                         <div
@@ -340,6 +331,11 @@ export const HardwarePanel: React.FC = () => {
                                             title={`${t(`hardware.${part.key}`)}: ${gb(part.bytes)} GB`}
                                         />
                                     ))}
+                                </div>
+
+                                <div className="mt-2 flex min-w-0 items-center gap-1.5">
+                                    <Gpu size={12} className="shrink-0 text-ink-faint" />
+                                    <span className="truncate text-xs text-ink" title={gpu.name}>{gpu.name}</span>
                                 </div>
 
                                 <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-ink-muted">
@@ -373,7 +369,7 @@ export const HardwarePanel: React.FC = () => {
                                 </div>
                             </>
                         ) : (
-                            <div className="flex h-full items-center justify-center text-xs text-ink-faint">
+                            <div className="mt-2 flex items-center justify-center text-xs text-ink-faint">
                                 {t('hardware.noGpu')}
                             </div>
                         )}

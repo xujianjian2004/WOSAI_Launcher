@@ -147,7 +147,7 @@ async function main() {
     'hardware-stats': () => ({
       ok: true,
       at: '2026-12-02T09:14:22.000Z',
-      cpu: { name: 'AMD Ryzen 9 7950X 16-Core Processor', ghz: 4.7 },
+      cpu: { name: 'AMD Ryzen 9 7950X 16-Core Processor', ghz: 4.7, percent: 12.4 },
       memory: { total: 68719476736, used: 25769803776, free: 42949672960, percent: 37.5 },
       disk: { path: 'C:', total: 1000204886016, used: 512000000000, free: 488204886016, percent: 51.2 },
       gpu: {

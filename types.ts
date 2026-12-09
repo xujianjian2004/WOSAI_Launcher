@@ -210,6 +210,7 @@ export interface DependencyReport {
 export interface HardwareTile {
   name: string;
   ghz: number;
+  percent: number | null;
 }
 
 export interface HardwareMemory {
