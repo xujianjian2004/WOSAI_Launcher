@@ -289,26 +289,55 @@ export const HardwarePanel: React.FC = () => {
                             tone="amber"
                             mono={monochrome}
                         />
+                        {/* GPU detail moved into the metric grid: name, VRAM
+                            breakdown bar, legend and the readout chips. */}
                         <div className="min-w-0 rounded-lg border border-line/60 bg-surface-page/50 px-3 py-2">
-                            <div className="mb-1.5 flex items-center gap-1 text-[11px] text-ink-muted">
-                                <Package size={12} className="shrink-0 text-ink-faint" />
-                                <span className="truncate">{t('hardware.runtime')}</span>
+                            <div className="flex min-w-0 items-center gap-1.5">
+                                <Gpu size={12} className="shrink-0 text-ink-faint" />
+                                <span className="truncate text-xs text-ink" title={gpu?.name || ''}>{gpu ? gpu.name : t('hardware.noGpu')}</span>
                             </div>
-                            <div className="mt-1 flex flex-col gap-0.5">
-                                {[
-                                    ['Python', stats?.runtime?.python],
-                                    ['PyTorch', stats?.runtime?.torch],
-                                    ['CUDA', stats?.runtime?.cuda],
-                                    ['Transformers', stats?.runtime?.transformers]
-                                ].map(([label, value]) => (
-                                    <div key={label as string} className="flex items-baseline justify-between gap-2 text-[11px] leading-4">
-                                        <span className="shrink-0 text-ink-faint">{label}</span>
-                                        <span className="truncate text-right text-ink" title={(value as string) || ''}>
-                                            {(value as string) || '—'}
+                            {gpu && (
+                                <>
+                                    <div className="mt-2 flex h-2 w-full overflow-hidden rounded-full bg-surface-hover">
+                                        {segments.map(part => (
+                                            <div
+                                                key={part.key}
+                                                className={`h-full transition-[width] duration-500 ease-out ${part.className}`}
+                                                style={{ width: `${(part.bytes / (gpu.total || 1)) * 100}%` }}
+                                                title={`${t(`hardware.${part.key}`)}: ${gb(part.bytes)} GB`}
+                                            />
+                                        ))}
+                                    </div>
+                                    <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-ink-muted">
+                                        {pytorch && (
+                                            <span className="flex items-center gap-1.5">
+                                                <span className="h-2 w-2 rounded-full bg-brand" />
+                                                {t('hardware.torch')}: {gb(pytorch.reserved)} GB
+                                            </span>
+                                        )}
+                                        <span className="flex items-center gap-1.5">
+                                            <span className="h-2 w-2 rounded-full bg-brand/55" />
+                                            {t('hardware.other')}: {gb(otherUsed)} GB
+                                        </span>
+                                        <span className="flex items-center gap-1.5">
+                                            <span className="h-2 w-2 rounded-full bg-surface-active" />
+                                            {t('hardware.free')}: {gb(gpu.total - gpu.used)} GB
                                         </span>
                                     </div>
-                                ))}
-                            </div>
+                                    <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] text-ink-soft">
+                                        <span className="rounded-md bg-surface-card px-2 py-0.5">{t('hardware.total')}: {gb(gpu.total)} GB</span>
+                                        {gpu.temperature !== null && (
+                                            <span className="rounded-md bg-surface-card px-2 py-0.5">{t('hardware.temperature')}: {gpu.temperature.toFixed(1)} °C</span>
+                                        )}
+                                        {gpu.power !== null && (
+                                            <span className="rounded-md bg-surface-card px-2 py-0.5">{t('hardware.power')}: {gpu.power.toFixed(1)} W</span>
+                                        )}
+                                        {gpu.driver && (
+                                            <span className="rounded-md bg-surface-card px-2 py-0.5">{t('hardware.driver')}: {gpu.driver}</span>
+                                        )}
+                                    </div>
+                                </>
+                            )}
                         </div>
                     </div>
 
@@ -320,59 +349,26 @@ export const HardwarePanel: React.FC = () => {
                             <RadialGauge percent={cpu ? cpu.percent : null} caption={t('hardware.processor')} size={104} />
                         </div>
 
-                        {gpu ? (
-                            <>
-                                <div className="mt-2 flex h-2 w-full overflow-hidden rounded-full bg-surface-hover">
-                                    {segments.map(part => (
-                                        <div
-                                            key={part.key}
-                                            className={`h-full transition-[width] duration-500 ease-out ${part.className}`}
-                                            style={{ width: `${(part.bytes / (gpu.total || 1)) * 100}%` }}
-                                            title={`${t(`hardware.${part.key}`)}: ${gb(part.bytes)} GB`}
-                                        />
-                                    ))}
-                                </div>
-
-                                <div className="mt-2 flex min-w-0 items-center gap-1.5">
-                                    <Gpu size={12} className="shrink-0 text-ink-faint" />
-                                    <span className="truncate text-xs text-ink" title={gpu.name}>{gpu.name}</span>
-                                </div>
-
-                                <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-ink-muted">
-                                    {pytorch && (
-                                        <span className="flex items-center gap-1.5">
-                                            <span className="h-2 w-2 rounded-full bg-brand" />
-                                            {t('hardware.torch')}: {gb(pytorch.reserved)} GB
-                                        </span>
-                                    )}
-                                    <span className="flex items-center gap-1.5">
-                                        <span className="h-2 w-2 rounded-full bg-brand/55" />
-                                        {t('hardware.other')}: {gb(otherUsed)} GB
-                                    </span>
-                                    <span className="flex items-center gap-1.5">
-                                        <span className="h-2 w-2 rounded-full bg-surface-active" />
-                                        {t('hardware.free')}: {gb(gpu.total - gpu.used)} GB
+                        {/* Runtime versions, moved here from the metric grid. */}
+                        <div className="mt-3 flex items-center gap-1 text-[11px] text-ink-muted">
+                            <Package size={12} className="shrink-0 text-ink-faint" />
+                            <span>{t('hardware.runtime')}</span>
+                        </div>
+                        <div className="mt-1 flex flex-col gap-0.5">
+                            {[
+                                ['Python', stats?.runtime?.python],
+                                ['PyTorch', stats?.runtime?.torch],
+                                ['CUDA', stats?.runtime?.cuda],
+                                ['Transformers', stats?.runtime?.transformers]
+                            ].map(([label, value]) => (
+                                <div key={label as string} className="flex items-baseline justify-between gap-2 text-[11px] leading-4">
+                                    <span className="shrink-0 text-ink-faint">{label}</span>
+                                    <span className="truncate text-right text-ink" title={(value as string) || ''}>
+                                        {(value as string) || '—'}
                                     </span>
                                 </div>
-
-                                <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] text-ink-soft">
-                                    <span className="rounded-md bg-surface-card px-2 py-0.5">{t('hardware.total')}: {gb(gpu.total)} GB</span>
-                                    {gpu.temperature !== null && (
-                                        <span className="rounded-md bg-surface-card px-2 py-0.5">{t('hardware.temperature')}: {gpu.temperature.toFixed(1)} °C</span>
-                                    )}
-                                    {gpu.power !== null && (
-                                        <span className="rounded-md bg-surface-card px-2 py-0.5">{t('hardware.power')}: {gpu.power.toFixed(1)} W</span>
-                                    )}
-                                    {gpu.driver && (
-                                        <span className="rounded-md bg-surface-card px-2 py-0.5">{t('hardware.driver')}: {gpu.driver}</span>
-                                    )}
-                                </div>
-                            </>
-                        ) : (
-                            <div className="mt-2 flex items-center justify-center text-xs text-ink-faint">
-                                {t('hardware.noGpu')}
-                            </div>
-                        )}
+                            ))}
+                        </div>
                     </div>
                 </div>
             </div>
