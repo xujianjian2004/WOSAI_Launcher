@@ -69,12 +69,12 @@
   --color-ink-soft: var(--text-secondary);
   --color-ink-muted: var(--text-muted);
   --color-ink-faint: var(--text-faint);
-  --color-ink-fainter: rgb(var(--gray-600));
-  --color-ink-bright: rgb(var(--gray-100));
+  --color-ink-fainter: var(--text-fainter);
+  --color-ink-bright: var(--text-bright);
   --color-ink-inverse: var(--text-inverse);
   --color-line: var(--border-subtle);
   --color-line-strong: var(--border-strong);
-  --color-line-faint: rgb(var(--gray-800));
+  --color-line-faint: var(--border-faint);
   --color-gray-100: rgb(var(--gray-100));
   --color-gray-200: rgb(var(--gray-200));
   --color-gray-300: rgb(var(--gray-300));
@@ -243,13 +243,16 @@
   --wash-strong: rgba(239, 236, 237, 0.14);
 
   /* semantic text */
+  --text-bright: rgb(var(--gray-100));
   --text-primary: rgb(var(--gray-200));
   --text-secondary: rgb(var(--gray-300));
   --text-muted: rgb(var(--gray-400));
   --text-faint: rgb(var(--gray-500));
+  --text-fainter: rgb(var(--gray-600));
   --text-inverse: rgb(var(--gray-900));
 
   /* lines */
+  --border-faint: rgb(var(--gray-800));
   --border-subtle: rgb(var(--gray-700));
   --border-strong: rgb(var(--gray-600));
 
@@ -379,12 +382,15 @@ html.light,
   --wash: rgba(35, 31, 26, 0.05);
   --wash-strong: rgba(35, 31, 26, 0.1);
 
+  --text-bright: rgb(var(--gray-100));
   --text-primary: rgb(var(--gray-200));
   --text-secondary: rgb(var(--gray-300));
   --text-muted: rgb(var(--gray-400));
   --text-faint: rgb(var(--gray-500));
+  --text-fainter: rgb(var(--gray-600));
   --text-inverse: rgb(var(--gray-100));
 
+  --border-faint: rgb(var(--gray-800));
   --border-subtle: rgb(var(--gray-700));
   --border-strong: rgb(var(--gray-600));
 
