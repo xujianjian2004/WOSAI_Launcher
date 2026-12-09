@@ -1,5 +1,5 @@
 import React, { useMemo, useState, useCallback, useEffect, useRef } from 'react';
-import { Play, Terminal, Layers, Settings as SettingsIcon, Boxes, Palette, Info, AlertCircle, CheckCircle2, X, Undo2, Minus, Square, Wrench, HelpCircle } from 'lucide-react';
+import { Play, Terminal, Layers, Settings as SettingsIcon, Boxes, Palette, Coffee, Info, AlertCircle, CheckCircle2, X, Undo2, Minus, Square, Wrench, HelpCircle } from 'lucide-react';
 import { useTranslation } from './i18n';
 import buildInfo from './build-info.json';
 import { Dashboard } from './components/Dashboard';
@@ -595,6 +595,23 @@ const App: React.FC = () => {
             active={currentTab === 'appearance'}
             onClick={() => setCurrentTab('appearance')}
           />
+
+          {/* Sponsor: a coffee tile that reveals the support image on hover or
+              focus. It is not a page, so it has no active state. */}
+          <div className="group relative">
+            <div
+              role="button"
+              tabIndex={0}
+              aria-label={t('sidebar.sponsor')}
+              className="flex h-[72px] w-[72px] cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-transparent text-gray-200 transition-[background-color,color] duration-150 hover:bg-wash hover:text-ink-bright focus-visible:bg-wash focus-visible:text-ink-bright"
+            >
+              <div className="text-xl"><Coffee size={20} /></div>
+              <span className="text-[14px] font-medium leading-none">{t('sidebar.sponsor')}</span>
+            </div>
+            <div className="pointer-events-none absolute bottom-0 left-full z-40 ml-2 w-[276px] rounded-lg border border-line bg-surface-card p-1.5 opacity-0 shadow-2xl transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100">
+              <img src="./赞助.webp" alt={t('sidebar.sponsor')} className="block w-full rounded" />
+            </div>
+          </div>
 
           <NavItem
             icon={<HelpCircle size={20} />}
