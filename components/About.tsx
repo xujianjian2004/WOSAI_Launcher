@@ -76,7 +76,7 @@ export const About: React.FC<AboutProps> = ({ version }) => {
             <div className="mx-auto flex h-full min-h-full w-full max-w-[1040px] flex-col px-8 pb-6 pt-4">
                 {/* No page heading: the rail already says 关于, and the room is
                     better spent keeping the agreement on one screen. */}
-                <div className="min-h-[104px] max-h-[280px] flex-1 overflow-hidden rounded-xl border border-gray-700 bg-gray-800">
+                <div className="min-h-[104px] max-h-[280px] flex-1 overflow-hidden rounded-xl border border-line bg-surface-card">
                     <img
                         src={banner}
                         alt=""
@@ -89,9 +89,9 @@ export const About: React.FC<AboutProps> = ({ version }) => {
                 <div className="mt-5 shrink-0 flex flex-col items-center text-center">
                     <div className="text-2xl font-semibold tracking-wide text-gray-100">{t('app.title')}</div>
                     {version && (
-                        <div className="mt-1 text-sm tabular-nums text-gray-400">V{version}</div>
+                        <div className="mt-1 text-sm tabular-nums text-ink-muted">V{version}</div>
                     )}
-                    <div className="mt-1 text-sm text-gray-400">{t('about.publisher')}</div>
+                    <div className="mt-1 text-sm text-ink-muted">{t('about.publisher')}</div>
                 </div>
 
                 <div className="mt-5 grid shrink-0 grid-cols-5 gap-2.5">
@@ -108,14 +108,14 @@ export const About: React.FC<AboutProps> = ({ version }) => {
                                 onFocus={() => card.qr && setQr(card.id)}
                                 onBlur={() => card.qr && setQr(null)}
                                 title={card.qr ? t('about.qrHint') : card.url}
-                                className="flex w-full items-center gap-2.5 rounded-lg border border-gray-700 bg-gray-800 px-3 py-3 text-left transition-[background-color,border-color] duration-150 hover:border-brand hover:bg-wash"
+                                className="flex w-full items-center gap-2.5 rounded-lg border border-line bg-surface-card px-3 py-3 text-left transition-[background-color,border-color] duration-150 hover:border-brand hover:bg-wash"
                             >
-                                <span className="shrink-0 text-gray-400">{card.icon}</span>
+                                <span className="shrink-0 text-ink-muted">{card.icon}</span>
                                 <span className="min-w-0 flex-1">
-                                    <span className="block truncate text-sm text-gray-200">{card.name}</span>
-                                    <span className="block truncate text-xs text-gray-500">{card.handle}</span>
+                                    <span className="block truncate text-sm text-ink">{card.name}</span>
+                                    <span className="block truncate text-xs text-ink-faint">{card.handle}</span>
                                 </span>
-                                {!card.qr && <ChevronRight size={13} className="shrink-0 text-gray-500" />}
+                                {!card.qr && <ChevronRight size={13} className="shrink-0 text-ink-faint" />}
                             </button>
 
                             {/* Below the card, never above it: up there the
@@ -133,7 +133,7 @@ export const About: React.FC<AboutProps> = ({ version }) => {
 
                 <section className="mt-5 shrink-0">
                     <h2 className="ui-section-title">{t('about.termsTitle')}</h2>
-                    <div className="ui-panel px-5 py-3.5 text-[13px] leading-[21px] text-gray-300">
+                    <div className="ui-panel px-5 py-3.5 text-[13px] leading-[21px] text-ink-soft">
                         <p>{t('about.termsIntro')}</p>
                         <div className="mt-2 grid grid-cols-2 gap-x-8">
                             <ol className="list-decimal space-y-0.5 pl-5">
@@ -149,7 +149,7 @@ export const About: React.FC<AboutProps> = ({ version }) => {
                         </div>
                         <p className="mt-3">{t('about.termsLiability')}</p>
                     </div>
-                    <div className="mt-6 text-center text-xs text-gray-500">{t('about.copyright')}</div>
+                    <div className="mt-6 text-center text-xs text-ink-faint">{t('about.copyright')}</div>
                 </section>
             </div>
         </div>

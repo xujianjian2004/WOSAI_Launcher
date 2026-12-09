@@ -479,19 +479,19 @@ const App: React.FC = () => {
   };
 
   return (
-    <div className="h-screen w-screen flex flex-col bg-gray-900 text-gray-100 overflow-hidden">
+    <div className="h-screen w-screen flex flex-col bg-surface-page text-gray-100 overflow-hidden">
       {/* Custom Title Bar — double height so the product name reads as a header */}
-      <div className="h-16 bg-gray-850 text-gray-200 flex items-center justify-between px-6 shrink-0 select-none" style={{ ...canvasTokens, WebkitAppRegion: 'drag' } as any}>
+      <div className="h-16 bg-surface-inset text-ink flex items-center justify-between px-6 shrink-0 select-none" style={{ ...canvasTokens, WebkitAppRegion: 'drag' } as any}>
         <div className="flex items-center gap-3">
           <span className="text-[17px] font-semibold tracking-wide text-gray-100">{t('app.title')}</span>
-          <span className="rounded-md border border-gray-700 bg-gray-800 px-2 py-0.5 text-[11px] tabular-nums text-gray-400">
+          <span className="rounded-md border border-line bg-surface-card px-2 py-0.5 text-[11px] tabular-nums text-ink-muted">
             V{launcherVersion.version}
           </span>
         </div>
         <div className="flex items-center gap-1" style={{ WebkitAppRegion: 'no-drag' } as any}>
           <button
             onClick={() => { void window.electronAPI?.minimizeWindow?.(); }}
-            className="w-10 h-9 rounded-md flex items-center justify-center text-gray-400 hover:bg-wash hover:text-gray-100 transition-colors"
+            className="w-10 h-9 rounded-md flex items-center justify-center text-ink-muted hover:bg-wash hover:text-gray-100 transition-colors"
             title={t('window.minimize')}
             aria-label={t('window.minimize')}
           >
@@ -501,7 +501,7 @@ const App: React.FC = () => {
             onClick={() => {
               void window.electronAPI?.maximizeWindow?.();
             }}
-            className="w-10 h-9 rounded-md flex items-center justify-center text-gray-400 hover:bg-wash hover:text-gray-100 transition-colors"
+            className="w-10 h-9 rounded-md flex items-center justify-center text-ink-muted hover:bg-wash hover:text-gray-100 transition-colors"
             title={t('window.maximize')}
             aria-label={t('window.maximize')}
           >
@@ -511,7 +511,7 @@ const App: React.FC = () => {
             onClick={() => {
               void window.electronAPI?.closeWindow?.();
             }}
-            className="w-10 h-9 rounded-md flex items-center justify-center text-gray-400 hover:bg-red-600 hover:text-white transition-colors"
+            className="w-10 h-9 rounded-md flex items-center justify-center text-ink-muted hover:bg-red-600 hover:text-white transition-colors"
             title={t('window.close')}
             aria-label={t('window.close')}
           >
@@ -523,7 +523,7 @@ const App: React.FC = () => {
       {/* Main Content */}
       <div className="flex-1 flex overflow-hidden">
         {/* Compact Sidebar */}
-        <div className="w-[88px] bg-gray-850 text-gray-200 flex flex-col items-center pt-2 gap-1" style={canvasTokens}>
+        <div className="w-[88px] bg-surface-inset text-ink flex flex-col items-center pt-2 gap-1" style={canvasTokens}>
           {/* Navigation Items */}
           <NavItem
             icon={<Play size={20} />}
@@ -594,9 +594,9 @@ const App: React.FC = () => {
           a crash, so offer the next action instead of silently going idle. */}
       {crashed && (
         <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-50 animate-fade-up">
-          <div className="flex items-center gap-3 rounded-lg border border-red-600/40 bg-gray-800 px-4 py-3 shadow-xl">
+          <div className="flex items-center gap-3 rounded-lg border border-red-600/40 bg-surface-card px-4 py-3 shadow-xl">
             <AlertCircle size={18} className="text-red-400" />
-            <span className="text-sm text-gray-200">{t('app.comfyCrashed')}</span>
+            <span className="text-sm text-ink">{t('app.comfyCrashed')}</span>
             <button onClick={handleStart} className="ui-btn-primary px-3 py-1.5">{t('app.restart')}</button>
             <button
               onClick={() => { setCrashed(false); setCurrentTab('console'); }}
@@ -611,8 +611,8 @@ const App: React.FC = () => {
       {/* Undo for the destructive "clear console" action */}
       {clearedSnapshot && (
         <div className="absolute bottom-6 left-6 z-50 animate-fade-up">
-          <div className="flex items-center gap-3 rounded-lg border border-gray-700 bg-gray-800 px-4 py-2.5 shadow-lg">
-            <span className="text-sm text-gray-300">{t('console.cleared')}</span>
+          <div className="flex items-center gap-3 rounded-lg border border-line bg-surface-card px-4 py-2.5 shadow-lg">
+            <span className="text-sm text-ink-soft">{t('console.cleared')}</span>
             <button onClick={handleUndoClear} className="ui-btn-secondary px-3 py-1.5">
               <Undo2 size={13} />
               {t('common.undo')}
@@ -629,20 +629,20 @@ const App: React.FC = () => {
           <div
             className={`flex items-start gap-2 rounded-lg border px-4 py-2 text-sm shadow-lg ${
               notice.tone === 'error'
-                ? 'border-red-600/40 bg-gray-800 text-red-300'
+                ? 'border-red-600/40 bg-surface-card text-red-300'
                 : notice.tone === 'success'
-                  ? 'border-green-600/40 bg-gray-800 text-green-300'
-                  : 'border-gray-700 bg-gray-800 text-gray-200'
+                  ? 'border-green-600/40 bg-surface-card text-green-300'
+                  : 'border-line bg-surface-card text-ink'
             }`}
           >
             {notice.tone === 'error' ? <AlertCircle size={15} className="mt-0.5 shrink-0" /> : notice.tone === 'success' ? <CheckCircle2 size={15} className="mt-0.5 shrink-0" /> : <Info size={15} className="mt-0.5 shrink-0" />}
             <span className="max-w-[420px] break-words leading-5" title={notice.text}>{notice.text}</span>
-            <span className="ml-1 shrink-0 pt-px text-[11px] tabular-nums text-gray-500">{noticeSeconds}s</span>
-            <button onClick={() => setNotice(null)} className="shrink-0 text-gray-500 hover:text-gray-300 transition-colors" aria-label={t('common.cancel')}>
+            <span className="ml-1 shrink-0 pt-px text-[11px] tabular-nums text-ink-faint">{noticeSeconds}s</span>
+            <button onClick={() => setNotice(null)} className="shrink-0 text-ink-faint hover:text-ink-soft transition-colors" aria-label={t('common.cancel')}>
               <X size={14} />
             </button>
           </div>
-          <div className="mt-1 h-0.5 overflow-hidden rounded-full bg-gray-700/60">
+          <div className="mt-1 h-0.5 overflow-hidden rounded-full bg-surface-hover/60">
             <div
               className={`h-full origin-left transition-[width] duration-200 ease-linear ${
                 notice.tone === 'error' ? 'bg-red-500/70' : notice.tone === 'success' ? 'bg-green-500/70' : 'bg-gray-400/70'

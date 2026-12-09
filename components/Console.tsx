@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Terminal, Trash2, Play, Square, Download, X, ArrowDown } from 'lucide-react';
 import { LogEntry, AppStatus } from '../types';
 import { useTranslation } from '../i18n';
@@ -112,8 +112,8 @@ export const Console: React.FC<ConsoleProps> = ({
   return (
     <div className="h-full flex flex-col bg-gray-950">
       {/* Header */}
-      <div className="h-14 bg-gray-900 border-b border-gray-800 flex items-center justify-between px-6 shrink-0">
-        <div className="flex items-center gap-2 text-gray-200 font-semibold">
+      <div className="h-14 bg-surface-page border-b border-gray-800 flex items-center justify-between px-6 shrink-0">
+        <div className="flex items-center gap-2 text-ink font-semibold">
           <Terminal size={18} className="text-blue-500" />
           {t('console.title')}
         </div>
@@ -135,7 +135,7 @@ export const Console: React.FC<ConsoleProps> = ({
             disabled={!isRunning}
             className={`ui-btn h-8 px-3 border ${isRunning
               ? 'ui-btn-danger'
-              : 'bg-gray-800 border-gray-700 text-gray-500 cursor-not-allowed'
+              : 'bg-surface-card border-line text-ink-faint cursor-not-allowed'
               }`}
             title={t('console.stop')}
           >
@@ -148,7 +148,7 @@ export const Console: React.FC<ConsoleProps> = ({
             disabled={isRunning}
             className={`ui-btn h-8 px-3 border ${!isRunning
               ? 'ui-btn-primary'
-              : 'bg-gray-800 border-gray-700 text-gray-500 cursor-not-allowed'
+              : 'bg-surface-card border-line text-ink-faint cursor-not-allowed'
               }`}
             title={t('console.start')}
           >
@@ -156,7 +156,7 @@ export const Console: React.FC<ConsoleProps> = ({
             {t('console.startShort')}
           </button>
 
-          <div className="w-px h-5 bg-gray-600/40 mx-1" />
+          <div className="w-px h-5 bg-surface-active/40 mx-1" />
 
           {/* Utilities: their icons are self-explanatory, so they stay quiet. */}
           <button
@@ -183,13 +183,13 @@ export const Console: React.FC<ConsoleProps> = ({
       {/* Logs Area */}
       <div ref={scrollRef} onScroll={handleScroll} className="flex-1 p-4 overflow-y-auto scrollbar-default font-mono text-sm space-y-1">
         {logs.length === 0 && (
-          <div className="text-gray-400 italic select-none mt-4 text-center">{t('console.empty')}</div>
+          <div className="text-ink-muted italic select-none mt-4 text-center">{t('console.empty')}</div>
         )}
         {logs.map((log) => (
           <div key={log.id} className="break-all flex gap-2 hover:bg-wash p-0.5 rounded">
-            <span className="text-gray-400 select-none shrink-0">[{log.timestamp}]</span>
+            <span className="text-ink-muted select-none shrink-0">[{log.timestamp}]</span>
             <span className={`${log.type === 'error' ? 'text-statusDanger' :
-              log.type === 'system' ? 'text-brandInk font-bold' : 'text-gray-300'
+              log.type === 'system' ? 'text-brandInk font-bold' : 'text-ink-soft'
               }`}>
               {log.message}
             </span>
@@ -202,7 +202,7 @@ export const Console: React.FC<ConsoleProps> = ({
       {!autoScroll && hiddenCount > 0 && (
         <button
           onClick={jumpToLatest}
-          className="absolute bottom-6 left-1/2 -translate-x-1/2 z-40 flex items-center gap-1.5 rounded-full border border-gray-600 bg-gray-800 px-3 py-1.5 text-xs text-gray-200 shadow-lg animate-fade-up hover:bg-wash transition-colors"
+          className="absolute bottom-6 left-1/2 -translate-x-1/2 z-40 flex items-center gap-1.5 rounded-full border border-line-strong bg-surface-card px-3 py-1.5 text-xs text-ink shadow-lg animate-fade-up hover:bg-wash transition-colors"
         >
           <ArrowDown size={13} />
           {t('console.newLogs', { count: hiddenCount })}
@@ -219,17 +219,17 @@ export const Console: React.FC<ConsoleProps> = ({
             role="dialog"
             aria-modal="true"
             aria-label={t('console.exportTitle')}
-            className="w-[440px] rounded-lg border border-gray-700 bg-gray-800 shadow-xl animate-modal-in"
+            className="w-[440px] rounded-lg border border-line bg-surface-card shadow-xl animate-modal-in"
             onClick={event => event.stopPropagation()}
           >
-            <div className="flex items-center justify-between px-5 py-3 border-b border-gray-700">
+            <div className="flex items-center justify-between px-5 py-3 border-b border-line">
               <div className="flex items-center gap-2 text-gray-100 font-semibold">
                 <Download size={16} className="text-blue-500" />
                 {t('console.exportTitle')}
               </div>
               <button
                 onClick={() => !exporting && setShowExport(false)}
-                className="text-gray-500 hover:text-gray-300 transition-colors"
+                className="text-ink-faint hover:text-ink-soft transition-colors"
                 title={t('common.cancel')}
                 aria-label={t('common.cancel')}
               >
@@ -238,11 +238,11 @@ export const Console: React.FC<ConsoleProps> = ({
             </div>
 
             <div className="px-5 py-4 space-y-2 text-sm">
-              <p className="text-gray-300">{t('console.exportDesc', { count: logs.length })}</p>
-              <p className="text-gray-500 text-xs leading-relaxed">{t('console.exportPathHint')}</p>
+              <p className="text-ink-soft">{t('console.exportDesc', { count: logs.length })}</p>
+              <p className="text-ink-faint text-xs leading-relaxed">{t('console.exportPathHint')}</p>
             </div>
 
-            <div className="flex justify-end gap-2 px-5 py-3 border-t border-gray-700">
+            <div className="flex justify-end gap-2 px-5 py-3 border-t border-line">
               <button
                 onClick={() => setShowExport(false)}
                 disabled={exporting}
@@ -273,17 +273,17 @@ export const Console: React.FC<ConsoleProps> = ({
             role="dialog"
             aria-modal="true"
             aria-label={t('console.clearTitle')}
-            className="w-[400px] rounded-lg border border-gray-700 bg-gray-800 shadow-xl animate-modal-in"
+            className="w-[400px] rounded-lg border border-line bg-surface-card shadow-xl animate-modal-in"
             onClick={event => event.stopPropagation()}
           >
-            <div className="flex items-center justify-between px-5 py-3 border-b border-gray-700">
+            <div className="flex items-center justify-between px-5 py-3 border-b border-line">
               <div className="flex items-center gap-2 text-gray-100 font-semibold">
                 <Trash2 size={16} className="text-red-400" />
                 {t('console.clearTitle')}
               </div>
               <button
                 onClick={() => setShowClearConfirm(false)}
-                className="text-gray-500 hover:text-gray-300 transition-colors"
+                className="text-ink-faint hover:text-ink-soft transition-colors"
                 aria-label={t('common.cancel')}
               >
                 <X size={16} />
@@ -291,11 +291,11 @@ export const Console: React.FC<ConsoleProps> = ({
             </div>
 
             <div className="px-5 py-4 space-y-2 text-sm">
-              <p className="text-gray-300">{t('console.clearDesc', { count: logs.length })}</p>
-              <p className="text-gray-500 text-xs">{t('console.clearUndoHint')}</p>
+              <p className="text-ink-soft">{t('console.clearDesc', { count: logs.length })}</p>
+              <p className="text-ink-faint text-xs">{t('console.clearUndoHint')}</p>
             </div>
 
-            <div className="flex justify-end gap-2 px-5 py-3 border-t border-gray-700">
+            <div className="flex justify-end gap-2 px-5 py-3 border-t border-line">
               <button onClick={() => setShowClearConfirm(false)} className="ui-btn-secondary px-4 py-1.5">
                 {t('common.cancel')}
               </button>

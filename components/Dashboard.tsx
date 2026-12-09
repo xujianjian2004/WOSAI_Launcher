@@ -65,7 +65,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
 
     return (
-        <div className="h-full flex flex-col bg-gray-900 overflow-hidden">
+        <div className="h-full flex flex-col bg-surface-page overflow-hidden">
 
             {/* Banner — compact, with the product title on the left */}
             <div className="dash-hero relative shrink-0 overflow-hidden">
@@ -96,14 +96,14 @@ export const Dashboard: React.FC<DashboardProps> = ({
                                 <button
                                     key={dir.labelKey}
                                     onClick={() => handleOpenDirectory(dir.path)}
-                                    className="group flex items-center gap-3 rounded-lg border border-gray-700 bg-gray-800 px-4 py-2.5 text-left transition-[background-color,border-color] duration-150 hover:bg-wash hover:border-brand"
+                                    className="group flex items-center gap-3 rounded-lg border border-line bg-surface-card px-4 py-2.5 text-left transition-[background-color,border-color] duration-150 hover:bg-wash hover:border-brand"
                                     title={dir.path || 'ComfyUI'}
                                 >
                                     <span className="min-w-0 flex-1">
-                                        <span className="block text-sm text-gray-200 transition-colors duration-150 group-hover:text-gray-100">
+                                        <span className="block text-sm text-ink transition-colors duration-150 group-hover:text-gray-100">
                                             {t(dir.labelKey)}
                                         </span>
-                                        <span className="block truncate text-xs text-gray-500">
+                                        <span className="block truncate text-xs text-ink-faint">
                                             {dir.path.split('\\').pop() || 'ComfyUI'}
                                         </span>
                                     </span>
@@ -119,12 +119,12 @@ export const Dashboard: React.FC<DashboardProps> = ({
             {/* Bottom bar: version info on the left, run controls on the right.
                 Shares the page surface (no divider, no lighter fill) so the
                 whole window reads as one flat plane. */}
-            <div className="shrink-0 bg-gray-900 px-8 py-4 flex items-center gap-8 flex-wrap">
-                <div className="flex-1 min-w-[280px] flex flex-col gap-1.5 text-xs text-gray-400">
+            <div className="shrink-0 bg-surface-page px-8 py-4 flex items-center gap-8 flex-wrap">
+                <div className="flex-1 min-w-[280px] flex flex-col gap-1.5 text-xs text-ink-muted">
                     <div className="flex items-center gap-2">
                         <span className="w-24 shrink-0">{t('dashboard.launcherVersion')}</span>
-                        <span className="text-gray-200 tabular-nums">V{launcherVersion.version}</span>
-                        <span className="text-gray-500">{launcherVersion.buildDate}</span>
+                        <span className="text-ink tabular-nums">V{launcherVersion.version}</span>
+                        <span className="text-ink-faint">{launcherVersion.buildDate}</span>
                     </div>
                     <div className="flex items-center gap-2">
                         <span className="w-24 shrink-0">{t('dashboard.comfyVersion')}</span>
@@ -132,8 +132,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
                             <span className="text-statusWarning">{t('dashboard.versionUnknown')}</span>
                         ) : (
                             <>
-                                <span className="text-gray-200 tabular-nums">{comfyVersion.hash}</span>
-                                {comfyVersion.date && <span className="text-gray-500">{comfyVersion.date}</span>}
+                                <span className="text-ink tabular-nums">{comfyVersion.hash}</span>
+                                {comfyVersion.date && <span className="text-ink-faint">{comfyVersion.date}</span>}
                             </>
                         )}
                     </div>
@@ -168,11 +168,11 @@ export const Dashboard: React.FC<DashboardProps> = ({
                         </button>
                     </div>
 
-                    <div className="h-8 w-px bg-gray-700" />
+                    <div className="h-8 w-px bg-surface-hover" />
 
                     <div
                         className={`text-sm font-bold leading-none transition-colors duration-150 ${status === AppStatus.RUNNING ? 'text-green-400' :
-                            status === AppStatus.STARTING ? 'text-yellow-400' : status === AppStatus.STOPPING ? 'text-yellow-400' : 'text-gray-500'
+                            status === AppStatus.STARTING ? 'text-yellow-400' : status === AppStatus.STOPPING ? 'text-yellow-400' : 'text-ink-faint'
                             }`}
                         aria-live="polite"
                     >

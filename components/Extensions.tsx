@@ -59,20 +59,20 @@ const Dialog: React.FC<{
             role="dialog"
             aria-modal="true"
             aria-label={title}
-            className="w-[480px] rounded-lg border border-gray-700 bg-gray-800 shadow-xl animate-modal-in"
+            className="w-[480px] rounded-lg border border-line bg-surface-card shadow-xl animate-modal-in"
             onClick={event => event.stopPropagation()}
         >
-            <div className="flex items-center justify-between px-5 py-3 border-b border-gray-700">
+            <div className="flex items-center justify-between px-5 py-3 border-b border-line">
                 <div className="flex items-center gap-2 text-gray-100 font-semibold">
                     {icon}
                     {title}
                 </div>
-                <button onClick={onClose} className="text-gray-500 hover:text-gray-300 transition-colors" aria-label="close">
+                <button onClick={onClose} className="text-ink-faint hover:text-ink-soft transition-colors" aria-label="close">
                     <X size={16} />
                 </button>
             </div>
             <div className="px-5 py-4 space-y-2 text-sm">{children}</div>
-            <div className="flex justify-end gap-2 px-5 py-3 border-t border-gray-700">{footer}</div>
+            <div className="flex justify-end gap-2 px-5 py-3 border-t border-line">{footer}</div>
         </div>
     </div>
 );
@@ -363,7 +363,7 @@ export const InstalledExtensions: React.FC<{
         <div className="h-full flex flex-col px-6 pt-4 pb-6 overflow-hidden">
             <div className="flex items-center gap-2 mb-3">
                 <div className="relative">
-                    <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-500" />
+                    <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-faint" />
                     <input
                         value={query}
                         onChange={event => setQuery(event.target.value)}
@@ -371,7 +371,7 @@ export const InstalledExtensions: React.FC<{
                         className="ui-field pl-7 w-64"
                     />
                 </div>
-                <span className="text-xs text-gray-400">
+                <span className="text-xs text-ink-muted">
                     {t('extensions.installedCount', { enabled: enabledCount, total: nodes.length })}
                 </span>
                 {checking && (
@@ -425,16 +425,16 @@ export const InstalledExtensions: React.FC<{
                 <div className="mb-3 flex items-start gap-2 rounded-md border border-statusDangerBorder bg-statusDangerSoft px-3 py-2 text-xs text-statusDanger animate-fade-in">
                     <AlertTriangle size={13} className="mt-0.5 shrink-0" />
                     <span className="min-w-0 break-words">{failure}</span>
-                    <button onClick={() => setFailure(null)} className="ml-auto text-gray-400 hover:text-gray-200" aria-label="dismiss">
+                    <button onClick={() => setFailure(null)} className="ml-auto text-ink-muted hover:text-ink" aria-label="dismiss">
                         <X size={13} />
                     </button>
                 </div>
             )}
 
-            <div className="flex-1 min-h-0 rounded-lg border border-gray-700 bg-gray-800 overflow-hidden flex flex-col">
+            <div className="flex-1 min-h-0 rounded-lg border border-line bg-surface-card overflow-hidden flex flex-col">
                 <div className="flex-1 overflow-auto scrollbar-default">
                     <div
-                        className="sticky top-0 z-20 grid items-center gap-3 bg-gray-900 px-3 py-2.5 text-[12px] font-bold text-gray-400 border-b border-gray-700"
+                        className="sticky top-0 z-20 grid items-center gap-3 bg-surface-page px-3 py-2.5 text-[12px] font-bold text-ink-muted border-b border-line"
                         style={{ gridTemplateColumns: gridColumns }}
                     >
                         {COLUMN_LABELS.map((label, index) => (
@@ -461,7 +461,7 @@ export const InstalledExtensions: React.FC<{
                     </div>
 
                     {loading && nodes.length === 0 && (
-                        <div className="flex items-center justify-center gap-2 py-16 text-sm text-gray-400">
+                        <div className="flex items-center justify-center gap-2 py-16 text-sm text-ink-muted">
                             <Loader2 size={15} className="animate-spin" /> {t('extensions.loading')}
                         </div>
                     )}
@@ -469,10 +469,10 @@ export const InstalledExtensions: React.FC<{
                     {!loading && error && (() => {
                         const text = resolveError('extensions.errors', error.code, error.message || error.code, t);
                         return (
-                            <div className="flex flex-col items-center justify-center gap-3 py-16 text-gray-400">
+                            <div className="flex flex-col items-center justify-center gap-3 py-16 text-ink-muted">
                                 <AlertTriangle size={20} className="text-statusWarning" />
                                 <p className="text-sm">{t('extensions.listFailed')}</p>
-                                <p className="text-xs text-gray-500 max-w-[520px] text-center break-words">
+                                <p className="text-xs text-ink-faint max-w-[520px] text-center break-words">
                                     {text}
                                 </p>
                                 <button onClick={onRefresh} className="ui-btn-secondary px-4 py-1.5">{t('versions.retry')}</button>
@@ -481,13 +481,13 @@ export const InstalledExtensions: React.FC<{
                     })()}
 
                     {!error && !(loading && nodes.length === 0) && filtered.length === 0 && (
-                        <div className="flex items-center justify-center py-16 text-sm text-gray-500">
+                        <div className="flex items-center justify-center py-16 text-sm text-ink-faint">
                             {nodes.length ? t('extensions.noMatch') : t('extensions.emptyInstalled')}
                         </div>
                     )}
 
                     {pinnedCount > 0 && (
-                            <div className="flex items-center gap-1.5 border-b border-gray-700/60 bg-statusWarningSoft px-3 py-1.5 text-[11px] font-semibold text-statusWarning">
+                            <div className="flex items-center gap-1.5 border-b border-line/60 bg-statusWarningSoft px-3 py-1.5 text-[11px] font-semibold text-statusWarning">
                                 <ArrowUpCircle size={11} />
                                 {t('extensions.groupUpdates', { count: pinnedCount })}
                             </div>
@@ -499,7 +499,7 @@ export const InstalledExtensions: React.FC<{
                             return (
                                 <div
                                     key={node.dirName}
-                                    className={`grid items-center gap-3 px-3 py-2 border-b border-gray-700/60 text-sm transition-colors duration-150 hover:bg-wash ${node.enabled ? '' : 'opacity-60'}`}
+                                    className={`grid items-center gap-3 px-3 py-2 border-b border-line/60 text-sm transition-colors duration-150 hover:bg-wash ${node.enabled ? '' : 'opacity-60'}`}
                                     style={{ gridTemplateColumns: gridColumns }}
                                 >
                                     <div className="pl-1">
@@ -527,13 +527,13 @@ export const InstalledExtensions: React.FC<{
                                                 <ExternalLink size={10} className="shrink-0 opacity-0 transition-opacity duration-120 group-hover/repo:opacity-70" />
                                             </a>
                                         ) : (
-                                            <span className="text-[12px] text-gray-500">—</span>
+                                            <span className="text-[12px] text-ink-faint">—</span>
                                         )}
                                     </div>
-                                    <div className="min-w-0 truncate text-[12px] tabular-nums text-gray-400" title={node.message ? `${t('extensions.commitMessage')}: ${node.message}` : undefined}>
+                                    <div className="min-w-0 truncate text-[12px] tabular-nums text-ink-muted" title={node.message ? `${t('extensions.commitMessage')}: ${node.message}` : undefined}>
                                         {node.hash || '—'}
                                     </div>
-                                    <div className="tabular-nums text-[12px] text-gray-400 truncate">{node.date || '—'}</div>
+                                    <div className="tabular-nums text-[12px] text-ink-muted truncate">{node.date || '—'}</div>
                                     <div className="flex items-center justify-end gap-1">
                                         {node.isGit ? (
                                             <>
@@ -548,7 +548,7 @@ export const InstalledExtensions: React.FC<{
                                                         {t('extensions.update')}
                                                     </button>
                                                 ) : (
-                                                    <span className="px-2 py-1 text-[12px] text-gray-500">{t('extensions.latest')}</span>
+                                                    <span className="px-2 py-1 text-[12px] text-ink-faint">{t('extensions.latest')}</span>
                                                 )}
                                                 <button
                                                     onClick={() => openVersions(node)}
@@ -559,12 +559,12 @@ export const InstalledExtensions: React.FC<{
                                                 </button>
                                             </>
                                         ) : (
-                                            <span className="px-2 text-[12px] text-gray-500">{t('extensions.localOnly')}</span>
+                                            <span className="px-2 text-[12px] text-ink-faint">{t('extensions.localOnly')}</span>
                                         )}
                                         <button
                                             onClick={() => setUninstallTarget(node)}
                                             disabled={Boolean(busy)}
-                                            className="ui-btn-ghost px-2 py-1 text-[11px] text-gray-400 hover:text-statusDanger"
+                                            className="ui-btn-ghost px-2 py-1 text-[11px] text-ink-muted hover:text-statusDanger"
                                             title={t('extensions.uninstall')}
                                         >
                                             {removing ? <Loader2 size={12} className="animate-spin" /> : <Trash2 size={12} />}
@@ -601,9 +601,9 @@ export const InstalledExtensions: React.FC<{
                     {!depsReport.ok ? (
                         <p className="text-sm text-statusDanger">{t('extensions.depsFailed')}</p>
                     ) : depsReport.nodes.length === 0 ? (
-                        <p className="text-sm text-gray-300">{t('extensions.depsClean', { checked: depsReport.checked || 0 })}</p>
+                        <p className="text-sm text-ink-soft">{t('extensions.depsClean', { checked: depsReport.checked || 0 })}</p>
                     ) : (
-                        <p className="text-sm text-gray-300">
+                        <p className="text-sm text-ink-soft">
                             {t('extensions.depsSummary', {
                                 nodes: depsReport.nodes.length,
                                 count: (depsReport.uniqueSpecs || []).length
@@ -611,23 +611,23 @@ export const InstalledExtensions: React.FC<{
                         </p>
                     )}
                     {depsReport.ok && depsReport.nodes.length > 0 && (
-                        <div className="max-h-64 divide-y divide-gray-700/70 overflow-y-auto scrollbar-default rounded-md border border-gray-700">
+                        <div className="max-h-64 divide-y divide-line/70 overflow-y-auto scrollbar-default rounded-md border border-line">
                             {depsReport.nodes.slice(0, 40).map(node => (
                                 <div key={node.dirName} className="px-3 py-2">
-                                    <div className="flex items-center gap-2 text-xs text-gray-200">
+                                    <div className="flex items-center gap-2 text-xs text-ink">
                                         <span className="truncate">{node.name}</span>
-                                        <span className="shrink-0 text-[11px] text-gray-500">
+                                        <span className="shrink-0 text-[11px] text-ink-faint">
                                             {t('extensions.depsMissingCount', { count: node.missing.length })}
                                         </span>
                                     </div>
                                     <div className="mt-1 flex flex-wrap gap-1">
                                         {node.missing.slice(0, 8).map(item => (
-                                            <span key={item.name} className="rounded bg-gray-900/60 px-1.5 py-0.5 tabular-nums text-[10px] text-gray-400">
+                                            <span key={item.name} className="rounded bg-surface-page/60 px-1.5 py-0.5 tabular-nums text-[10px] text-ink-muted">
                                                 {item.spec || item.name}
                                             </span>
                                         ))}
                                         {node.missing.length > 8 && (
-                                            <span className="text-[10px] text-gray-500">+{node.missing.length - 8}</span>
+                                            <span className="text-[10px] text-ink-faint">+{node.missing.length - 8}</span>
                                         )}
                                     </div>
                                 </div>
@@ -635,7 +635,7 @@ export const InstalledExtensions: React.FC<{
                         </div>
                     )}
                     {depsInstalling && (
-                        <p className="flex items-center gap-2 text-[11px] text-gray-400">
+                        <p className="flex items-center gap-2 text-[11px] text-ink-muted">
                             <Loader2 size={12} className="animate-spin" /> {t('extensions.depsInstalling')}
                         </p>
                     )}
@@ -658,8 +658,8 @@ export const InstalledExtensions: React.FC<{
                         </>
                     }
                 >
-                    <p className="text-gray-300">{t('extensions.bulkDesc', { count: behindNodes.length })}</p>
-                    <p className="text-xs text-gray-500">{t('extensions.bulkSkip')}</p>
+                    <p className="text-ink-soft">{t('extensions.bulkDesc', { count: behindNodes.length })}</p>
+                    <p className="text-xs text-ink-faint">{t('extensions.bulkSkip')}</p>
                 </Dialog>
             )}
 
@@ -679,8 +679,8 @@ export const InstalledExtensions: React.FC<{
                         </>
                     }
                 >
-                    <p className="text-gray-300">{t('extensions.uninstallDesc', { name: uninstallTarget.name })}</p>
-                    <p className="text-xs text-gray-500">{t('extensions.uninstallRestore')}</p>
+                    <p className="text-ink-soft">{t('extensions.uninstallDesc', { name: uninstallTarget.name })}</p>
+                    <p className="text-xs text-ink-faint">{t('extensions.uninstallRestore')}</p>
                 </Dialog>
             )}
 
@@ -701,26 +701,26 @@ export const InstalledExtensions: React.FC<{
                     }
                 >
                     {tagsLoading ? (
-                        <div className="flex items-center gap-2 text-sm text-gray-400 py-6 justify-center">
+                        <div className="flex items-center gap-2 text-sm text-ink-muted py-6 justify-center">
                             <Loader2 size={14} className="animate-spin" /> {t('extensions.loading')}
                         </div>
                     ) : tags.length === 0 ? (
-                        <p className="text-sm text-gray-400 py-4 text-center">{t('extensions.noTags')}</p>
+                        <p className="text-sm text-ink-muted py-4 text-center">{t('extensions.noTags')}</p>
                     ) : (
-                        <div className="max-h-64 overflow-y-auto scrollbar-default rounded-md border border-gray-700 divide-y divide-gray-700/70">
+                        <div className="max-h-64 overflow-y-auto scrollbar-default rounded-md border border-line divide-y divide-line/70">
                             {tags.map(tag => (
                                 <button
                                     key={tag}
                                     onClick={() => setSelectedRef(tag)}
-                                    className={`w-full flex items-center gap-2 px-3 py-2 text-left text-xs tabular-nums transition-colors duration-120 ${selectedRef === tag ? 'bg-brandSoft text-gray-100' : 'text-gray-300 hover:bg-wash'}`}
+                                    className={`w-full flex items-center gap-2 px-3 py-2 text-left text-xs tabular-nums transition-colors duration-120 ${selectedRef === tag ? 'bg-brandSoft text-gray-100' : 'text-ink-soft hover:bg-wash'}`}
                                 >
-                                    <span className={`w-3 h-3 rounded-full border ${selectedRef === tag ? 'border-brand bg-brand' : 'border-gray-600'}`} />
+                                    <span className={`w-3 h-3 rounded-full border ${selectedRef === tag ? 'border-brand bg-brand' : 'border-line-strong'}`} />
                                     {tag}
                                 </button>
                             ))}
                         </div>
                     )}
-                    <p className="text-xs text-gray-500">{t('extensions.checkoutHint')}</p>
+                    <p className="text-xs text-ink-faint">{t('extensions.checkoutHint')}</p>
                 </Dialog>
             )}
         </div>
@@ -850,7 +850,7 @@ export const ExtensionStore: React.FC<{
         <div className="h-full flex flex-col px-6 pt-4 pb-6 overflow-hidden">
             <form onSubmit={submitSearch} className="flex items-center gap-2 mb-3">
                 <div className="relative">
-                    <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-500" />
+                    <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-faint" />
                     <input
                         value={query}
                         onChange={event => setQuery(event.target.value)}
@@ -862,7 +862,7 @@ export const ExtensionStore: React.FC<{
                     {loading ? <Loader2 size={13} className="animate-spin" /> : <Search size={13} />} {t('extensions.search')}
                 </button>
                 {total > 0 && (
-                    <span className="shrink-0 text-xs text-gray-400">{t('extensions.resultCount', { total })}</span>
+                    <span className="shrink-0 text-xs text-ink-muted">{t('extensions.resultCount', { total })}</span>
                 )}
 
                 {/* Manual install sits in the same row as the search: it is the
@@ -903,9 +903,9 @@ export const ExtensionStore: React.FC<{
                 )}
             </form>
 
-            <div className="flex-1 min-h-0 rounded-lg border border-gray-700 bg-gray-800 overflow-hidden flex flex-col">
+            <div className="flex-1 min-h-0 rounded-lg border border-line bg-surface-card overflow-hidden flex flex-col">
                 <div
-                    className="grid items-center gap-3 bg-gray-900/50 px-3 py-2.5 text-xs font-bold text-gray-400 border-b border-gray-700"
+                    className="grid items-center gap-3 bg-surface-page/50 px-3 py-2.5 text-xs font-bold text-ink-muted border-b border-line"
                     style={{ gridTemplateColumns: 'minmax(180px, 1fr) minmax(0, 2fr) 96px' }}
                 >
                     <div>{t('extensions.colName')}</div>
@@ -916,10 +916,10 @@ export const ExtensionStore: React.FC<{
                 {error && (() => {
                     const text = resolveError('extensions.errors', error.code, error.message || error.code, t);
                     return (
-                        <div className="flex flex-col items-center justify-center gap-3 py-16 text-gray-400">
+                        <div className="flex flex-col items-center justify-center gap-3 py-16 text-ink-muted">
                             <AlertTriangle size={20} className="text-statusWarning" />
                             <p className="text-sm">{t('extensions.storeFailed')}</p>
-                            <p className="text-xs text-gray-500 max-w-[520px] text-center break-words">
+                            <p className="text-xs text-ink-faint max-w-[520px] text-center break-words">
                                 {text}
                             </p>
                             <button onClick={() => load(query, 1, false)} className="ui-btn-secondary px-4 py-1.5">
@@ -936,7 +936,7 @@ export const ExtensionStore: React.FC<{
                             return (
                                 <div
                                     key={extension.id || extension.repository}
-                                    className="grid items-center gap-3 px-3 py-2.5 border-b border-gray-700/60 transition-colors duration-150 hover:bg-wash"
+                                    className="grid items-center gap-3 px-3 py-2.5 border-b border-line/60 transition-colors duration-150 hover:bg-wash"
                                     style={{ gridTemplateColumns: 'minmax(180px, 1fr) minmax(0, 2fr) 96px' }}
                                 >
                                     <div className="min-w-0">
@@ -953,12 +953,12 @@ export const ExtensionStore: React.FC<{
                                         ) : (
                                             <span className="text-sm text-gray-100 truncate">{extension.name}</span>
                                         )}
-                                        <div className="text-[11px] text-gray-500">
+                                        <div className="text-[11px] text-ink-faint">
                                             {extension.version ? `v${extension.version}` : ''}
                                             {extension.downloads ? ` · ${extension.downloads.toLocaleString()}` : ''}
                                         </div>
                                     </div>
-                                    <div className="text-xs text-gray-400 line-clamp-2" title={extension.description}>
+                                    <div className="text-xs text-ink-muted line-clamp-2" title={extension.description}>
                                         {extension.description || '—'}
                                     </div>
                                     <div className="flex justify-end">
@@ -986,12 +986,12 @@ export const ExtensionStore: React.FC<{
                         })}
 
                         {loading && items.length === 0 && (
-                            <div className="flex items-center justify-center gap-2 py-16 text-sm text-gray-400">
+                            <div className="flex items-center justify-center gap-2 py-16 text-sm text-ink-muted">
                                 <Loader2 size={15} className="animate-spin" /> {t('extensions.loading')}
                             </div>
                         )}
                         {!loading && items.length === 0 && (
-                            <div className="flex items-center justify-center py-16 text-sm text-gray-500">
+                            <div className="flex items-center justify-center py-16 text-sm text-ink-faint">
                                 {t('extensions.storeEmpty')}
                             </div>
                         )}

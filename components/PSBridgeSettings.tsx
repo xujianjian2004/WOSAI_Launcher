@@ -83,7 +83,7 @@ export const PSBridgeSettings: React.FC<{ settings: AppSettings, onViewLogs?: ()
                         <div className="ui-row-desc">{t('settings.bridge.description')}</div>
                     </div>
                     <div className="ui-row-control">
-                        <span className="text-xs text-gray-300">
+                        <span className="text-xs text-ink-soft">
                             {t('settings.bridge.version')}:{' '}
                             {version
                                 ? `${version} · ${commit?.slice(0, 7) || ''}`
@@ -123,13 +123,13 @@ export const PSBridgeSettings: React.FC<{ settings: AppSettings, onViewLogs?: ()
                     </div>
                 </div>
                 {(!busy && !error && status?.state === 'notInstalled') || !available || busy || result?.success || error || result?.retainedPath ? (
-                    <div className="px-5 py-4 border-t border-gray-700/70 space-y-3">
+                    <div className="px-5 py-4 border-t border-line/70 space-y-3">
                         {!busy && !error && status?.state === 'notInstalled' && (
                             <p role="status" className={`text-sm ${status.externalInstall ? 'text-statusWarning' : 'text-statusInfo'}`}>
                                 {status.externalInstall ? t('settings.bridge.adoptHint') : t('settings.bridge.installHint')}
                             </p>
                         )}
-                        {!available && <p className="text-sm text-gray-400">{t('settings.messages.electronRequired')}</p>}
+                        {!available && <p className="text-sm text-ink-muted">{t('settings.messages.electronRequired')}</p>}
                         {busy && <div role="status" className="space-y-2 text-statusInfo text-sm">
                             <p>{t(`settings.bridge.stages.${phase}`)}{phase === 'downloading' && progress?.percent !== undefined ? ` · ${progress.percent}%` : ''}</p>
                             <progress aria-label={t('settings.bridge.working')} className="w-full h-1.5 accent-cyan-500" max={100}
@@ -137,11 +137,11 @@ export const PSBridgeSettings: React.FC<{ settings: AppSettings, onViewLogs?: ()
                         </div>}
                         {!busy && !error && result?.success && <div role="status" className="text-sm text-statusSuccess">
                             <p>{t(result.code === 'UP_TO_DATE' ? 'settings.bridge.upToDate' : 'settings.bridge.success')}</p>
-                            {result.restartRequired && <p className="text-gray-300">{t('settings.bridge.restart')}</p>}
+                            {result.restartRequired && <p className="text-ink-soft">{t('settings.bridge.restart')}</p>}
                         </div>}
                         {error && <div role="alert" className="text-sm text-statusWarning space-y-2 animate-fade-up">
                             <p>{t(`settings.bridge.errors.${ERROR_CODES.has(error.code) ? error.code : 'INSTALL_FAILED'}`)}</p>
-                            {error.message && <p className="text-xs whitespace-pre-wrap break-words select-text text-gray-400 max-w-full">{error.message}</p>}
+                            {error.message && <p className="text-xs whitespace-pre-wrap break-words select-text text-ink-muted max-w-full">{error.message}</p>}
                             <div className="flex gap-2 pt-1">
                                 <button type="button" onClick={install} disabled={busy}
                                     className="ui-btn-secondary px-3 py-1.5 text-xs">
@@ -153,7 +153,7 @@ export const PSBridgeSettings: React.FC<{ settings: AppSettings, onViewLogs?: ()
                                 </button>
                             </div>
                         </div>}
-                        {!busy && result?.retainedPath && <p className="text-xs text-gray-400 break-words select-text">{t('settings.bridge.retained')}: {result.retainedPath}</p>}
+                        {!busy && result?.retainedPath && <p className="text-xs text-ink-muted break-words select-text">{t('settings.bridge.retained')}: {result.retainedPath}</p>}
                     </div>
                 ) : null}
             </div>

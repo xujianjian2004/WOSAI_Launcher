@@ -38,7 +38,7 @@ export const AppearancePage: React.FC = () => {
         <div className="flex h-full flex-col overflow-y-auto scrollbar-default px-6 pt-4 pb-3">
             <div className="mb-4 flex shrink-0 items-baseline gap-3">
                 <h1 className="ui-page-title">{t('appearance.title')}</h1>
-                <span className="text-xs text-gray-500">{t('appearance.subtitle')}</span>
+                <span className="text-xs text-ink-faint">{t('appearance.subtitle')}</span>
             </div>
 
             <section className="shrink-0">
@@ -56,14 +56,14 @@ export const AppearancePage: React.FC = () => {
                             });
                         }}
                         aria-pressed={preference === 'system'}
-                        className={`flex w-full items-center gap-3 border-b border-gray-700 px-5 py-3 text-left transition-colors duration-150 ${preference === 'system' ? 'bg-brandSoft' : 'hover:bg-gray-800/60'}`}
+                        className={`flex w-full items-center gap-3 border-b border-line px-5 py-3 text-left transition-colors duration-150 ${preference === 'system' ? 'bg-brandSoft' : 'hover:bg-surface-card/60'}`}
                     >
-                        <Monitor size={16} className="shrink-0 text-gray-400" />
+                        <Monitor size={16} className="shrink-0 text-ink-muted" />
                         <span className="flex min-w-0 flex-col">
-                            <span className={`text-[13px] ${preference === 'system' ? 'text-gray-100' : 'text-gray-300'}`}>
+                            <span className={`text-[13px] ${preference === 'system' ? 'text-gray-100' : 'text-ink-soft'}`}>
                                 {t('appearance.system')}
                             </span>
-                            <span className="truncate text-[11px] text-gray-500">{t('appearance.systemHint')}</span>
+                            <span className="truncate text-[11px] text-ink-faint">{t('appearance.systemHint')}</span>
                         </span>
                         {preference === 'system' && <Check size={14} className="ml-auto shrink-0 text-brand" />}
                     </button>
@@ -85,7 +85,7 @@ export const AppearancePage: React.FC = () => {
                                     }}
                                     aria-pressed={active}
                                     title={label}
-                                    className={`group overflow-hidden rounded-xl border text-left transition-[border-color,background-color] duration-150 ${active ? 'border-brand bg-brandSoft' : 'border-gray-700 hover:border-gray-600'}`}
+                                    className={`group overflow-hidden rounded-xl border text-left transition-[border-color,background-color] duration-150 ${active ? 'border-brand bg-brandSoft' : 'border-line hover:border-line-strong'}`}
                                 >
                                     <span className="relative block h-[88px] w-full overflow-hidden" style={{ background: theme.canvas }}>
                                         <span className="absolute left-0 top-0 h-[9px] w-full" style={{ background: theme.rail }} />
@@ -108,7 +108,7 @@ export const AppearancePage: React.FC = () => {
                                         />
                                     </span>
                                     <span className="flex items-center justify-between gap-2 px-3 py-2">
-                                        <span className={`min-w-0 truncate text-[13px] ${active ? 'text-gray-100' : 'text-gray-300'}`}>
+                                        <span className={`min-w-0 truncate text-[13px] ${active ? 'text-gray-100' : 'text-ink-soft'}`}>
                                             {label}
                                         </span>
                                         {active && <Check size={14} className="shrink-0 text-brand" />}

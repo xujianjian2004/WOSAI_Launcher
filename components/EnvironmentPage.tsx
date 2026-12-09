@@ -288,7 +288,7 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({
         <div className={`h-full flex flex-col px-6 pb-6 overflow-hidden ${compactTop ? 'pt-2' : 'pt-4'}`}>
             <div className="mb-2 flex items-center gap-3">
                 <div className="relative">
-                    <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-500" />
+                    <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-faint" />
                     <input
                         value={query}
                         onChange={event => setQuery(event.target.value)}
@@ -296,7 +296,7 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({
                         className="ui-field w-60 pl-7"
                     />
                 </div>
-                <span className="text-xs text-gray-400">
+                <span className="text-xs text-ink-muted">
                     {loading
                         ? t('environment.loading')
                         : t('environment.count', { count: filtered.length, total: packages.length })}
@@ -308,8 +308,8 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({
                 </div>
             </div>
 
-            <div className="mb-3 flex items-center gap-2 text-[11px] text-gray-500">
-                <span className="tabular-nums text-gray-400">{pythonVersion || '—'}</span>
+            <div className="mb-3 flex items-center gap-2 text-[11px] text-ink-faint">
+                <span className="tabular-nums text-ink-muted">{pythonVersion || '—'}</span>
                 {layoutLabel && <><span className="text-gray-600">·</span><span>{layoutLabel}</span></>}
                 <span className="text-gray-600">·</span>
                 <span>{packages.length} {t('environment.packages')}</span>
@@ -318,21 +318,21 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({
             </div>
 
             <div className="flex min-h-0 flex-1 gap-4">
-                <section className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-gray-700 bg-gray-800">
-                    <div className="grid shrink-0 grid-cols-[minmax(0,1fr)_150px_40px] gap-3 border-b border-gray-700 bg-gray-900/50 px-4 py-2.5 text-xs font-bold text-gray-400">
+                <section className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-line bg-surface-card">
+                    <div className="grid shrink-0 grid-cols-[minmax(0,1fr)_150px_40px] gap-3 border-b border-line bg-surface-page/50 px-4 py-2.5 text-xs font-bold text-ink-muted">
                         <div>{t('environment.colName')}</div>
                         <div className="text-right">{t('environment.colVersion')}</div>
                         <div />
                     </div>
 
                     {loading && packages.length === 0 && (
-                        <div className="flex flex-1 items-center justify-center gap-2 text-sm text-gray-400">
+                        <div className="flex flex-1 items-center justify-center gap-2 text-sm text-ink-muted">
                             <Loader2 size={15} className="animate-spin" /> {t('environment.loading')}
                         </div>
                     )}
 
                     {!loading && failure && (
-                        <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-gray-400">
+                        <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-ink-muted">
                             <AlertTriangle size={20} className="text-statusWarning" />
                             <p className="max-w-[520px] text-center text-sm">{errorText}</p>
                             {failure.code === 'MISSING_PYTHON' ? (
@@ -348,7 +348,7 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({
                     )}
 
                     {!failure && !(loading && packages.length === 0) && filtered.length === 0 && (
-                        <div className="flex flex-1 items-center justify-center text-sm text-gray-500">
+                        <div className="flex flex-1 items-center justify-center text-sm text-ink-faint">
                             {packages.length ? t('environment.noMatch') : t('environment.empty')}
                         </div>
                     )}
@@ -357,18 +357,18 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({
                         {filtered.map(pkg => (
                             <div
                                 key={pkg.name}
-                                className="group grid grid-cols-[minmax(0,1fr)_150px_40px] items-center gap-3 border-b border-gray-700/60 px-4 py-2 text-[13px] transition-colors duration-150 hover:bg-wash"
+                                className="group grid grid-cols-[minmax(0,1fr)_150px_40px] items-center gap-3 border-b border-line/60 px-4 py-2 text-[13px] transition-colors duration-150 hover:bg-wash"
                             >
                                 <div className="flex min-w-0 items-center gap-2">
-                                    <Package size={13} className="shrink-0 text-gray-500" />
-                                    <span className="truncate text-gray-200" title={pkg.name}>{pkg.name}</span>
+                                    <Package size={13} className="shrink-0 text-ink-faint" />
+                                    <span className="truncate text-ink" title={pkg.name}>{pkg.name}</span>
                                     {pkg.editable && (
-                                        <span className="shrink-0 rounded bg-gray-700/60 px-1 text-[10px] text-gray-400">
+                                        <span className="shrink-0 rounded bg-surface-hover/60 px-1 text-[10px] text-ink-muted">
                                             {t('environment.editable')}
                                         </span>
                                     )}
                                 </div>
-                                <div className="truncate text-right tabular-nums text-xs text-gray-400" title={pkg.version}>
+                                <div className="truncate text-right tabular-nums text-xs text-ink-muted" title={pkg.version}>
                                     {pkg.version || '—'}
                                 </div>
                                 <div className="flex justify-end">
@@ -388,12 +388,12 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({
                 </section>
 
                 <aside className="w-[340px] shrink-0 flex flex-col min-h-0 overflow-hidden">
-                    <div className="flex flex-1 flex-col rounded-xl border border-gray-700 bg-gray-800">
+                    <div className="flex flex-1 flex-col rounded-xl border border-line bg-surface-card">
                     <div className="px-4 py-1.5">
                         <div className="mb-1 flex items-center gap-2 text-sm font-semibold text-gray-100">
                             {t('environment.installTitle')}
                             {installedVersion && (
-                                <span className="ml-auto text-[11px] font-normal tabular-nums text-gray-500" title={t('environment.installedHint', { version: installedVersion })}>
+                                <span className="ml-auto text-[11px] font-normal tabular-nums text-ink-faint" title={t('environment.installedHint', { version: installedVersion })}>
                                     {installedVersion}
                                 </span>
                             )}
@@ -438,7 +438,7 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({
                         </div>
                     </div>
 
-                    <div className="border-t border-gray-700/70 px-4 py-1.5">
+                    <div className="border-t border-line/70 px-4 py-1.5">
                         <div className="mb-1 flex items-center gap-2 text-sm font-semibold text-gray-100">
                             {t('environment.toolsTitle')}
                         </div>
@@ -461,11 +461,11 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({
                         </div>
                     </div>
 
-                    <div className="flex-1 border-t border-gray-700/70 px-4 py-1.5 flex flex-col">
+                    <div className="flex-1 border-t border-line/70 px-4 py-1.5 flex flex-col">
                         <div className="mb-1 flex items-center gap-2 text-sm font-semibold text-gray-100">
                             {t('environment.mirrorTitle')}
                             {activeMirror && (
-                                <span className="ml-auto flex items-center gap-1 text-[11px] font-normal text-gray-400">
+                                <span className="ml-auto flex items-center gap-1 text-[11px] font-normal text-ink-muted">
                                     <CheckCircle2 size={12} className="text-statusSuccess" />
                                     {t('environment.mirrorOn')}
                                 </span>
@@ -499,11 +499,11 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({
                                         return (
                                             <div
                                                 key={source.value}
-                                                className={`flex min-w-0 items-center gap-1.5 rounded-md border px-2 py-2 text-[11px] ${current ? 'border-brand/60 bg-brand/10' : 'border-gray-700/70 bg-gray-800/50'}`}
+                                                className={`flex min-w-0 items-center gap-1.5 rounded-md border px-2 py-2 text-[11px] ${current ? 'border-brand/60 bg-brand/10' : 'border-line/70 bg-surface-card/50'}`}
                                             >
                                                 <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${reachable ? (ms < 150 ? 'bg-statusSuccess' : 'bg-statusWarning') : 'bg-statusDanger'}`} />
-                                                <span className={`min-w-0 flex-1 truncate ${current ? 'text-gray-200' : 'text-gray-400'}`} title={source.label}>{source.label}</span>
-                                                <span className={`shrink-0 tabular-nums ${reachable ? 'text-gray-300' : 'text-statusDanger'}`}>
+                                                <span className={`min-w-0 flex-1 truncate ${current ? 'text-ink' : 'text-ink-muted'}`} title={source.label}>{source.label}</span>
+                                                <span className={`shrink-0 tabular-nums ${reachable ? 'text-ink-soft' : 'text-statusDanger'}`}>
                                                     {reachable ? `${ms} ms` : t('environment.timeout')}
                                                 </span>
                                             </div>
@@ -511,7 +511,7 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({
                                     })}
                                 </div>
                             ) : (
-                                <p className="text-[11px] text-gray-500">{t('environment.testHint')}</p>
+                                <p className="text-[11px] text-ink-faint">{t('environment.testHint')}</p>
                             )}
                         </div>
 
@@ -527,10 +527,10 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({
             </div>
 
             {/* Task log */}
-            <div className="mt-3 shrink-0 rounded-xl border border-gray-700 bg-gray-800">
-                <div className="flex items-center gap-2 border-b border-gray-700/70 px-4 py-2">
-                    <span className="text-xs font-semibold text-gray-200">{t('environment.taskLog')}</span>
-                    <span className="flex items-center gap-1.5 text-[11px] text-gray-500">
+            <div className="mt-3 shrink-0 rounded-xl border border-line bg-surface-card">
+                <div className="flex items-center gap-2 border-b border-line/70 px-4 py-2">
+                    <span className="text-xs font-semibold text-ink">{t('environment.taskLog')}</span>
+                    <span className="flex items-center gap-1.5 text-[11px] text-ink-faint">
                         {task ? (
                             <><Loader2 size={11} className="animate-spin" /> {task.label}</>
                         ) : t('environment.taskIdle')}
@@ -555,11 +555,11 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({
                 </div>
                 <div ref={logRef} className="task-log overflow-y-auto scrollbar-default px-4 py-2 font-mono text-[11px] leading-5">
                     {logs.length === 0 ? (
-                        <div className="text-gray-500">{t('environment.logEmpty')}</div>
+                        <div className="text-ink-faint">{t('environment.logEmpty')}</div>
                     ) : logs.map(line => (
                         <div
                             key={line.id}
-                            className={`break-all ${line.tone === 'error' ? 'text-statusDanger' : line.tone === 'ok' ? 'text-statusSuccess' : 'text-gray-400'}`}
+                            className={`break-all ${line.tone === 'error' ? 'text-statusDanger' : line.tone === 'ok' ? 'text-statusSuccess' : 'text-ink-muted'}`}
                         >
                             {line.text}
                         </div>
@@ -576,23 +576,23 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({
                     onClick={() => setUninstallTarget(null)}
                 >
                     <div
-                        className="w-[440px] rounded-lg border border-gray-700 bg-gray-800 shadow-xl animate-modal-in"
+                        className="w-[440px] rounded-lg border border-line bg-surface-card shadow-xl animate-modal-in"
                         onClick={event => event.stopPropagation()}
                     >
-                        <div className="flex items-center justify-between border-b border-gray-700 px-5 py-3">
+                        <div className="flex items-center justify-between border-b border-line px-5 py-3">
                             <div className="flex items-center gap-2 font-semibold text-gray-100">
                                 <Trash2 size={16} className="text-statusDanger" />
                                 {t('environment.uninstallTitle')}
                             </div>
-                            <button onClick={() => setUninstallTarget(null)} className="text-gray-500 hover:text-gray-300" aria-label={t('common.cancel')}>
+                            <button onClick={() => setUninstallTarget(null)} className="text-ink-faint hover:text-ink-soft" aria-label={t('common.cancel')}>
                                 <X size={16} />
                             </button>
                         </div>
                         <div className="space-y-2 px-5 py-4 text-sm">
-                            <p className="text-gray-300">{t('environment.uninstallDesc', { name: uninstallTarget.name })}</p>
-                            <p className="text-xs text-gray-500">{t('environment.uninstallWarn')}</p>
+                            <p className="text-ink-soft">{t('environment.uninstallDesc', { name: uninstallTarget.name })}</p>
+                            <p className="text-xs text-ink-faint">{t('environment.uninstallWarn')}</p>
                         </div>
-                        <div className="flex justify-end gap-2 border-t border-gray-700 px-5 py-3">
+                        <div className="flex justify-end gap-2 border-t border-line px-5 py-3">
                             <button onClick={() => setUninstallTarget(null)} className="ui-btn-secondary px-4 py-1.5">{t('common.cancel')}</button>
                             <button onClick={doUninstall} className="ui-btn-danger px-4 py-1.5" autoFocus>{t('environment.confirmUninstall')}</button>
                         </div>

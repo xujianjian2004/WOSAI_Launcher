@@ -163,7 +163,7 @@ export const BackupPage: React.FC<{
     return (
         <div className={`h-full flex flex-col px-6 pb-6 overflow-hidden ${compactTop ? 'pt-2' : 'pt-4'}`}>
             {/* Mode */}
-            <div className="rounded-xl border border-gray-700 bg-gray-800 p-2">
+            <div className="rounded-xl border border-line bg-surface-card p-2">
                 <div className="grid gap-2 md:grid-cols-3">
                     {MODES.map(entry => {
                         const selected = mode === entry.id;
@@ -176,12 +176,12 @@ export const BackupPage: React.FC<{
                                     ? 'border-brand bg-brand/10'
                                     : 'border-transparent hover:bg-wash'}`}
                             >
-                                <span className={`mt-0.5 ${selected ? 'text-brand' : 'text-gray-500'}`}>{entry.icon}</span>
+                                <span className={`mt-0.5 ${selected ? 'text-brand' : 'text-ink-faint'}`}>{entry.icon}</span>
                                 <span className="min-w-0">
-                                    <span className={`block text-sm font-medium ${selected ? 'text-gray-100' : 'text-gray-300'}`}>
+                                    <span className={`block text-sm font-medium ${selected ? 'text-gray-100' : 'text-ink-soft'}`}>
                                         {t(entry.titleKey)}
                                     </span>
-                                    <span className="mt-0.5 block text-[11px] leading-4 text-gray-500">{t(entry.descKey)}</span>
+                                    <span className="mt-0.5 block text-[11px] leading-4 text-ink-faint">{t(entry.descKey)}</span>
                                 </span>
                             </button>
                         );
@@ -190,9 +190,9 @@ export const BackupPage: React.FC<{
             </div>
 
             {/* Paths */}
-            <div className="mt-3 rounded-xl border border-gray-700 bg-gray-800 p-4">
+            <div className="mt-3 rounded-xl border border-line bg-surface-card p-4">
                 <div className="flex items-center gap-3 py-1">
-                    <span className="w-[150px] shrink-0 text-sm text-gray-300">{sourceLabel}</span>
+                    <span className="w-[150px] shrink-0 text-sm text-ink-soft">{sourceLabel}</span>
                     {mode === 'restore' ? (
                         <>
                             <input
@@ -206,16 +206,16 @@ export const BackupPage: React.FC<{
                             </button>
                         </>
                     ) : (
-                        <span className="min-w-0 flex-1 truncate tabular-nums text-xs text-gray-400" title={check?.envRoot || ''}>
+                        <span className="min-w-0 flex-1 truncate tabular-nums text-xs text-ink-muted" title={check?.envRoot || ''}>
                             {check?.envRoot || t('backup.envUnknown')}
                         </span>
                     )}
                 </div>
 
-                <div className="mt-2 flex items-center gap-3 border-t border-gray-700/70 py-1 pt-3">
-                    <span className="w-[150px] shrink-0 text-sm text-gray-300">{targetLabel}</span>
+                <div className="mt-2 flex items-center gap-3 border-t border-line/70 py-1 pt-3">
+                    <span className="w-[150px] shrink-0 text-sm text-ink-soft">{targetLabel}</span>
                     {mode === 'restore' ? (
-                        <span className="min-w-0 flex-1 truncate tabular-nums text-xs text-gray-400" title={check?.envRoot || ''}>
+                        <span className="min-w-0 flex-1 truncate tabular-nums text-xs text-ink-muted" title={check?.envRoot || ''}>
                             {check?.envRoot || t('backup.envUnknown')}
                         </span>
                     ) : (
@@ -235,15 +235,15 @@ export const BackupPage: React.FC<{
             </div>
 
             {/* Precheck */}
-            <div className="mt-3 rounded-xl border border-gray-700 bg-gray-800 p-4">
-                <div className="flex items-center gap-3 text-xs text-gray-400">
-                    <span>{t('backup.envSize')} <b className="tabular-nums text-gray-200">{bytes(check?.bytes)}</b></span>
-                    <span className="text-gray-500">·</span>
-                    <span>{t('backup.fileCount')} <b className="tabular-nums text-gray-200">{check?.files ?? 0}</b></span>
-                    <span className="text-gray-500">·</span>
-                    <span>{t('backup.targetFree')} <b className="tabular-nums text-gray-200">{check?.free ? bytes(check.free) : '—'}</b></span>
+            <div className="mt-3 rounded-xl border border-line bg-surface-card p-4">
+                <div className="flex items-center gap-3 text-xs text-ink-muted">
+                    <span>{t('backup.envSize')} <b className="tabular-nums text-ink">{bytes(check?.bytes)}</b></span>
+                    <span className="text-ink-faint">·</span>
+                    <span>{t('backup.fileCount')} <b className="tabular-nums text-ink">{check?.files ?? 0}</b></span>
+                    <span className="text-ink-faint">·</span>
+                    <span>{t('backup.targetFree')} <b className="tabular-nums text-ink">{check?.free ? bytes(check.free) : '—'}</b></span>
                     {scanning && (
-                        <span className="flex items-center gap-1 text-gray-500">
+                        <span className="flex items-center gap-1 text-ink-faint">
                             <Loader2 size={11} className="animate-spin" /> {t('backup.scanning')}
                         </span>
                     )}
@@ -268,7 +268,7 @@ export const BackupPage: React.FC<{
                 )}
 
                 {mode === 'restore' && (
-                    <label className="mt-2 flex items-start gap-2 rounded-lg border border-gray-700/70 bg-gray-900/40 px-3 py-2 text-xs text-gray-300">
+                    <label className="mt-2 flex items-start gap-2 rounded-lg border border-line/70 bg-surface-page/40 px-3 py-2 text-xs text-ink-soft">
                         <input
                             type="checkbox"
                             checked={safetyBackup}
@@ -276,18 +276,18 @@ export const BackupPage: React.FC<{
                             className="mt-0.5 accent-[color:var(--brand)]"
                         />
                         <span>
-                            <span className="flex items-center gap-1.5 font-medium text-gray-200">
+                            <span className="flex items-center gap-1.5 font-medium text-ink">
                                 <ShieldCheck size={13} className="text-statusSuccess" />
                                 {t('backup.safetyTitle')}
                             </span>
-                            <span className="mt-0.5 block leading-5 text-gray-500">{t('backup.safetyDesc')}</span>
+                            <span className="mt-0.5 block leading-5 text-ink-faint">{t('backup.safetyDesc')}</span>
                         </span>
                     </label>
                 )}
             </div>
 
             {/* Action */}
-            <div className="mt-3 rounded-xl border border-gray-700 bg-gray-800 p-4">
+            <div className="mt-3 rounded-xl border border-line bg-surface-card p-4">
                 <div className="flex items-center gap-3">
                     <button
                         onClick={() => setConfirmOpen(true)}
@@ -299,13 +299,13 @@ export const BackupPage: React.FC<{
                     </button>
                     {running ? (
                         <>
-                            <div className="h-2 flex-1 overflow-hidden rounded-full bg-gray-700">
+                            <div className="h-2 flex-1 overflow-hidden rounded-full bg-surface-hover">
                                 <div
                                     className="h-full rounded-full bg-brand transition-[width] duration-300 ease-out"
                                     style={{ width: `${percent}%` }}
                                 />
                             </div>
-                            <span className="shrink-0 tabular-nums text-[11px] text-gray-400">
+                            <span className="shrink-0 tabular-nums text-[11px] text-ink-muted">
                                 {progress ? `${Math.round(percent)}% · ${progress.copied}/${progress.total || '?'}` : '…'}
                             </span>
                             <button onClick={() => window.electronAPI.cancelBackup()} className="ui-btn-ghost px-2 py-1 text-[11px] text-statusDanger">
@@ -313,7 +313,7 @@ export const BackupPage: React.FC<{
                             </button>
                         </>
                     ) : (
-                        <span className="text-[11px] text-gray-500">{stage || t('backup.idleHint')}</span>
+                        <span className="text-[11px] text-ink-faint">{stage || t('backup.idleHint')}</span>
                     )}
                 </div>
 
@@ -326,29 +326,29 @@ export const BackupPage: React.FC<{
                             {result.ok
                                 ? t('backup.resultOk', { count: result.copied || 0, seconds: result.seconds || 0 })
                                 : t('backup.resultFailed', { reason: resolveError('backup.errors', result.code, t('backup.errors.FAILED'), t) })}
-                            {result.safetyPath && <span className="ml-1 text-gray-500">{t('backup.safetyPath', { path: result.safetyPath })}</span>}
+                            {result.safetyPath && <span className="ml-1 text-ink-faint">{t('backup.safetyPath', { path: result.safetyPath })}</span>}
                         </span>
                     </div>
                 )}
             </div>
 
             {/* Log / history */}
-            <div className="mt-3 flex min-h-0 flex-1 flex-col rounded-xl border border-gray-700 bg-gray-800">
-                <div className="flex items-center gap-2 border-b border-gray-700/70 px-4 py-2">
-                    <FileText size={13} className="text-gray-500" />
+            <div className="mt-3 flex min-h-0 flex-1 flex-col rounded-xl border border-line bg-surface-card">
+                <div className="flex items-center gap-2 border-b border-line/70 px-4 py-2">
+                    <FileText size={13} className="text-ink-faint" />
                     <button
                         onClick={() => setLogTab('log')}
-                        className={`text-xs font-semibold transition-colors ${logTab === 'log' ? 'text-gray-100' : 'text-gray-500 hover:text-gray-300'}`}
+                        className={`text-xs font-semibold transition-colors ${logTab === 'log' ? 'text-gray-100' : 'text-ink-faint hover:text-ink-soft'}`}
                     >
                         {t('backup.logTitle')}
                     </button>
                     <button
                         onClick={() => setLogTab('history')}
-                        className={`text-xs font-semibold transition-colors ${logTab === 'history' ? 'text-gray-100' : 'text-gray-500 hover:text-gray-300'}`}
+                        className={`text-xs font-semibold transition-colors ${logTab === 'history' ? 'text-gray-100' : 'text-ink-faint hover:text-ink-soft'}`}
                     >
                         {t('backup.historyTitle')}{history.length ? ` (${history.length})` : ''}
                     </button>
-                    <span className="text-[11px] text-gray-500">
+                    <span className="text-[11px] text-ink-faint">
                         {logTab === 'log' ? t('backup.logHint') : t('backup.historyHint')}
                     </span>
                     <div className="ml-auto flex gap-1.5">
@@ -383,9 +383,9 @@ export const BackupPage: React.FC<{
                 {logTab === 'log' ? (
                     <div ref={logRef} className="flex-1 overflow-y-auto scrollbar-default px-4 py-2 font-mono text-[11px] leading-5">
                         {logs.length === 0
-                            ? <div className="text-gray-500">{t('backup.logEmpty')}</div>
+                            ? <div className="text-ink-faint">{t('backup.logEmpty')}</div>
                             : logs.map((line, index) => (
-                                <div key={index} className={`break-all ${/error|failed|拒绝访问/i.test(line) ? 'text-statusDanger' : 'text-gray-400'}`}>
+                                <div key={index} className={`break-all ${/error|failed|拒绝访问/i.test(line) ? 'text-statusDanger' : 'text-ink-muted'}`}>
                                     {line}
                                 </div>
                             ))}
@@ -393,19 +393,19 @@ export const BackupPage: React.FC<{
                 ) : (
                     <div className="flex-1 overflow-y-auto scrollbar-default">
                         {history.length === 0 ? (
-                            <div className="px-4 py-3 text-[11px] text-gray-500">{t('backup.historyEmpty')}</div>
+                            <div className="px-4 py-3 text-[11px] text-ink-faint">{t('backup.historyEmpty')}</div>
                         ) : history.map((item, index) => (
                             <div
                                 key={`${item.at}-${index}`}
-                                className="flex items-center gap-3 border-b border-gray-700/60 px-4 py-2 text-[11px] last:border-b-0"
+                                className="flex items-center gap-3 border-b border-line/60 px-4 py-2 text-[11px] last:border-b-0"
                             >
-                                <span className="w-[132px] shrink-0 tabular-nums text-gray-400">{formatTime(item.at)}</span>
-                                <span className="w-[68px] shrink-0 text-gray-300">
+                                <span className="w-[132px] shrink-0 tabular-nums text-ink-muted">{formatTime(item.at)}</span>
+                                <span className="w-[68px] shrink-0 text-ink-soft">
                                     {t(`backup.mode${item.mode === 'backup' ? 'Backup' : item.mode === 'restore' ? 'Restore' : 'Migrate'}`)}
                                 </span>
-                                <span className="min-w-0 flex-1 truncate tabular-nums text-gray-500" title={item.target}>{item.target}</span>
-                                <span className="shrink-0 tabular-nums text-gray-400">{bytes(item.bytes)}</span>
-                                <span className="w-[52px] shrink-0 text-right tabular-nums text-gray-500">{item.seconds}s</span>
+                                <span className="min-w-0 flex-1 truncate tabular-nums text-ink-faint" title={item.target}>{item.target}</span>
+                                <span className="shrink-0 tabular-nums text-ink-muted">{bytes(item.bytes)}</span>
+                                <span className="w-[52px] shrink-0 text-right tabular-nums text-ink-faint">{item.seconds}s</span>
                                 <button
                                     onClick={() => window.electronAPI.revealPath(item.target)}
                                     className="ui-btn-ghost shrink-0 px-2 py-0.5 text-[11px]"
@@ -427,24 +427,24 @@ export const BackupPage: React.FC<{
                     className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 animate-backdrop-in"
                     onClick={() => setConfirmOpen(false)}
                 >
-                    <div className="w-[480px] rounded-lg border border-gray-700 bg-gray-800 shadow-xl animate-modal-in" onClick={event => event.stopPropagation()}>
-                        <div className="flex items-center justify-between border-b border-gray-700 px-5 py-3">
+                    <div className="w-[480px] rounded-lg border border-line bg-surface-card shadow-xl animate-modal-in" onClick={event => event.stopPropagation()}>
+                        <div className="flex items-center justify-between border-b border-line px-5 py-3">
                             <div className="flex items-center gap-2 font-semibold text-gray-100">
                                 <Archive size={16} className="text-brand" />
                                 {t('backup.confirmTitle')}
                             </div>
-                            <button onClick={() => setConfirmOpen(false)} className="text-gray-500 hover:text-gray-300" aria-label={t('common.cancel')}>
+                            <button onClick={() => setConfirmOpen(false)} className="text-ink-faint hover:text-ink-soft" aria-label={t('common.cancel')}>
                                 <X size={16} />
                             </button>
                         </div>
                         <div className="space-y-2 px-5 py-4 text-sm">
-                            <p className="text-gray-300">{t(`backup.confirm${mode === 'backup' ? 'Backup' : mode === 'restore' ? 'Restore' : 'Migrate'}`)}</p>
-                            <p className="break-all tabular-nums text-[11px] text-gray-500">{picked}</p>
+                            <p className="text-ink-soft">{t(`backup.confirm${mode === 'backup' ? 'Backup' : mode === 'restore' ? 'Restore' : 'Migrate'}`)}</p>
+                            <p className="break-all tabular-nums text-[11px] text-ink-faint">{picked}</p>
                             {mode === 'restore' && safetyBackup && (
-                                <p className="text-[11px] text-gray-400">{t('backup.confirmSafety')}</p>
+                                <p className="text-[11px] text-ink-muted">{t('backup.confirmSafety')}</p>
                             )}
                         </div>
-                        <div className="flex justify-end gap-2 border-t border-gray-700 px-5 py-3">
+                        <div className="flex justify-end gap-2 border-t border-line px-5 py-3">
                             <button onClick={() => setConfirmOpen(false)} className="ui-btn-secondary px-4 py-1.5">{t('common.cancel')}</button>
                             <button onClick={start} className="ui-btn-primary px-4 py-1.5" autoFocus>{t('backup.confirmStart')}</button>
                         </div>

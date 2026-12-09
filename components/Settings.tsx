@@ -144,7 +144,7 @@ export const Settings: React.FC<SettingsProps> = ({ settings, onSave }) => {
         <div className="h-full overflow-y-auto scrollbar-default">
             <div className="w-full px-6 pb-8">
                 {/* Page header with save acknowledgement */}
-                <div className="sticky top-0 z-10 -mx-6 px-6 py-2 bg-gray-900/90 backdrop-blur flex items-center justify-between">
+                <div className="sticky top-0 z-10 -mx-6 px-6 py-2 bg-surface-page/90 backdrop-blur flex items-center justify-between">
                     <h1 className="ui-page-title">{t('settings.title')}</h1>
                     <span
                         className={`text-xs flex items-center gap-1.5 transition-opacity duration-150 ${savedAt ? 'opacity-100 text-statusSuccess' : 'opacity-0'}`}
@@ -190,7 +190,7 @@ export const Settings: React.FC<SettingsProps> = ({ settings, onSave }) => {
                         <div className="ui-row">
                             <div className="ui-row-label">
                                 <div className="ui-row-title">
-                                    <Link size={14} className="text-gray-400" />
+                                    <Link size={14} className="text-ink-muted" />
                                     {t('settings.shareModelDir')}
                                 </div>
                                 <div className="ui-row-desc">{t('settings.shareModelDesc')}</div>
@@ -226,7 +226,7 @@ export const Settings: React.FC<SettingsProps> = ({ settings, onSave }) => {
                             </div>
                         </div>
                         {symlinkStatus && (
-                            <div className="px-5 pb-4 -mt-1 text-sm text-gray-300">{symlinkStatus}</div>
+                            <div className="px-5 pb-4 -mt-1 text-sm text-ink-soft">{symlinkStatus}</div>
                         )}
                     </div>
                 </section>
@@ -290,22 +290,22 @@ export const Settings: React.FC<SettingsProps> = ({ settings, onSave }) => {
                                 <div className="ui-row-desc">{t('settings.envDetectionDesc')}</div>
                             </div>
                             <div className="ui-row-control flex-col items-stretch">
-                                <div className="text-xs tabular-nums space-y-1 text-gray-200">
+                                <div className="text-xs tabular-nums space-y-1 text-ink">
                                     <div className="truncate" title={envInfo?.comfyDir || ''}>
-                                        <span className="text-gray-200">{t('settings.comfyDir')}: </span>
-                                        <span className="text-gray-200">{envInfo?.comfyDir || t('common.loading')}</span>
+                                        <span className="text-ink">{t('settings.comfyDir')}: </span>
+                                        <span className="text-ink">{envInfo?.comfyDir || t('common.loading')}</span>
                                     </div>
                                     <div className="truncate">
-                                        <span className="text-gray-200">{t('settings.layout')}: </span>
-                                        <span className="text-gray-200">{layoutLabel}</span>
+                                        <span className="text-ink">{t('settings.layout')}: </span>
+                                        <span className="text-ink">{layoutLabel}</span>
                                     </div>
                                     <div className="truncate" title={envInfo?.python || ''}>
-                                        <span className="text-gray-200">Python ({envInfo ? t(`settings.source.${envInfo.pythonSource}`) : ''}): </span>
-                                        <span className="text-gray-200">{envInfo?.python || t('common.loading')}</span>
+                                        <span className="text-ink">Python ({envInfo ? t(`settings.source.${envInfo.pythonSource}`) : ''}): </span>
+                                        <span className="text-ink">{envInfo?.python || t('common.loading')}</span>
                                     </div>
                                     <div className="truncate" title={envInfo?.git || ''}>
-                                        <span className="text-gray-200">Git ({envInfo ? t(`settings.source.${envInfo.gitSource}`) : ''}): </span>
-                                        <span className="text-gray-200">{envInfo?.git || t('common.loading')}</span>
+                                        <span className="text-ink">Git ({envInfo ? t(`settings.source.${envInfo.gitSource}`) : ''}): </span>
+                                        <span className="text-ink">{envInfo?.git || t('common.loading')}</span>
                                     </div>
                                 </div>
                                 <button
@@ -385,7 +385,7 @@ export const Settings: React.FC<SettingsProps> = ({ settings, onSave }) => {
                                 <div className="ui-row-desc">{t('settings.gitMirrorDesc')}</div>
                             </div>
                             <div className="ui-row-control">
-                                <div className={`flex-1 text-sm tabular-nums truncate ${formData.useGithubMirror ? 'text-gray-200' : 'text-gray-400'}`}>
+                                <div className={`flex-1 text-sm tabular-nums truncate ${formData.useGithubMirror ? 'text-ink' : 'text-ink-muted'}`}>
                                     {formData.useGithubMirror ? 'https://ghproxy.net/' : t('settings.directMode')}
                                 </div>
                                 <button
@@ -423,7 +423,7 @@ export const Settings: React.FC<SettingsProps> = ({ settings, onSave }) => {
                                     aria-label={t('settings.pypiMirror')}
                                 >
                                     {PYPI_MIRRORS.map(mirror => (
-                                        <option key={mirror.value} value={mirror.value} className="bg-gray-800 text-gray-200">
+                                        <option key={mirror.value} value={mirror.value} className="bg-surface-card text-ink">
                                             {mirror.label}
                                         </option>
                                     ))}
@@ -445,7 +445,7 @@ export const Settings: React.FC<SettingsProps> = ({ settings, onSave }) => {
                                 <div className="ui-row-desc">{t('settings.hfMirrorDesc')}</div>
                             </div>
                             <div className="ui-row-control">
-                                <div className={`flex-1 text-sm tabular-nums truncate ${formData.useHfMirror ? 'text-gray-200' : 'text-gray-400'}`}>
+                                <div className={`flex-1 text-sm tabular-nums truncate ${formData.useHfMirror ? 'text-ink' : 'text-ink-muted'}`}>
                                     {formData.useHfMirror ? 'https://hf-mirror.com' : t('settings.directMode')}
                                 </div>
                                 <button

@@ -14,7 +14,7 @@ const TILE_TONE: Record<Tone, string> = {
     cyan: 'border-cyan-500/25 bg-cyan-500/10',
     green: 'border-green-500/25 bg-green-500/10',
     amber: 'border-amber-500/25 bg-amber-500/10',
-    neutral: 'border-gray-700/60 bg-gray-900/50'
+    neutral: 'border-line/60 bg-surface-page/50'
 };
 
 const BAR_TONE: Record<Tone, string> = {
@@ -38,8 +38,8 @@ const Tile: React.FC<{
     mono?: boolean;
 }> = ({ label, icon, value, sub, percent, compact, wrap, tone = 'neutral', mono = false }) => (
     <div className={`min-w-0 rounded-lg border px-3 py-2 ${mono ? TILE_TONE.neutral : TILE_TONE[tone]}`}>
-        <div className="mb-1.5 flex items-center gap-1 text-[11px] text-gray-400" title={label}>
-            {icon && <span className="shrink-0 text-gray-500">{icon}</span>}
+        <div className="mb-1.5 flex items-center gap-1 text-[11px] text-ink-muted" title={label}>
+            {icon && <span className="shrink-0 text-ink-faint">{icon}</span>}
             <span className="truncate">{label}</span>
         </div>
         <div
@@ -48,9 +48,9 @@ const Tile: React.FC<{
         >
             {value}
         </div>
-        {sub && <div className="mt-0.5 truncate text-[11px] text-gray-500">{sub}</div>}
+        {sub && <div className="mt-0.5 truncate text-[11px] text-ink-faint">{sub}</div>}
         {typeof percent === 'number' && (
-            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-gray-700/70">
+            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-hover/70">
                 <div
                     className={`h-full rounded-full transition-[width] duration-500 ease-out ${mono ? 'bg-gray-500' : BAR_TONE[tone]}`}
                     style={{ width: `${Math.min(Math.max(percent, 0), 100)}%` }}
@@ -117,7 +117,7 @@ const RadialGauge: React.FC<{
                 <div className="flex items-baseline gap-1">
                     <span className="text-xl font-bold leading-none text-gray-100">{value ?? `${safe.toFixed(1)}%`}</span>
                 </div>
-                <span className="mt-1 text-[11px] leading-none text-gray-500">{caption}</span>
+                <span className="mt-1 text-[11px] leading-none text-ink-faint">{caption}</span>
             </div>
         </div>
     );
@@ -232,7 +232,7 @@ export const HardwarePanel: React.FC = () => {
         return [
             { key: 'torch', bytes: reserved, className: 'bg-brand' },
             { key: 'other', bytes: other, className: 'bg-brand/55' },
-            { key: 'free', bytes: free, className: 'bg-gray-700' }
+            { key: 'free', bytes: free, className: 'bg-surface-hover' }
         ].filter(part => part.bytes > 0);
     })();
 
@@ -248,14 +248,14 @@ export const HardwarePanel: React.FC = () => {
                     type="button"
                     onClick={copyReport}
                     title={t('hardware.copy')}
-                    className="flex items-center gap-1.5 rounded-md border border-gray-700 px-2 py-1 text-[11px] text-gray-400 transition-colors duration-150 hover:border-gray-600 hover:text-gray-200"
+                    className="flex items-center gap-1.5 rounded-md border border-line px-2 py-1 text-[11px] text-ink-muted transition-colors duration-150 hover:border-line-strong hover:text-ink"
                 >
                     {copied ? <Check size={12} className="text-green-500" /> : <Copy size={12} />}
                     {copied ? t('hardware.copied') : t('hardware.copy')}
                 </button>
             </div>
 
-            <div className="flex flex-col rounded-xl border border-gray-700 bg-gray-800 p-3">
+            <div className="flex flex-col rounded-xl border border-line bg-surface-card p-3">
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
                     <div className="grid grid-cols-2 gap-3">
                         <Tile
@@ -286,9 +286,9 @@ export const HardwarePanel: React.FC = () => {
                             tone="amber"
                             mono={monochrome}
                         />
-                        <div className="min-w-0 rounded-lg border border-gray-700/60 bg-gray-900/50 px-3 py-2">
-                            <div className="mb-1.5 flex items-center gap-1 text-[11px] text-gray-400">
-                                <Package size={12} className="shrink-0 text-gray-500" />
+                        <div className="min-w-0 rounded-lg border border-line/60 bg-surface-page/50 px-3 py-2">
+                            <div className="mb-1.5 flex items-center gap-1 text-[11px] text-ink-muted">
+                                <Package size={12} className="shrink-0 text-ink-faint" />
                                 <span className="truncate">{t('hardware.runtime')}</span>
                             </div>
                             <div className="mt-1 flex flex-col gap-0.5">
@@ -299,8 +299,8 @@ export const HardwarePanel: React.FC = () => {
                                     ['Transformers', stats?.runtime?.transformers]
                                 ].map(([label, value]) => (
                                     <div key={label as string} className="flex items-baseline justify-between gap-2 text-[11px] leading-4">
-                                        <span className="shrink-0 text-gray-500">{label}</span>
-                                        <span className="truncate text-right text-gray-200" title={(value as string) || ''}>
+                                        <span className="shrink-0 text-ink-faint">{label}</span>
+                                        <span className="truncate text-right text-ink" title={(value as string) || ''}>
                                             {(value as string) || '—'}
                                         </span>
                                     </div>
@@ -309,7 +309,7 @@ export const HardwarePanel: React.FC = () => {
                         </div>
                     </div>
 
-                    <div className={`flex min-w-0 flex-col justify-center rounded-lg border px-3 py-2 ${monochrome ? 'border-gray-700/60 bg-gray-900/50' : 'border-cyan-500/20 bg-cyan-500/5'}`}>
+                    <div className={`flex min-w-0 flex-col justify-center rounded-lg border px-3 py-2 ${monochrome ? 'border-line/60 bg-surface-page/50' : 'border-cyan-500/20 bg-cyan-500/5'}`}>
                         {gpu ? (
                             <>
                                 {/* The gauge carries the headline VRAM percentage;
@@ -319,19 +319,19 @@ export const HardwarePanel: React.FC = () => {
                                     <RadialGauge percent={gpu.percent} caption={t('hardware.vram')} />
                                     <div className="min-w-0 flex-1">
                                         <div className="flex min-w-0 items-center gap-1.5">
-                                            <Gpu size={12} className="shrink-0 text-gray-500" />
-                                            <span className="truncate text-xs text-gray-200" title={gpu.name}>{gpu.name}</span>
+                                            <Gpu size={12} className="shrink-0 text-ink-faint" />
+                                            <span className="truncate text-xs text-ink" title={gpu.name}>{gpu.name}</span>
                                         </div>
-                                        <div className="mt-1 text-[11px] leading-4 text-gray-500">
+                                        <div className="mt-1 text-[11px] leading-4 text-ink-faint">
                                             {gb(gpu.used)} / {gb(gpu.total)} GB
                                         </div>
-                                        <div className="text-[11px] leading-4 text-gray-500">
+                                        <div className="text-[11px] leading-4 text-ink-faint">
                                             {t('hardware.free')} {gb(Math.max(gpu.total - gpu.used, 0))} GB
                                         </div>
                                     </div>
                                 </div>
 
-                                <div className="mt-2 flex h-2 w-full overflow-hidden rounded-full bg-gray-700">
+                                <div className="mt-2 flex h-2 w-full overflow-hidden rounded-full bg-surface-hover">
                                     {segments.map(part => (
                                         <div
                                             key={part.key}
@@ -342,7 +342,7 @@ export const HardwarePanel: React.FC = () => {
                                     ))}
                                 </div>
 
-                                <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-gray-400">
+                                <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-ink-muted">
                                     {pytorch && (
                                         <span className="flex items-center gap-1.5">
                                             <span className="h-2 w-2 rounded-full bg-brand" />
@@ -354,26 +354,26 @@ export const HardwarePanel: React.FC = () => {
                                         {t('hardware.other')}: {gb(otherUsed)} GB
                                     </span>
                                     <span className="flex items-center gap-1.5">
-                                        <span className="h-2 w-2 rounded-full bg-gray-600" />
+                                        <span className="h-2 w-2 rounded-full bg-surface-active" />
                                         {t('hardware.free')}: {gb(gpu.total - gpu.used)} GB
                                     </span>
                                 </div>
 
-                                <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] text-gray-300">
-                                    <span className="rounded-md bg-gray-800 px-2 py-0.5">{t('hardware.total')}: {gb(gpu.total)} GB</span>
+                                <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] text-ink-soft">
+                                    <span className="rounded-md bg-surface-card px-2 py-0.5">{t('hardware.total')}: {gb(gpu.total)} GB</span>
                                     {gpu.temperature !== null && (
-                                        <span className="rounded-md bg-gray-800 px-2 py-0.5">{t('hardware.temperature')}: {gpu.temperature.toFixed(1)} °C</span>
+                                        <span className="rounded-md bg-surface-card px-2 py-0.5">{t('hardware.temperature')}: {gpu.temperature.toFixed(1)} °C</span>
                                     )}
                                     {gpu.power !== null && (
-                                        <span className="rounded-md bg-gray-800 px-2 py-0.5">{t('hardware.power')}: {gpu.power.toFixed(1)} W</span>
+                                        <span className="rounded-md bg-surface-card px-2 py-0.5">{t('hardware.power')}: {gpu.power.toFixed(1)} W</span>
                                     )}
                                     {gpu.driver && (
-                                        <span className="rounded-md bg-gray-800 px-2 py-0.5">{t('hardware.driver')}: {gpu.driver}</span>
+                                        <span className="rounded-md bg-surface-card px-2 py-0.5">{t('hardware.driver')}: {gpu.driver}</span>
                                     )}
                                 </div>
                             </>
                         ) : (
-                            <div className="flex h-full items-center justify-center text-xs text-gray-500">
+                            <div className="flex h-full items-center justify-center text-xs text-ink-faint">
                                 {t('hardware.noGpu')}
                             </div>
                         )}
