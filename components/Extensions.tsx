@@ -14,8 +14,8 @@ type Notify = (text: string, tone?: 'info' | 'error' | 'success') => void;
 // The installed-extension table lets the user drag its column borders, so each
 // width is stored in px. The last column stays flexible so the table always
 // fills the panel instead of leaving a gap on the right.
-const COLUMN_WIDTHS_KEY = 'extensions.columnWidths';
-const COLUMN_DEFAULTS = [54, 200, 220, 90, 145, 165];
+const COLUMN_WIDTHS_KEY = 'extensions.columnWidths.v2';
+const COLUMN_DEFAULTS = [54, 200, 220, 90, 140, 128];
 const COLUMN_MIN = [44, 160, 80, 50, 110, 120];
 const COLUMN_MAX = 640;
 const COLUMN_LABELS = [
