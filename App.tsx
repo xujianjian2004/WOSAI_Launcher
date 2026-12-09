@@ -754,8 +754,9 @@ const NavItem: React.FC<{
 };
 
 // Sponsor tile: a coffee button that toggles the support image on click and
-// dismisses it on an outside click. The image is shown at its natural size; the
-// popup carries an explicit width so it cannot collapse inside the narrow rail.
+// dismisses it on an outside click. The image shows at its natural size (the
+// popup is max-content wide, so it neither scales the image nor collapses in
+// the narrow rail).
 const SponsorTile: React.FC<{ label: string; image: string }> = ({ label, image }) => {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -787,8 +788,8 @@ const SponsorTile: React.FC<{ label: string; image: string }> = ({ label, image 
         <span className="text-[14px] font-medium leading-none">{label}</span>
       </button>
       {open && (
-        <div className="absolute bottom-0 left-full z-40 ml-2 w-[670px] rounded-lg border border-line bg-surface-card p-2 shadow-2xl">
-          <img src={image} alt={label} className="block w-full rounded" />
+        <div className="absolute bottom-0 left-full z-40 ml-2 w-max rounded-lg border border-line bg-surface-card p-2 shadow-2xl">
+          <img src={image} alt={label} className="block max-w-none rounded" />
         </div>
       )}
     </div>
