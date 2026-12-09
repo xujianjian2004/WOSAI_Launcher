@@ -759,7 +759,9 @@ const NavItem: React.FC<{
 // the narrow rail).
 const SponsorTile: React.FC<{ label: string; image: string }> = ({ label, image }) => {
   const [open, setOpen] = useState(false);
+  const [size, setSize] = useState<{ width: number; height: number } | null>(null);
   const ref = useRef<HTMLDivElement>(null);
+  const imgRef = useRef<HTMLImageElement>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -768,6 +770,31 @@ const SponsorTile: React.FC<{ label: string; image: string }> = ({ label, image 
     };
     document.addEventListener('mousedown', onPointerDown);
     return () => document.removeEventListener('mousedown', onPointerDown);
+  }, [open]);
+
+  // Display the sponsor image at its true original size: one source pixel per physical
+  // screen pixel. Divide the natural (CSS) dimensions by devicePixelRatio so the on-screen
+  // bitmap is never upscaled/downscaled by the OS display scaling (e.g. 150% => 1.5).
+  useEffect(() => {
+    if (!open) return;
+    const img = imgRef.current;
+    if (!img) return;
+    const apply = () => {
+      const dpr = window.devicePixelRatio || 1;
+      if (img.naturalWidth > 0) {
+        setSize({
+          width: Math.round(img.naturalWidth / dpr),
+          height: Math.round(img.naturalHeight / dpr),
+        });
+      }
+    };
+    if (img.complete) apply();
+    else img.addEventListener('load', apply);
+    window.addEventListener('resize', apply);
+    return () => {
+      img.removeEventListener('load', apply);
+      window.removeEventListener('resize', apply);
+    };
   }, [open]);
 
   return (
@@ -789,7 +816,13 @@ const SponsorTile: React.FC<{ label: string; image: string }> = ({ label, image 
       </button>
       {open && (
         <div className="absolute bottom-0 left-full z-40 ml-2 w-max rounded-lg border border-line bg-surface-card p-2 shadow-2xl">
-          <img src={image} alt={label} className="block max-w-none rounded" />
+          <img
+            ref={imgRef}
+            src={image}
+            alt={label}
+            className="block max-w-none"
+            style={size ? { width: size.width, height: size.height } : undefined}
+          />
         </div>
       )}
     </div>
