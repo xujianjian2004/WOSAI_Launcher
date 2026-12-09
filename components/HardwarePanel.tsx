@@ -316,7 +316,7 @@ export const HardwarePanel: React.FC = () => {
                                     breakdown lead; the gauge carrying the headline
                                     VRAM percentage sits to the right. */}
                                 <div className="mt-1.5 flex items-center gap-3">
-                                    <div className="min-w-0 flex-1">
+                                    <div className="min-w-0">
                                         <div className="flex min-w-0 items-center gap-1.5">
                                             <Gpu size={12} className="shrink-0 text-ink-faint" />
                                             <span className="truncate text-xs text-ink" title={gpu.name}>{gpu.name}</span>
