@@ -31,7 +31,7 @@
     "versionsShort": "版本",
     "settingsShort": "設定",
     "maintenance": "維護",
-    "appearance": "外觀",
+    "appearance": "主題",
     "resources": "資源",
     "about": "關於"
   },
@@ -545,7 +545,7 @@
     "sunset": "落日橙"
   },
   "appearance": {
-    "title": "外觀",
+    "title": "主題",
     "subtitle": "選一種配色，整個介面立即換裝",
     "themes": "配色方案",
     "system": "跟隨系統",

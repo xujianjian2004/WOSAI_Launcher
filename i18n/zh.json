@@ -31,7 +31,7 @@
     "versionsShort": "版本",
     "settingsShort": "设置",
     "maintenance": "维护",
-    "appearance": "外观",
+    "appearance": "主题",
     "resources": "资源",
     "about": "关于"
   },
@@ -545,7 +545,7 @@
     "sunset": "落日橙"
   },
   "appearance": {
-    "title": "外观",
+    "title": "主题",
     "subtitle": "选一种配色，整个界面立即换装",
     "themes": "配色方案",
     "system": "跟随系统",

@@ -31,7 +31,7 @@
     "versionsShort": "Version",
     "settingsShort": "Settings",
     "maintenance": "Maintenance",
-    "appearance": "Appearance",
+    "appearance": "Theme",
     "resources": "Resources",
     "about": "About"
   },
@@ -545,7 +545,7 @@
     "sunset": "Sunset Orange"
   },
   "appearance": {
-    "title": "Appearance",
+    "title": "Theme",
     "subtitle": "Pick a palette and the whole interface follows",
     "themes": "Palettes",
     "system": "Follow system",
