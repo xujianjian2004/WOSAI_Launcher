@@ -14,8 +14,8 @@ type Notify = (text: string, tone?: 'info' | 'error' | 'success') => void;
 // The installed-extension table lets the user drag its column borders, so each
 // width is stored in px. The last column stays flexible so the table always
 // fills the panel instead of leaving a gap on the right.
-const COLUMN_WIDTHS_KEY = 'extensions.columnWidths.v2';
-const COLUMN_DEFAULTS = [54, 200, 220, 90, 140, 128];
+const COLUMN_WIDTHS_KEY = 'extensions.columnWidths.v3';
+const COLUMN_DEFAULTS = [54, 200, 220, 90, 140, 150];
 const COLUMN_MIN = [44, 160, 80, 50, 110, 120];
 const COLUMN_MAX = 640;
 const COLUMN_LABELS = [
@@ -541,19 +541,19 @@ export const InstalledExtensions: React.FC<{
                                                     <button
                                                         onClick={() => handleUpdate(node)}
                                                         disabled={Boolean(busy)}
-                                                        className="ui-btn-ghost px-2 py-1 text-[12px] font-medium text-statusDanger hover:text-statusDanger"
+                                                        className="ui-btn-ghost whitespace-nowrap px-2 py-1 text-[12px] font-medium text-statusDanger hover:text-statusDanger"
                                                         title={t('extensions.hasUpdate')}
                                                     >
                                                         {updating ? <Loader2 size={12} className="animate-spin" /> : null}
                                                         {t('extensions.update')}
                                                     </button>
                                                 ) : (
-                                                    <span className="px-2 py-1 text-[12px] text-ink-faint">{t('extensions.latest')}</span>
+                                                    <span className="whitespace-nowrap px-2 py-1 text-[12px] text-ink-faint">{t('extensions.latest')}</span>
                                                 )}
                                                 <button
                                                     onClick={() => openVersions(node)}
                                                     disabled={Boolean(busy)}
-                                                    className="ui-btn-ghost px-2 py-1 text-[12px]"
+                                                    className="ui-btn-ghost whitespace-nowrap px-2 py-1 text-[12px]"
                                                 >
                                                     {t('extensions.switchVersion')}
                                                 </button>
