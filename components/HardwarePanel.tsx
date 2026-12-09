@@ -312,11 +312,10 @@ export const HardwarePanel: React.FC = () => {
                     <div className={`flex min-w-0 flex-col justify-center rounded-lg border px-3 py-2 ${monochrome ? 'border-line/60 bg-surface-page/50' : 'border-cyan-500/20 bg-cyan-500/5'}`}>
                         {gpu ? (
                             <>
-                                {/* The gauge carries the headline VRAM percentage;
-                                    the column beside it keeps the GPU name and the
-                                    used / total / free breakdown. */}
+                                {/* The GPU name and the used / total / free
+                                    breakdown lead; the gauge carrying the headline
+                                    VRAM percentage sits to the right. */}
                                 <div className="mt-1.5 flex items-center gap-3">
-                                    <RadialGauge percent={gpu.percent} caption={t('hardware.vram')} />
                                     <div className="min-w-0 flex-1">
                                         <div className="flex min-w-0 items-center gap-1.5">
                                             <Gpu size={12} className="shrink-0 text-ink-faint" />
@@ -329,6 +328,7 @@ export const HardwarePanel: React.FC = () => {
                                             {t('hardware.free')} {gb(Math.max(gpu.total - gpu.used, 0))} GB
                                         </div>
                                     </div>
+                                    <RadialGauge percent={gpu.percent} caption={t('hardware.vram')} />
                                 </div>
 
                                 <div className="mt-2 flex h-2 w-full overflow-hidden rounded-full bg-surface-hover">
