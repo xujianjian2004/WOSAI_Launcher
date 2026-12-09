@@ -60,6 +60,69 @@ const Tile: React.FC<{
     </div>
 );
 
+const GAUGE_FILLED = '#F2542D';
+const GAUGE_TRACK = 'rgba(148, 163, 184, 0.28)';
+
+/**
+ * Segmented radial gauge in the style of a tick speedometer: a fan of short
+ * marks around an arc, the used portion tinted warm and the rest dimmed, with a
+ * large value and a small label resting in the opening below.
+ */
+const RadialGauge: React.FC<{
+    percent: number;
+    caption: string;
+    value?: string;
+    size?: number;
+}> = ({ percent, caption, value, size = 116 }) => {
+    const safe = Number.isFinite(percent) ? Math.min(Math.max(percent, 0), 100) : 0;
+    const ticks = 40;
+    const start = -120;   // degrees clockwise from the top, opening downward
+    const sweep = 240;
+    const cx = size / 2;
+    const cy = size / 2;
+    const rOuter = size / 2 - 2;
+    const rInner = rOuter - 12;
+    const marks = Array.from({ length: ticks }, (_, i) => {
+        const frac = ticks > 1 ? i / (ticks - 1) : 0;
+        const rad = ((start + frac * sweep) * Math.PI) / 180;
+        const sin = Math.sin(rad);
+        const cos = Math.cos(rad);
+        return {
+            x1: cx + rInner * sin,
+            y1: cy - rInner * cos,
+            x2: cx + rOuter * sin,
+            y2: cy - rOuter * cos,
+            filled: frac <= safe / 100
+        };
+    });
+
+    return (
+        <div className="relative shrink-0" style={{ width: size, height: size }}>
+            <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true" className="block">
+                {marks.map((m, i) => (
+                    <line
+                        key={i}
+                        x1={m.x1}
+                        y1={m.y1}
+                        x2={m.x2}
+                        y2={m.y2}
+                        stroke={m.filled ? GAUGE_FILLED : GAUGE_TRACK}
+                        strokeWidth={2.4}
+                        strokeLinecap="round"
+                        style={{ transition: 'stroke 500ms ease' }}
+                    />
+                ))}
+            </svg>
+            <div className="pointer-events-none absolute inset-x-0 flex flex-col items-center" style={{ top: '46%' }}>
+                <div className="flex items-baseline gap-1">
+                    <span className="text-xl font-bold leading-none text-gray-100">{value ?? `${safe.toFixed(1)}%`}</span>
+                </div>
+                <span className="mt-1 text-[11px] leading-none text-gray-500">{caption}</span>
+            </div>
+        </div>
+    );
+};
+
 export const HardwarePanel: React.FC = () => {
     const { t } = useTranslation();
     // The panel always sits on the light workspace, so the metric tiles stay
@@ -249,19 +312,23 @@ export const HardwarePanel: React.FC = () => {
                     <div className={`flex min-w-0 flex-col justify-center rounded-lg border px-3 py-2 ${monochrome ? 'border-gray-700/60 bg-gray-900/50' : 'border-cyan-500/20 bg-cyan-500/5'}`}>
                         {gpu ? (
                             <>
-                                <div className="flex min-w-0 items-center gap-2">
-                                    <span className="flex shrink-0 items-center gap-1 text-[11px] text-gray-400">
-                                        <Gpu size={12} className="text-gray-500" />
-                                        {t('hardware.gpu')}
-                                    </span>
-                                    <span className="truncate text-xs text-gray-200" title={gpu.name}>{gpu.name}</span>
-                                </div>
-
-                                {/* VRAM reads as the headline of the GPU card; the
-                                    tile it used to occupy now shows the runtime. */}
-                                <div className="mt-1.5 flex items-baseline gap-2">
-                                    <span className="text-lg font-semibold leading-6 text-gray-100">{gpu.percent}%</span>
-                                    <span className="text-[11px] text-gray-500">{gb(gpu.used)} / {gb(gpu.total)} GB</span>
+                                {/* The gauge carries the headline VRAM percentage;
+                                    the column beside it keeps the GPU name and the
+                                    used / total / free breakdown. */}
+                                <div className="mt-1.5 flex items-center gap-3">
+                                    <RadialGauge percent={gpu.percent} caption={t('hardware.vram')} />
+                                    <div className="min-w-0 flex-1">
+                                        <div className="flex min-w-0 items-center gap-1.5">
+                                            <Gpu size={12} className="shrink-0 text-gray-500" />
+                                            <span className="truncate text-xs text-gray-200" title={gpu.name}>{gpu.name}</span>
+                                        </div>
+                                        <div className="mt-1 text-[11px] leading-4 text-gray-500">
+                                            {gb(gpu.used)} / {gb(gpu.total)} GB
+                                        </div>
+                                        <div className="text-[11px] leading-4 text-gray-500">
+                                            {t('hardware.free')} {gb(Math.max(gpu.total - gpu.used, 0))} GB
+                                        </div>
+                                    </div>
                                 </div>
 
                                 <div className="mt-2 flex h-2 w-full overflow-hidden rounded-full bg-gray-700">
