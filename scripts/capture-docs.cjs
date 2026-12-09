@@ -273,8 +273,8 @@ async function main() {
   await clickNav('设置');
   await shoot('设置.webp');
 
-  await clickNav('外观');
-  await shoot('外观.webp');
+  await clickNav('主题');
+  await shoot('主题.webp');
 
   await clickNav('关于');
   await shoot('关于.webp');

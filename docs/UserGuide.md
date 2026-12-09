@@ -14,7 +14,7 @@ The launcher has six pages in the sidebar and two entries at the bottom:
 | 4 | [📦 Resources](#4-resources) | Recommended plugin: install and update WOSAI-ComfyUI |
 | 5 | [🧰 Maintenance](#5-maintenance) | Python packages, environment backup |
 | 6 | [⚙️ Settings](#6-settings) | Language, model sharing, arguments, environment, network |
-| — | [🎨 Appearance](#7-appearance) | Six colour themes |
+| — | [🎨 Theme](#7-theme) | Six colour themes |
 | — | [ℹ️ About](#8-about) | Product info, social links, user agreement |
 
 ---
@@ -30,7 +30,7 @@ The homepage of the launcher, used for daily basic operations.
     *   The mode is remembered between launches and cannot be changed while ComfyUI is running.
 *   **One-Click Start/Stop**: Click the large play button in the bottom right corner to start ComfyUI; click it again to stop it.
 *   **Quick Directories**: Six tiles open the ComfyUI root, `custom_nodes`, `input`, `output`, the user workflow folder and `models`.
-*   **Hardware Panel**: Live processor, VRAM, memory, disk and GPU temperature / power readings.
+*   **Hardware Panel**: VRAM, memory and processor load shown as three live gauges, plus disk usage and GPU temperature / power / driver.
 *   **Version Footer**: The launcher version and the currently checked-out ComfyUI commit, with its date.
 
 ### Operation Demo
@@ -38,7 +38,7 @@ The homepage of the launcher, used for daily basic operations.
 2.  Click the green **Play Button**.
 3.  The status changes to "Starting", then "Running", and the browser will automatically open the ComfyUI interface.
 
-> ![Dashboard Screenshot](images/dashboard.png)
+> ![Dashboard Screenshot](images/启动.webp)
 
 ---
 
@@ -52,7 +52,7 @@ A place to view background logs, used for troubleshooting and advanced operation
 *   **Export Logs**: Save the current output to a `.txt` file. A confirmation dialog shows how many lines will be written before the system save dialog opens.
 *   **Clear Logs**: Clears the current screen display. The previous buffer can be restored with **Undo** in the bottom-left corner within 8 seconds.
 
-> ![Console Overview](images/console1.png)
+> ![Console Overview](images/控制台.webp)
 
 ---
 
@@ -66,8 +66,8 @@ Three tabs: the ComfyUI kernel history, the extensions you already have, and the
 *   **Switch Version**: Click the **"Switch"** button next to any historical version and confirm. The launcher runs the Git commands to roll the kernel back or forward, then installs the dependencies for the detected layout.
 *   **GitHub Proxy**: Toggle in the top right corner. If you experience slow downloads in mainland China, please **enable** the proxy to use a mirror source for acceleration.
 
-> ![Stable Version List](images/versions1.png)
-> ![Dev Version List](images/versions2.png)
+> ![Stable Version List](images/稳定版本.webp)
+> ![Dev Version List](images/开发版本.webp)
 
 ### 3.2 Extensions (installed)
 *   **Columns**: Enabled / Extension / Repository / Version / Updated / Actions. The repository link opens the repo; hovering the version id shows that commit's message; drag a header divider to rebalance the columns, double-click it to reset.
@@ -79,14 +79,14 @@ Three tabs: the ComfyUI kernel history, the extensions you already have, and the
 *   **Tags**: Switch to another version tag of the extension.
 *   **Uninstall**: Moves the folder into `.vlauncher-trash/` next to the launcher, outside `custom_nodes`, so ComfyUI never loads it and it can still be restored by hand.
 
-> ![Installed Extensions](images/extensions.png)
+> ![Installed Extensions](images/插件.webp)
 
 ### 3.3 Install (store)
 *   Searches the official extension registry (`api.comfy.org`).
 *   Enter a repository URL directly to install a plugin that is not in the registry.
 *   The install progress is reported as a percentage.
 
-> ![Extension Store](images/store.png)
+> ![Extension Store](images/安装插件.webp)
 
 ---
 
@@ -98,7 +98,7 @@ Three tabs: the ComfyUI kernel history, the extensions you already have, and the
 *   **Adoption**: If a copy was installed by hand (through Git or a node manager), installing replaces it with the official build and keeps the old folder as a backup.
 *   **Restart**: After a successful install or update, restart ComfyUI and refresh the browser with Ctrl+F5.
 
-> ![Resources Page](images/resources.png)
+> ![Resources Page](images/资源.webp)
 
 ---
 
@@ -115,7 +115,7 @@ Two tabs: the Python environment and its backups.
 *   **Mirror speed test**: Benchmarks the PyPI mirrors and applies the chosen one immediately.
 *   **Task log**: Every operation streams its output into the log panel; long jobs can be cancelled.
 
-> ![Environment Page](images/environment.png)
+> ![Environment Page](images/维护.webp)
 
 ### 5.2 Backup
 *   **Three modes**: **Backup** copies the environment elsewhere, **Restore** overwrites the environment from a backup, **Migrate** copies it to a new location without deleting the original.
@@ -124,7 +124,7 @@ Two tabs: the Python environment and its backups.
 *   **Progress and cancel**: The copy reports progress and can be stopped mid-way; already-copied files stay in the target.
 *   **History**: The last backup / restore / migrate runs are listed and can be reopened.
 
-> ![Backup Page](images/backup.png)
+> ![Backup Page](images/备份.webp)
 
 ---
 
@@ -146,11 +146,11 @@ Global configuration and environment management.
     *   **PyPI mirror**: Speeds up the installation of Python dependency packages (pip).
     *   **HuggingFace mirror**: Speeds up the download of AI models and datasets.
 
-> ![Settings Screenshot](images/settings.png)
+> ![Settings Screenshot](images/设置.webp)
 
 ---
 
-## 7. 🎨 Appearance
+## 7. 🎨 Theme
 Six colour themes, each with its own banner.
 
 *   **Frost White** / **Pine Green** / **Clear Sky Blue** / **Aurora Purple** / **Sunset Orange** / **Dusk Black**: ordered as one day, from morning to night.
@@ -159,7 +159,7 @@ Six colour themes, each with its own banner.
 *   Click a theme card to apply it. The new palette is revealed with a circle that grows out of the card you clicked.
 *   The banner changes with the theme.
 
-> ![Appearance Page](images/appearance.png)
+> ![Theme Page](images/主题.webp)
 
 ---
 
@@ -170,4 +170,4 @@ Product information and links.
 *   **Social links**: GitHub, Bilibili, QQ, WeChat and Xiaohongshu. Hovering a QR code shows it.
 *   **User Agreement**: The full agreement fits on one screen and is readable without scrolling.
 
-> ![About Page](images/about.png)
+> ![About Page](images/关于.webp)

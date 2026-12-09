@@ -32,7 +32,7 @@ Six sidebar destinations plus two bottom entries:
 | **Resources** | Recommended plugin: install and update WOSAI-ComfyUI for front-end enhancements such as themes, layout, wiring, favourites and highlighting |
 | **Maintenance** | Two tabs: **Environment** (installed pip packages, mirror speed test), **Backup** (back up, restore, migrate) |
 | **Settings** | Interface language, model sharing, launch arguments, environment, network |
-| **Appearance** | Six colour themes with matching banners, starting on Dusk Black; follows the Windows light/dark setting on request |
+| **Theme** | Six colour themes with matching banners, starting on Dusk Black; follows the Windows light/dark setting on request |
 | **About** | Product info, social links, user agreement |
 
 ### Highlights
@@ -84,7 +84,7 @@ Simplified Chinese / Traditional Chinese / English. The Traditional build is gen
 | <img src="docs/images/插件.webp" width="480" alt="Versions · Extensions: enable, update, switch tag and uninstall installed extensions"> | <img src="docs/images/安装插件.webp" width="480" alt="Versions · Store: search and install from the official registry"> |
 | <img src="docs/images/资源.webp" width="480" alt="Resources: install and update the recommended WOSAI-ComfyUI"> | <img src="docs/images/维护.webp" width="480" alt="Maintenance · Environment: installed pip packages and mirror speed test"> |
 | <img src="docs/images/备份.webp" width="480" alt="Maintenance · Backup: back up, restore and migrate"> | <img src="docs/images/设置.webp" width="480" alt="Settings: interface language, model sharing, launch arguments, environment and network"> |
-| <img src="docs/images/外观.webp" width="480" alt="Appearance: six colour themes with matching banners"> | <img src="docs/images/关于.webp" width="480" alt="About: product info, social links and the user agreement"> |
+| <img src="docs/images/主题.webp" width="480" alt="Theme: six colour themes with matching banners"> | <img src="docs/images/关于.webp" width="480" alt="About: product info, social links and the user agreement"> |
 
 </div>
 
@@ -125,7 +125,7 @@ Double-click `WOSAI_Launcher_1.0.0_windows_x64.exe`. On first launch the environ
 
 ## Usage
 
-- **Dashboard**: the banner carries the product title; the six shortcut tiles open the root directory, custom nodes, input, output, workflows and models; the footer shows the current ComfyUI version, the CPU/GPU switch, the start button and the status. The hardware panel reports processor, VRAM, memory and disk usage plus GPU temperature and power draw, live.
+- **Dashboard**: the banner carries the product title; the six shortcut tiles open the root directory, custom nodes, input, output, workflows and models; the footer shows the current ComfyUI version, the CPU/GPU switch, the start button and the status. The hardware panel shows VRAM, memory and processor load as three gauges, and lists disk usage plus the GPU model, temperature, power draw and driver, live.
 - **Console**: exporting logs opens a confirmation dialog and then the system save dialog; a cleared log can be undone within 8 seconds. "Terminate process / One-click launch" carry text, while "open terminal / clear" are icon-only.
 - **Versions → Extensions**: columns are Enabled / Extension / Repository / Version / Updated / Actions, and the dividers can be dragged to resize them; extensions with new commits float to the top under an "Updates available (N)" header; **Latest** is grey and not clickable and only turns into a red **Update** when a new commit is detected; "Update all" carries a count badge and its icon spins while the batch runs.
 - **Maintenance → Environment**: the search box filters the installed packages; picking a mirror in the dropdown applies it immediately and the speed test reports the latency of every source.
@@ -234,7 +234,7 @@ components/         renderer pages
   Versions.tsx         versions (kernel / extensions / store)
   MaintenancePage.tsx  maintenance (environment / backup)
   ResourcesPage.tsx    resources (WOSAI nodes)
-  AppearancePage.tsx   appearance (themes)
+  AppearancePage.tsx   theme
   About.tsx            about
 services/           front-end services (themes, GitHub, mirrors, error text)
 scripts/            build, audit, test and release scripts

@@ -17,7 +17,7 @@ Modified date / 修改日期: 2026-12-02
 Major changes / 主要修改:
 
 - Rebuilt the interface on React 19, Vite 8 and Tailwind CSS 4, with six interchangeable colour themes.
-- Split the sidebar into Dashboard, Console, Versions, Resources, Maintenance and Settings, plus Appearance and About.
+- Split the sidebar into Dashboard, Console, Versions, Resources, Maintenance and Settings, plus Theme and About.
 - Added extension management: install from the official registry, update, switch tags, uninstall, and a dependency health check.
 - Added Python environment management: package list, install / upgrade / uninstall, conflict check, requirements export and import, and mirror benchmarking.
 - Added environment backup, restore and migration with pre-checks, progress and cancellation.
