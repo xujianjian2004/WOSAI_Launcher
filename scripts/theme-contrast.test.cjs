@@ -1,6 +1,6 @@
 ﻿const test = require('node:test');
 const assert = require('node:assert');
-const { THEMES, buildTokens, DEFAULT_THEME_ID, bannerFor, resolveThemePreference, SYSTEM_DARK_THEME, SYSTEM_LIGHT_THEME } = require('../services/theme.ts');
+const { THEMES, buildTokens, workspaceTokens, DEFAULT_THEME_ID, bannerFor, resolveThemePreference, SYSTEM_DARK_THEME, SYSTEM_LIGHT_THEME } = require('../services/theme.ts');
 
 const rgb = value => value.trim().split(/\s+/).map(Number);
 const lum = ([r, g, b]) => {
@@ -55,6 +55,28 @@ test('every theme keeps its text readable on page and card', () => {
     assert.ok(contrast(text, page) >= 7, `${theme.id}: body on page`);
     assert.ok(contrast(text, card) >= 7, `${theme.id}: body on card`);
     assert.ok(contrast(muted, card) >= 4.5, `${theme.id}: muted on card`);
+  }
+});
+
+// The light paper workspace is a separate rendering (workspaceTokens + the
+// .ui-canvas:not(.is-dark) overrides), so the dark checks above never covered
+// it. Validate the roles that actually ship as text on tinted paper.
+test('light paper workspaces keep primary, secondary and muted text readable', () => {
+  for (const theme of THEMES.filter(item => !item.fullDark)) {
+    const tokens = workspaceTokens(theme);
+    const page = rgb(tokens['--gray-900']);
+    const card = rgb(tokens['--gray-800']);
+    const inset = rgb(tokens['--gray-850']);
+    const primary = rgb(tokens['--gray-200']);
+    const secondary = rgb(tokens['--gray-400']);
+    const muted = rgb(tokens['--gray-500']);
+
+    assert.ok(contrast(primary, card) >= 7, `${theme.id}: primary on card`);
+    assert.ok(contrast(primary, page) >= 7, `${theme.id}: primary on page`);
+    assert.ok(contrast(secondary, card) >= 4.5, `${theme.id}: secondary on card`);
+    assert.ok(contrast(secondary, inset) >= 4.5, `${theme.id}: secondary on inset`);
+    assert.ok(contrast(muted, card) >= 4.5, `${theme.id}: muted on card`);
+    assert.ok(contrast(muted, page) >= 4.5, `${theme.id}: muted on page`);
   }
 });
 

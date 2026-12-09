@@ -323,7 +323,7 @@ function paperAnchors(theme: ThemeDefinition): ThemeAnchors {
     card: fromHsl(hue, 0.1, 0.985),
     border: fromHsl(hue, 0.2, 0.87),
     text: fromHsl(hue, 0.14, 0.13),
-    muted: fromHsl(hue, 0.1, 0.42),
+    muted: fromHsl(hue, 0.1, 0.39),
     brand: theme.anchors.brand,
     onBrand: theme.anchors.onBrand
   };

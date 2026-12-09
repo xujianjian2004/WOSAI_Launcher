@@ -238,9 +238,9 @@ export const BackupPage: React.FC<{
             <div className="mt-3 rounded-xl border border-gray-700 bg-gray-800 p-4">
                 <div className="flex items-center gap-3 text-xs text-gray-400">
                     <span>{t('backup.envSize')} <b className="tabular-nums text-gray-200">{bytes(check?.bytes)}</b></span>
-                    <span className="text-gray-600">·</span>
+                    <span className="text-gray-500">·</span>
                     <span>{t('backup.fileCount')} <b className="tabular-nums text-gray-200">{check?.files ?? 0}</b></span>
-                    <span className="text-gray-600">·</span>
+                    <span className="text-gray-500">·</span>
                     <span>{t('backup.targetFree')} <b className="tabular-nums text-gray-200">{check?.free ? bytes(check.free) : '—'}</b></span>
                     {scanning && (
                         <span className="flex items-center gap-1 text-gray-500">
