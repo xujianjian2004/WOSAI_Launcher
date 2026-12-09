@@ -231,7 +231,7 @@ export function contrastRatio(a: string, b: string): number {
  * Bright accents (matcha, sky, sunset) are fill colours, not inks, so the
  * label and link variants have to be derived rather than reused.
  */
-export function inkOnPaper(brand: string, minimum = 5.5): string {
+export function inkOnPaper(brand: string, minimum = 6.5): string {
   let candidate = brand;
   for (let step = 0; step < 24; step += 1) {
     if (contrastRatio(candidate, '#FFFFFF') >= minimum) return candidate;
@@ -317,9 +317,12 @@ export function themeById(id: ThemeId): ThemeDefinition {
 function paperAnchors(theme: ThemeDefinition): ThemeAnchors {
   const [hue] = toHsl(theme.anchors.brand);
   return {
-    page: fromHsl(hue, 0.22, 0.93),
+    page: fromHsl(hue, 0.16, 0.93),
     // Inset strips (tab tracks, table headers) sit one step below the page.
-    rail: fromHsl(hue, 0.36, 0.8),
+    // Kept only lightly tinted so brand-coloured links and muted text still
+    // clear AA on top of them (a heavily saturated surface shares the accent's
+    // hue and collapses the contrast).
+    rail: fromHsl(hue, 0.16, 0.85),
     card: fromHsl(hue, 0.1, 0.985),
     border: fromHsl(hue, 0.2, 0.87),
     text: fromHsl(hue, 0.14, 0.13),

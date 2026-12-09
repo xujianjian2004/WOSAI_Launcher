@@ -70,6 +70,7 @@ test('light paper workspaces keep primary, secondary and muted text readable', (
     const primary = rgb(tokens['--gray-200']);
     const secondary = rgb(tokens['--gray-400']);
     const muted = rgb(tokens['--gray-500']);
+    const brandInk = rgb(tokens['--brand-ink']);
 
     assert.ok(contrast(primary, card) >= 7, `${theme.id}: primary on card`);
     assert.ok(contrast(primary, page) >= 7, `${theme.id}: primary on page`);
@@ -77,6 +78,10 @@ test('light paper workspaces keep primary, secondary and muted text readable', (
     assert.ok(contrast(secondary, inset) >= 4.5, `${theme.id}: secondary on inset`);
     assert.ok(contrast(muted, card) >= 4.5, `${theme.id}: muted on card`);
     assert.ok(contrast(muted, page) >= 4.5, `${theme.id}: muted on page`);
+    // Links sit on the inset table surface too, so the derived brand ink must
+    // clear AA there, not just on the near-white card.
+    assert.ok(contrast(brandInk, card) >= 4.5, `${theme.id}: link on card`);
+    assert.ok(contrast(brandInk, inset) >= 4.5, `${theme.id}: link on inset`);
   }
 });
 
