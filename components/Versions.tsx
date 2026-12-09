@@ -290,6 +290,14 @@ export const Versions: React.FC<VersionsProps> = ({ onUpdate, currentVersionId, 
                     </div>
 
                     <div className="flex gap-2 items-center">
+                        <button
+                            onClick={() => refreshAll(true)}
+                            disabled={loading}
+                            className="px-3 py-1.5 bg-gray-800 hover:bg-wash border border-gray-600 rounded text-xs transition-[background-color,border-color,color,transform] duration-150 active:scale-95 disabled:opacity-45"
+                        >
+                            {t('versions.refresh')}
+                        </button>
+
                         {/* GitHub proxy — the remedy for slow version lists */}
                         <button
                             onClick={() => onProxyToggle(!useProxy)}
@@ -301,14 +309,6 @@ export const Versions: React.FC<VersionsProps> = ({ onUpdate, currentVersionId, 
                             aria-pressed={useProxy}
                         >
                             {useProxy ? t('versions.proxyOn') : t('versions.proxyOff')}
-                        </button>
-
-                        <button
-                            onClick={() => refreshAll(true)}
-                            disabled={loading}
-                            className="px-3 py-1.5 bg-gray-800 hover:bg-wash border border-gray-600 rounded text-xs transition-[background-color,border-color,color,transform] duration-150 active:scale-95 disabled:opacity-45"
-                        >
-                            {t('versions.refresh')}
                         </button>
                     </div>
                 </div>
