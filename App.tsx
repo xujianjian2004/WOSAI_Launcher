@@ -12,7 +12,7 @@ import { ResourcesPage } from './components/ResourcesPage';
 import { About } from './components/About';
 import { TooltipLayer } from './components/TooltipLayer';
 import { AppStatus, RunMode, LogEntry, AppSettings, TabView, VersionInfo } from './types';
-import { themeById, workspaceTokens } from './services/theme';
+import { themeById, workspaceTokens, buildTokens } from './services/theme';
 import { useTheme } from './ThemeContext';
 
 /**
@@ -48,6 +48,10 @@ const App: React.FC = () => {
   const { t } = useTranslation();
   const { themeId } = useTheme();
   const canvasTokens = useMemo(() => canvasTokensFor(themeId), [themeId]);
+  // The title bar and the rail sit outside .ui-canvas, so they never receive the
+  // paper overrides; they must carry the theme's real palette (buildTokens), not
+  // the paper canvasTokens — otherwise a dark chrome ends up under light-paper ink.
+  const chromeTokens = useMemo(() => buildTokens(themeById(themeId as never)) as React.CSSProperties, [themeId]);
   // Full-dark palettes paint their own surfaces, so the canvas must not borrow
   // the paper palette ramps (status inks, greens, ambers) either.
   const fullDark = themeById(themeId as never).fullDark;
@@ -481,7 +485,7 @@ const App: React.FC = () => {
   return (
     <div className="h-screen w-screen flex flex-col bg-surface-page text-ink-bright overflow-hidden">
       {/* Custom Title Bar — double height so the product name reads as a header */}
-      <div className="h-16 bg-surface-inset text-ink flex items-center justify-between px-6 shrink-0 select-none" style={{ ...canvasTokens, WebkitAppRegion: 'drag' } as any}>
+      <div className="h-16 bg-surface-inset text-ink flex items-center justify-between px-6 shrink-0 select-none" style={{ ...chromeTokens, WebkitAppRegion: 'drag' } as any}>
         <div className="flex items-center gap-3">
           <span className="text-[17px] font-semibold tracking-wide text-ink-bright">{t('app.title')}</span>
           <span className="rounded-md border border-line bg-surface-card px-2 py-0.5 text-[11px] tabular-nums text-ink-muted">
@@ -523,7 +527,7 @@ const App: React.FC = () => {
       {/* Main Content */}
       <div className="flex-1 flex overflow-hidden">
         {/* Compact Sidebar */}
-        <div className="w-[88px] bg-surface-inset text-ink flex flex-col items-center pt-2 gap-1" style={canvasTokens}>
+        <div className="w-[88px] bg-surface-inset text-ink flex flex-col items-center pt-2 gap-1" style={chromeTokens}>
           {/* Navigation Items */}
           <NavItem
             icon={<Play size={20} />}

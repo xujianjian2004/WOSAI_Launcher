@@ -141,6 +141,16 @@ test('dusk is a genuine dark palette', () => {
   assert.ok(distance(pick(dusk, '--blue-600'), pick(paper, '--blue-600')) >= 25, 'accent differs from the paper theme');
 });
 
+// The title bar and the rail render outside .ui-canvas and carry the theme's
+// real palette (buildTokens), so the bright title ink must read on the rail.
+test('chrome title ink reads on the rail in every theme', () => {
+  for (const theme of THEMES) {
+    const rail = pick(theme, '--gray-850');
+    const titleInk = pick(theme, '--gray-100');
+    assert.ok(contrast(titleInk, rail) >= 4.5, `${theme.id}: chrome title on rail`);
+  }
+});
+
 test('each theme points at its own banner', () => {
   for (const theme of THEMES) {
     assert.strictEqual(bannerFor(theme.id), `./banners/${theme.id}.webp`);
