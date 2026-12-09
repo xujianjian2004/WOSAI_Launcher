@@ -53,6 +53,25 @@
   --color-statusInfoStrong: var(--status-info-strong);
   --color-status-info-border: var(--status-info-border);
   --color-statusInfoBorder: var(--status-info-border);
+
+  /* Semantic colour utilities: thin aliases over the surface / text / line
+     variables above, so components can name a role (bg-surface-card,
+     text-ink-muted, border-line) instead of a raw palette step. Each resolves
+     to the exact same value as the gray step it replaces, so migrating from
+     bg-gray-800 to bg-surface-card is visually identical. */
+  --color-surface-page: var(--surface-page);
+  --color-surface-card: var(--surface-card);
+  --color-surface-inset: var(--surface-inset);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-hover: var(--surface-hover);
+  --color-surface-active: var(--surface-active);
+  --color-ink: var(--text-primary);
+  --color-ink-soft: var(--text-secondary);
+  --color-ink-muted: var(--text-muted);
+  --color-ink-faint: var(--text-faint);
+  --color-ink-inverse: var(--text-inverse);
+  --color-line: var(--border-subtle);
+  --color-line-strong: var(--border-strong);
   --color-gray-100: rgb(var(--gray-100));
   --color-gray-200: rgb(var(--gray-200));
   --color-gray-300: rgb(var(--gray-300));
