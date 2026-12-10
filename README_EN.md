@@ -33,7 +33,7 @@ Six sidebar destinations plus two bottom entries:
 | **Maintenance** | Two tabs: **Environment** (installed pip packages, mirror speed test), **Backup** (back up, restore, migrate) |
 | **Settings** | Interface language, model sharing, launch arguments, environment, network |
 | **Theme** | Six colour themes with matching banners, starting on Dusk Black; follows the Windows light/dark setting on request |
-| **About** | Product info, social links, user agreement |
+| **About** | Product info, social & sponsor links, user agreement |
 
 ### Highlights
 
@@ -71,6 +71,12 @@ Frost White / Pine Green / Clear Sky Blue / Aurora Purple / Sunset Orange / Dusk
 **7. Three languages**
 Simplified Chinese / Traditional Chinese / English. The Traditional build is generated from the Simplified one with `npm run i18n:tw` (OpenCC), with a protected-terms table so brand words are never mistranslated.
 
+**8. Configurable close action, with a system tray**
+Closing the window offers **Quit / Minimize to tray / Cancel**, with a "Remember my choice" option that skips the prompt on later closes. When minimized the app lives in the system tray: a single click restores the window, the right-click menu has "Show window / Quit"; the tray icon is created on the first minimize and removed on quit.
+
+**9. Liquid-glass overlays and motion**
+Dialogs, popovers and toasts float over the content with a frosted liquid-glass backdrop. Switching sidebar pages slides the highlight indicator to the current item while the page rises and fades in, and a theme change reveals the new palette with a circle growing out of the card you clicked.
+
 ---
 
 ## Screenshots
@@ -84,7 +90,7 @@ Simplified Chinese / Traditional Chinese / English. The Traditional build is gen
 | <img src="docs/images/插件.webp" width="480" alt="Versions · Extensions: enable, update, switch tag and uninstall installed extensions"> | <img src="docs/images/安装插件.webp" width="480" alt="Versions · Store: search and install from the official registry"> |
 | <img src="docs/images/资源.webp" width="480" alt="Resources: install and update the recommended WOSAI-ComfyUI"> | <img src="docs/images/维护.webp" width="480" alt="Maintenance · Environment: installed pip packages and mirror speed test"> |
 | <img src="docs/images/备份.webp" width="480" alt="Maintenance · Backup: back up, restore and migrate"> | <img src="docs/images/设置.webp" width="480" alt="Settings: interface language, model sharing, launch arguments, environment and network"> |
-| <img src="docs/images/主题.webp" width="480" alt="Theme: six colour themes with matching banners"> | <img src="docs/images/关于.webp" width="480" alt="About: product info, social links and the user agreement"> |
+| <img src="docs/images/主题.webp" width="480" alt="Theme: six colour themes with matching banners"> | <img src="docs/images/关于.webp" width="480" alt="About: product info, social & sponsor links and the user agreement"> |
 
 </div>
 
@@ -130,6 +136,8 @@ Double-click `WOSAI_Launcher_1.0.0_windows_x64.exe`. On first launch the environ
 - **Versions → Extensions**: columns are Enabled / Extension / Repository / Version / Updated / Actions, and the dividers can be dragged to resize them; extensions with new commits float to the top under an "Updates available (N)" header; **Latest** is grey and not clickable and only turns into a red **Update** when a new commit is detected; "Update all" carries a count badge and its icon spins while the batch runs.
 - **Maintenance → Environment**: the search box filters the installed packages; picking a mirror in the dropdown applies it immediately and the speed test reports the latency of every source.
 - **Resources**: **Recommended plugin** installs and updates WOSAI-ComfyUI in one click, showing the installed version, commit and directory; restart ComfyUI afterwards.
+- **About**: below the product info a row of five cards (Bilibili, QQ group, WeChat, Xiaohongshu, Sponsor), with GitHub as a repository link. Hovering a card previews its QR code; clicking opens a centered lightbox (the composite sponsor image is shown in full); Bilibili and Xiaohongshu open the profile pages.
+- **Closing**: closing the window offers Quit / Minimize to tray / Cancel and can remember the choice; once minimized the app stays in the system tray, restored by a single click and quit from its right-click menu.
 
 See [docs/UserGuide.md](docs/UserGuide.md) and [docs/UserGuide_CN.md](docs/UserGuide_CN.md) for the full walkthrough.
 
@@ -150,7 +158,7 @@ You can also double-click `wosai-launcher.bat` in the repository root: it starts
 ### Tests
 
 ```bash
-npm test                      # the whole suite: 94 tests
+npm test                      # the whole suite: 96 tests
 node --test scripts/*.test.cjs  # same thing
 ```
 
@@ -239,7 +247,7 @@ components/         renderer pages
 services/           front-end services (themes, GitHub, mirrors, error text)
 scripts/            build, audit, test and release scripts
 i18n/               zh.json / zh-TW.json / en.json
-public/             icon, logo, six theme banners
+public/             icon, logo, six theme banners, social & sponsor QR images
 docs/               design documents and user manuals
 ```
 

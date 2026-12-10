@@ -15,7 +15,7 @@ The launcher has six pages in the sidebar and two entries at the bottom:
 | 5 | [🧰 Maintenance](#5-maintenance) | Python packages, environment backup |
 | 6 | [⚙️ Settings](#6-settings) | Language, model sharing, arguments, environment, network |
 | — | [🎨 Theme](#7-theme) | Six colour themes |
-| — | [ℹ️ About](#8-about) | Product info, social links, user agreement |
+| — | [ℹ️ About](#8-about) | Product info, social & sponsor links, user agreement |
 
 ---
 
@@ -166,8 +166,18 @@ Six colour themes, each with its own banner.
 ## 8. ℹ️ About
 Product information and links.
 
-*   **Publisher**: WOSAI STUDIO ｜ 穿山阅海.
-*   **Social links**: GitHub, Bilibili, QQ, WeChat and Xiaohongshu. Hovering a QR code shows it.
+*   **Publisher**: WOSAI STUDIO ｜ 穿山阅海, with a "repository" GitHub link.
+*   **Social & sponsor links**: a row of five cards — Bilibili (@穿山阅海), QQ group, WeChat, Xiaohongshu and Sponsor. Hovering a card previews its QR code; clicking opens a centered lightbox. Bilibili and Xiaohongshu open their profile pages. The sponsor card is a composite QR, shown in full in the viewport-capped lightbox with square corners.
 *   **User Agreement**: The full agreement fits on one screen and is readable without scrolling.
 
 > ![About Page](images/关于.webp)
+
+---
+
+## Appendix: Closing the window and the system tray
+
+Clicking the window's close button opens a "choose how to close" dialog: **Quit / Minimize to tray / Cancel**, with a "Remember this action" checkbox that skips the prompt on later closes.
+
+*   **Quit**: ends the launcher process and stops a running ComfyUI when needed.
+*   **Minimize to tray**: hides the window and keeps a tray icon in the notification area; a single click restores the window, and the right-click menu has "Show window / Quit". The tray icon is created on the first minimize and removed on quit.
+*   **Cancel**: stays put and does nothing.
