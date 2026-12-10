@@ -1,5 +1,5 @@
-import React, { useMemo, useState, useCallback, useEffect, useRef } from 'react';
-import { Play, Terminal, Layers, Settings as SettingsIcon, Boxes, Palette, Coffee, Info, AlertCircle, CheckCircle2, X, Undo2, Minus, Square, Wrench, HelpCircle } from 'lucide-react';
+import React, { useMemo, useState, useCallback, useEffect, useLayoutEffect, useRef } from 'react';
+import { Play, Terminal, Layers, Settings as SettingsIcon, Boxes, Palette, Info, AlertCircle, CheckCircle2, X, Undo2, Minus, Square, Wrench, HelpCircle } from 'lucide-react';
 import { useTranslation } from './i18n';
 import buildInfo from './build-info.json';
 import { Dashboard } from './components/Dashboard';
@@ -425,6 +425,37 @@ const App: React.FC = () => {
     }
   }, [addLog, settings, t]);
 
+  // --- Sidebar sliding indicator: a pill that glides to the active item, plus a
+  //     fainter one that follows the cursor (the "pushed over" flow). Positions are
+  //     measured from the buttons via getBoundingClientRect so it stays correct even
+  //     though the bottom group is separated from the top by a flex spacer. ---
+  const railRef = useRef<HTMLDivElement>(null);
+  const navItemRefs = useRef(new Map<string, HTMLButtonElement>());
+  const [navActiveTop, setNavActiveTop] = useState<number | null>(null);
+  const [navHoverTop, setNavHoverTop] = useState<number | null>(null);
+
+  const registerNavItem = (id: string) => (el: HTMLButtonElement | null) => {
+    if (el) navItemRefs.current.set(id, el);
+    else navItemRefs.current.delete(id);
+  };
+
+  const measureNavTop = (id: string) => {
+    const rail = railRef.current;
+    const el = navItemRefs.current.get(id);
+    if (!rail || !el) return null;
+    return el.getBoundingClientRect().top - rail.getBoundingClientRect().top;
+  };
+
+  const handleNavHover = (id: string) => setNavHoverTop(measureNavTop(id));
+  const handleNavLeave = () => setNavHoverTop(null);
+
+  useLayoutEffect(() => {
+    const update = () => setNavActiveTop(measureNavTop(currentTab));
+    update();
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, [currentTab]);
+
   const renderContent = () => {
     switch (currentTab) {
       case 'dashboard':
@@ -533,7 +564,7 @@ const App: React.FC = () => {
             onClick={() => {
               void window.electronAPI?.closeWindow?.();
             }}
-            className="w-10 h-9 rounded-md flex items-center justify-center text-ink-muted hover:bg-red-600 hover:text-white transition-colors"
+            className="w-10 h-9 rounded-md flex items-center justify-center text-ink-muted hover:bg-red-600 hover:text-[#FBF7F2] transition-colors"
             title={t('window.close')}
             aria-label={t('window.close')}
           >
@@ -545,43 +576,79 @@ const App: React.FC = () => {
       {/* Main Content */}
       <div className="flex-1 flex overflow-hidden">
         {/* Compact Sidebar */}
-        <div className="w-[88px] bg-surface-inset text-ink flex flex-col items-center pt-2 gap-1" style={chromeTokens}>
+        <div ref={railRef} className="w-[88px] bg-surface-inset text-ink flex flex-col items-center pt-2 gap-1 relative" style={chromeTokens}>
+          {/* Hover highlight — follows the cursor between items. */}
+          <div
+            aria-hidden
+            className="pointer-events-none absolute left-1/2 z-0 h-[72px] w-[72px] rounded-lg transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]"
+            style={{ transform: `translate(-50%, ${navHoverTop ?? navActiveTop ?? 0}px)`, opacity: navHoverTop != null ? 1 : 0, backgroundColor: 'var(--wash)' }}
+          />
+          {/* Active pill — glides to the selected item. */}
+          <div
+            aria-hidden
+            className="pointer-events-none absolute left-1/2 z-0 h-[72px] w-[72px] rounded-lg transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+            style={{ transform: `translate(-50%, ${navActiveTop ?? 0}px)`, opacity: navActiveTop != null ? 1 : 0, backgroundColor: 'var(--nav-active-bg)' }}
+          />
           {/* Navigation Items */}
           <NavItem
             icon={<Play size={20} />}
             label={t('sidebar.dashboardShort')}
+            id="dashboard"
             active={currentTab === 'dashboard'}
             onClick={() => setCurrentTab('dashboard')}
+            register={registerNavItem('dashboard')}
+            onHover={handleNavHover}
+            onLeave={handleNavLeave}
           />
           <NavItem
             icon={<Terminal size={20} />}
             label={t('sidebar.console')}
+            id="console"
             active={currentTab === 'console'}
             onClick={() => setCurrentTab('console')}
+            register={registerNavItem('console')}
+            onHover={handleNavHover}
+            onLeave={handleNavLeave}
           />
           <NavItem
             icon={<Layers size={20} />}
             label={t('sidebar.versionsShort')}
+            id="versions"
             active={currentTab === 'versions'}
             onClick={() => setCurrentTab('versions')}
+            register={registerNavItem('versions')}
+            onHover={handleNavHover}
+            onLeave={handleNavLeave}
           />
           <NavItem
             icon={<Boxes size={20} />}
             label={t('sidebar.resources')}
+            id="resources"
             active={currentTab === 'resources'}
             onClick={() => setCurrentTab('resources')}
+            register={registerNavItem('resources')}
+            onHover={handleNavHover}
+            onLeave={handleNavLeave}
           />
           <NavItem
             icon={<Wrench size={20} />}
             label={t('sidebar.maintenance')}
+            id="maintenance"
             active={currentTab === 'maintenance'}
             onClick={() => setCurrentTab('maintenance')}
+            register={registerNavItem('maintenance')}
+            onHover={handleNavHover}
+            onLeave={handleNavLeave}
           />
           <NavItem
             icon={<SettingsIcon size={20} />}
             label={t('sidebar.settingsShort')}
+            id="settings"
             active={currentTab === 'settings'}
             onClick={() => setCurrentTab('settings')}
+            register={registerNavItem('settings')}
+            onHover={handleNavHover}
+            onLeave={handleNavLeave}
           />
 
           {/* Spacer */}
@@ -592,25 +659,35 @@ const App: React.FC = () => {
           <NavItem
             icon={<Palette size={20} />}
             label={t('sidebar.appearance')}
+            id="appearance"
             active={currentTab === 'appearance'}
             onClick={() => setCurrentTab('appearance')}
+            register={registerNavItem('appearance')}
+            onHover={handleNavHover}
+            onLeave={handleNavLeave}
           />
 
-          {/* Sponsor: a coffee tile that toggles the support image on click. */}
-          <SponsorTile label={t('sidebar.sponsor')} image="./赞助.webp" />
-
-          <NavItem
+<NavItem
             icon={<HelpCircle size={20} />}
             label={t('sidebar.about')}
+            id="about"
             active={currentTab === 'about'}
             onClick={() => setCurrentTab('about')}
+            register={registerNavItem('about')}
+            onHover={handleNavHover}
+            onLeave={handleNavLeave}
           />
           <div className="h-2" />
         </div>
 
         {/* Content Area */}
         <div className={`ui-canvas${fullDark ? ' is-dark' : ''} flex-1 overflow-hidden relative`} style={canvasTokens}>
-          {renderContent()}
+          {/* Key on currentTab: switching tabs remounts this wrapper, which
+              replays `.ui-page-enter` (soft rise + fade). Reduced-motion users
+              see an instant swap — the global media block zeroes animation. */}
+          <div key={currentTab} className="ui-page-enter h-full w-full">
+            {renderContent()}
+          </div>
         </div>
       </div>
 
@@ -619,7 +696,7 @@ const App: React.FC = () => {
           a crash, so offer the next action instead of silently going idle. */}
       {crashed && (
         <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-50 animate-fade-up">
-          <div className="flex items-center gap-3 rounded-lg border border-red-600/40 bg-surface-card px-4 py-3 shadow-xl">
+          <div className="flex items-center gap-3 rounded-lg border border-red-600/40 bg-surface-card/90 backdrop-blur-md px-4 py-3 shadow-xl">
             <AlertCircle size={18} className="text-red-400" />
             <span className="text-sm text-ink">{t('app.comfyCrashed')}</span>
             <button onClick={handleStart} className="ui-btn-primary px-3 py-1.5">{t('app.restart')}</button>
@@ -636,7 +713,7 @@ const App: React.FC = () => {
       {/* Undo for the destructive "clear console" action */}
       {clearedSnapshot && (
         <div className="absolute bottom-6 left-6 z-50 animate-fade-up">
-          <div className="flex items-center gap-3 rounded-lg border border-line bg-surface-card px-4 py-2.5 shadow-lg">
+          <div className="flex items-center gap-3 rounded-lg border border-line bg-surface-card/90 backdrop-blur-md px-4 py-2.5 shadow-lg">
             <span className="text-sm text-ink-soft">{t('console.cleared')}</span>
             <button onClick={handleUndoClear} className="ui-btn-secondary px-3 py-1.5">
               <Undo2 size={13} />
@@ -652,12 +729,12 @@ const App: React.FC = () => {
       {notice && (
         <div className="absolute top-20 right-6 z-50 animate-fade-up">
           <div
-            className={`flex items-start gap-2 rounded-lg border px-4 py-2 text-sm shadow-lg ${
+            className={`flex items-start gap-2 rounded-lg border px-4 py-2 text-sm shadow-lg backdrop-blur-md ${
               notice.tone === 'error'
-                ? 'border-red-600/40 bg-surface-card text-red-300'
+                ? 'border-red-600/40 bg-surface-card/90 text-red-300'
                 : notice.tone === 'success'
-                  ? 'border-green-600/40 bg-surface-card text-green-300'
-                  : 'border-line bg-surface-card text-ink'
+                  ? 'border-green-600/40 bg-surface-card/90 text-green-300'
+                  : 'border-line bg-surface-card/90 text-ink'
             }`}
           >
             {notice.tone === 'error' ? <AlertCircle size={15} className="mt-0.5 shrink-0" /> : notice.tone === 'success' ? <CheckCircle2 size={15} className="mt-0.5 shrink-0" /> : <Info size={15} className="mt-0.5 shrink-0" />}
@@ -681,14 +758,14 @@ const App: React.FC = () => {
       {/* Close prompt: quit, park in the tray, or cancel; optionally remembered. */}
       {closeDialog && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 animate-backdrop-in"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-md animate-backdrop-in"
           onClick={() => setCloseDialog(false)}
         >
           <div
             role="dialog"
             aria-modal="true"
             aria-label={t('app.closeTitle')}
-            className="w-[460px] rounded-lg border border-line bg-surface-card shadow-xl animate-modal-in"
+            className="w-[460px] rounded-xl border border-line bg-surface-card shadow-2xl animate-modal-in"
             onClick={event => event.stopPropagation()}
           >
             <div className="px-5 pt-4">
@@ -729,103 +806,31 @@ const App: React.FC = () => {
 
 // Compact Navigation Item Component
 const NavItem: React.FC<{
+  id: string;
   icon: React.ReactNode;
   label: string;
   active: boolean;
   onClick: () => void;
-}> = ({ icon, label, active, onClick }) => {
+  register: (el: HTMLButtonElement | null) => void;
+  onHover: (id: string) => void;
+  onLeave: () => void;
+}> = ({ id, icon, label, active, onClick, register, onHover, onLeave }) => {
   return (
     <button
+      ref={register}
       onClick={onClick}
+      onMouseEnter={() => onHover(id)}
+      onMouseLeave={onLeave}
       aria-current={active ? 'page' : undefined}
       className={`
-        w-[72px] h-[72px] flex flex-col items-center justify-center gap-2 rounded-lg
-        transition-[background-color,border-color,color,transform] duration-150 active:scale-95
-        ${active
-          ? 'ui-nav-active border border-transparent'
-          : 'border border-transparent hover:bg-wash hover:text-ink-bright'
-        }
+        relative z-10 w-[72px] h-[72px] flex flex-col items-center justify-center gap-2 rounded-lg
+        border border-transparent transition-[color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-95
+        ${active ? 'text-[var(--nav-active-fg)]' : 'hover:text-ink-bright'}
       `}
     >
-      <div className="text-xl">{icon}</div>
+      <div className={`text-xl transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${active ? 'scale-110' : 'scale-100'}`}>{icon}</div>
       <span className="text-[14px] font-medium leading-none">{label}</span>
     </button>
-  );
-};
-
-// Sponsor tile: a coffee button that toggles the support image on click and
-// dismisses it on an outside click. The image shows at its natural size (the
-// popup is max-content wide, so it neither scales the image nor collapses in
-// the narrow rail).
-const SponsorTile: React.FC<{ label: string; image: string }> = ({ label, image }) => {
-  const [open, setOpen] = useState(false);
-  const [size, setSize] = useState<{ width: number; height: number } | null>(null);
-  const ref = useRef<HTMLDivElement>(null);
-  const imgRef = useRef<HTMLImageElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const onPointerDown = (event: MouseEvent) => {
-      if (ref.current && !ref.current.contains(event.target as Node)) setOpen(false);
-    };
-    document.addEventListener('mousedown', onPointerDown);
-    return () => document.removeEventListener('mousedown', onPointerDown);
-  }, [open]);
-
-  // Display the sponsor image at its true original size: one source pixel per physical
-  // screen pixel. Divide the natural (CSS) dimensions by devicePixelRatio so the on-screen
-  // bitmap is never upscaled/downscaled by the OS display scaling (e.g. 150% => 1.5).
-  useEffect(() => {
-    if (!open) return;
-    const img = imgRef.current;
-    if (!img) return;
-    const apply = () => {
-      const dpr = window.devicePixelRatio || 1;
-      if (img.naturalWidth > 0) {
-        setSize({
-          width: Math.round(img.naturalWidth / dpr),
-          height: Math.round(img.naturalHeight / dpr),
-        });
-      }
-    };
-    if (img.complete) apply();
-    else img.addEventListener('load', apply);
-    window.addEventListener('resize', apply);
-    return () => {
-      img.removeEventListener('load', apply);
-      window.removeEventListener('resize', apply);
-    };
-  }, [open]);
-
-  return (
-    <div ref={ref} className="relative">
-      <button
-        type="button"
-        aria-label={label}
-        aria-expanded={open}
-        onClick={() => setOpen(value => !value)}
-        className={`
-          w-[72px] h-[72px] flex flex-col items-center justify-center gap-2 rounded-lg
-          transition-[background-color,border-color,color,transform] duration-150 active:scale-95
-          border border-transparent
-          ${open ? 'ui-nav-active' : 'hover:bg-wash hover:text-ink-bright'}
-        `}
-      >
-        <div className="text-xl"><Coffee size={20} /></div>
-        <span className="text-[14px] font-medium leading-none">{label}</span>
-      </button>
-      {open && (
-        <div className="absolute bottom-0 left-full z-40 ml-2 w-max rounded-lg border border-line bg-surface-card p-2 shadow-2xl">
-          <img
-            ref={imgRef}
-            src={image}
-            alt={label}
-            className="block max-w-none"
-            style={size ? { width: size.width, height: size.height } : undefined}
-          />
-        </div>
-      )}
-    </div>
   );
 };
 

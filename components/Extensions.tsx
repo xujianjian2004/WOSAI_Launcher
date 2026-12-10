@@ -54,12 +54,12 @@ const Dialog: React.FC<{
     children: React.ReactNode;
     footer: React.ReactNode;
 }> = ({ title, icon, onClose, children, footer }) => (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 animate-backdrop-in" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-md animate-backdrop-in" onClick={onClose}>
         <div
             role="dialog"
             aria-modal="true"
             aria-label={title}
-            className="w-[480px] rounded-lg border border-line bg-surface-card shadow-xl animate-modal-in"
+            className="w-[480px] rounded-xl border border-line bg-surface-card shadow-2xl animate-modal-in"
             onClick={event => event.stopPropagation()}
         >
             <div className="flex items-center justify-between px-5 py-3 border-b border-line">

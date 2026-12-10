@@ -258,6 +258,10 @@
       "xiaohongshu": {
         "name": "小红书",
         "handle": "@穿山阅海"
+      },
+      "sponsor": {
+        "name": "赞助",
+        "handle": "感谢支持"
       }
     },
     "termsTitle": "用户协议",
@@ -275,12 +279,14 @@
       "10": "制作、上传、传播法律、行政法规禁止的其他内容。"
     },
     "termsLiability": "责任承担：因您产生、收集、处理、使用数据等相关事项违反法律法规，由此产生的全部后果及责任由您自行承担。",
-    "copyright": "© 2026 WOSAI STUDIO ｜ 穿山阅海"
+    "copyright": "© 2026 WOSAI STUDIO ｜ 穿山阅海",
+    "repoLink": "开源仓库"
   },
   "common": {
     "cancel": "取消",
     "loading": "加载中...",
-    "undo": "撤销"
+    "undo": "撤销",
+    "close": "关闭"
   },
   "window": {
     "minimize": "最小化",

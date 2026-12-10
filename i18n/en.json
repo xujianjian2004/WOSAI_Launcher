@@ -258,6 +258,10 @@
       "xiaohongshu": {
         "name": "Xiaohongshu",
         "handle": "@穿山阅海"
+      },
+      "sponsor": {
+        "name": "Support",
+        "handle": "Buy me a coffee"
       }
     },
     "termsTitle": "User agreement",
@@ -275,12 +279,14 @@
       "10": "create or share content prohibited by law or regulation."
     },
     "termsLiability": "Liability: any consequence of your unlawful collection, processing or use of data rests with you.",
-    "copyright": "© 2026 WOSAI STUDIO ｜ 穿山阅海"
+    "copyright": "© 2026 WOSAI STUDIO ｜ 穿山阅海",
+    "repoLink": "Source repository"
   },
   "common": {
     "cancel": "Cancel",
     "loading": "Loading...",
-    "undo": "Undo"
+    "undo": "Undo",
+    "close": "Close"
   },
   "window": {
     "minimize": "Minimize",

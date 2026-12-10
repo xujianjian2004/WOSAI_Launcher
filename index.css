@@ -261,7 +261,7 @@
 
   /* brand */
   /* Ink on a brand fill: light themes use dark ink, dark themes light ink. */
-  --on-brand: #FFFFFF;
+  --on-brand: #FBF7F2;
   --brand: rgb(var(--blue-600));
   --brand-hover: rgb(var(--blue-500));
   --brand-active: rgb(var(--blue-700));
@@ -550,7 +550,7 @@ html.light,
   }
 
   .ui-btn-danger {
-    @apply bg-red-600/80 border-red-600/80 text-white hover:bg-red-600;
+    @apply bg-red-600/80 border-red-600/80 text-[#FBF7F2] hover:bg-red-600;
   }
 
   .ui-icon-btn {
@@ -577,7 +577,7 @@ html.light,
   }
 
   .hero-title {
-    color: #ffffff;
+    color: #FBF7F2;
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.62), 0 10px 30px rgba(0, 0, 0, 0.45);
   }
 
@@ -659,7 +659,7 @@ html.light,
     width: 16px;
     height: 16px;
     border-radius: 999px;
-    background: #ffffff;
+    background: #FBF7F2;
     transition: transform 180ms var(--ease-selection);
   }
 
@@ -693,7 +693,7 @@ html.light,
     width: 12px;
     height: 12px;
     border-radius: 999px;
-    background: #ffffff;
+    background: #FBF7F2;
     transition: transform 180ms var(--ease-selection);
   }
 
@@ -899,6 +899,16 @@ html.light,
 .animate-fade-up { animation: ui-fade-up var(--duration-fast) var(--ease-standard); }
 .animate-fade-in { animation: ui-fade-in var(--duration-fast) var(--ease-standard); }
 .animate-pop { animation: ui-pop var(--duration-snap) var(--ease-selection); }
+
+/* Sidebar page switch: gentle rise + fade with the app's own soft-landing ease.
+   The global `@media (prefers-reduced-motion)` block at L463 already forces
+   animation-duration to --duration-instant (!important), so this degrades to
+   an instant swap automatically for reduced-motion users — no extra guard needed. */
+.ui-page-enter { animation: ui-page-enter var(--duration-snap) var(--ease-selection); }
+@keyframes ui-page-enter {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
 
 /* Scrollbars */
 .scrollbar-default::-webkit-scrollbar {

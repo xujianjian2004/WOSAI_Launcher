@@ -202,7 +202,7 @@ export const Console: React.FC<ConsoleProps> = ({
       {!autoScroll && hiddenCount > 0 && (
         <button
           onClick={jumpToLatest}
-          className="absolute bottom-6 left-1/2 -translate-x-1/2 z-40 flex items-center gap-1.5 rounded-full border border-line-strong bg-surface-card px-3 py-1.5 text-xs text-ink shadow-lg animate-fade-up hover:bg-wash transition-colors"
+          className="absolute bottom-6 left-1/2 -translate-x-1/2 z-40 flex items-center gap-1.5 rounded-full border border-line-strong bg-surface-card/90 backdrop-blur-md px-3 py-1.5 text-xs text-ink shadow-lg animate-fade-up hover:bg-wash transition-colors"
         >
           <ArrowDown size={13} />
           {t('console.newLogs', { count: hiddenCount })}
@@ -212,14 +212,14 @@ export const Console: React.FC<ConsoleProps> = ({
       {/* Export confirmation dialog */}
       {showExport && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 animate-backdrop-in"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-md animate-backdrop-in"
           onClick={() => !exporting && setShowExport(false)}
         >
           <div
             role="dialog"
             aria-modal="true"
             aria-label={t('console.exportTitle')}
-            className="w-[440px] rounded-lg border border-line bg-surface-card shadow-xl animate-modal-in"
+            className="w-[440px] rounded-xl border border-line bg-surface-card shadow-2xl animate-modal-in"
             onClick={event => event.stopPropagation()}
           >
             <div className="flex items-center justify-between px-5 py-3 border-b border-line">
@@ -266,14 +266,14 @@ export const Console: React.FC<ConsoleProps> = ({
       {/* Clear confirmation dialog */}
       {showClearConfirm && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 animate-backdrop-in"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-md animate-backdrop-in"
           onClick={() => setShowClearConfirm(false)}
         >
           <div
             role="dialog"
             aria-modal="true"
             aria-label={t('console.clearTitle')}
-            className="w-[400px] rounded-lg border border-line bg-surface-card shadow-xl animate-modal-in"
+            className="w-[400px] rounded-xl border border-line bg-surface-card shadow-2xl animate-modal-in"
             onClick={event => event.stopPropagation()}
           >
             <div className="flex items-center justify-between px-5 py-3 border-b border-line">

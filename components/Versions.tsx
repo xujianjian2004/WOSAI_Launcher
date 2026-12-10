@@ -416,14 +416,14 @@ export const Versions: React.FC<VersionsProps> = ({ onUpdate, currentVersionId, 
             {/* Switch confirmation */}
             {pendingSwitch && (
                 <div
-                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 animate-backdrop-in"
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-md animate-backdrop-in"
                     onClick={() => setPendingSwitch(null)}
                 >
                     <div
                         role="dialog"
                         aria-modal="true"
                         aria-label={t('versions.switchTitle')}
-                        className="w-[460px] rounded-lg border border-line bg-surface-card shadow-xl animate-modal-in"
+                        className="w-[460px] rounded-xl border border-line bg-surface-card shadow-2xl animate-modal-in"
                         onClick={event => event.stopPropagation()}
                     >
                         <div className="flex items-center justify-between px-5 py-3 border-b border-line">

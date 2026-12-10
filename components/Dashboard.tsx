@@ -186,8 +186,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
                         title={isRunning ? t('dashboard.stop') : t('dashboard.start')}
                         aria-label={isRunning ? t('dashboard.stop') : t('dashboard.start')}
                         className={`w-12 h-12 rounded-full flex items-center justify-center shadow-lg transition-[background-color,transform] duration-150 hover:scale-105 active:scale-95 ${isRunning
-                            ? 'bg-red-500 hover:bg-red-600 text-white shadow-red-500/30'
-                            : 'bg-green-500 hover:bg-green-600 text-white shadow-green-500/30'
+                            ? 'bg-red-500 hover:bg-red-600 text-[#FBF7F2] shadow-red-500/30'
+                            : 'bg-green-500 hover:bg-green-600 text-[#FBF7F2] shadow-green-500/30'
                             }`}
                     >
                         {isRunning ? <Square fill="currentColor" size={18} /> : <Play fill="currentColor" size={20} className="ml-0.5" />}

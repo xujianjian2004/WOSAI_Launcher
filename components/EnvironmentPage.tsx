@@ -572,11 +572,11 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({
                     role="dialog"
                     aria-modal="true"
                     aria-label={t('environment.uninstallTitle')}
-                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 animate-backdrop-in"
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-md animate-backdrop-in"
                     onClick={() => setUninstallTarget(null)}
                 >
                     <div
-                        className="w-[440px] rounded-lg border border-line bg-surface-card shadow-xl animate-modal-in"
+                        className="w-[440px] rounded-xl border border-line bg-surface-card shadow-2xl animate-modal-in"
                         onClick={event => event.stopPropagation()}
                     >
                         <div className="flex items-center justify-between border-b border-line px-5 py-3">

@@ -424,10 +424,10 @@ export const BackupPage: React.FC<{
                     role="dialog"
                     aria-modal="true"
                     aria-label={t('backup.confirmTitle')}
-                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 animate-backdrop-in"
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-md animate-backdrop-in"
                     onClick={() => setConfirmOpen(false)}
                 >
-                    <div className="w-[480px] rounded-lg border border-line bg-surface-card shadow-xl animate-modal-in" onClick={event => event.stopPropagation()}>
+                    <div className="w-[480px] rounded-xl border border-line bg-surface-card shadow-2xl animate-modal-in" onClick={event => event.stopPropagation()}>
                         <div className="flex items-center justify-between border-b border-line px-5 py-3">
                             <div className="flex items-center gap-2 font-semibold text-ink-bright">
                                 <Archive size={16} className="text-brand" />

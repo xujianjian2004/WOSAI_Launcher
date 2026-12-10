@@ -60,7 +60,7 @@ export const THEMES: ThemeDefinition[] = [
       text: '#111111',
       muted: '#636363',
       brand: '#111111',
-      onBrand: '#FFFFFF'
+      onBrand: '#FBF7F2'
     }
   },
   {
@@ -105,7 +105,7 @@ export const THEMES: ThemeDefinition[] = [
       text: '#EFECED',
       muted: '#B1A0A6',
       brand: '#B24A6E',
-      onBrand: '#FFFFFF'
+      onBrand: '#FBF7F2'
     }
   },
   {
@@ -301,6 +301,13 @@ export function buildTokens(theme: ThemeDefinition): ThemeTokens {
 
   // Purple mirrors the brand ramp: badges use it for the same emphasis.
   for (const [step, value] of Object.entries(brand)) tokens[`--purple-${step}`] = triplet(value);
+
+  // The sidebar rail renders NavItems from these chrome tokens, but
+  // --nav-active-bg/-fg were only ever set in workspaceTokens (the light canvas),
+  // so on the rail the active item resolved to an empty background. Define them
+  // here too: brand fill + on-brand ink, matching the fullDark canvas branch.
+  tokens['--nav-active-bg'] = `rgb(${tokens['--blue-600']})`;
+  tokens['--nav-active-fg'] = a.onBrand;
 
   return tokens;
 }
