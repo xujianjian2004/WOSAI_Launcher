@@ -432,7 +432,10 @@ const App: React.FC = () => {
   const railRef = useRef<HTMLDivElement>(null);
   const navItemRefs = useRef(new Map<string, HTMLButtonElement>());
   const [navActiveTop, setNavActiveTop] = useState<number | null>(null);
-  const [navHoverTop, setNavHoverTop] = useState<number | null>(null);
+  // 悬停层：位置(navHoverTop)与可见(navHoverOn)分开——移出侧栏时只在原位淡出，
+  // 不滑回选中位（否则淡出途中会「扫回」当前页那一格，像回弹，反而更卡）。
+  const [navHoverTop, setNavHoverTop] = useState(0);
+  const [navHoverOn, setNavHoverOn] = useState(false);
 
   const registerNavItem = (id: string) => (el: HTMLButtonElement | null) => {
     if (el) navItemRefs.current.set(id, el);
@@ -446,8 +449,14 @@ const App: React.FC = () => {
     return el.getBoundingClientRect().top - rail.getBoundingClientRect().top;
   };
 
-  const handleNavHover = (id: string) => setNavHoverTop(measureNavTop(id));
-  const handleNavLeave = () => setNavHoverTop(null);
+  const handleNavHover = (id: string) => {
+    const top = measureNavTop(id);
+    if (top != null) {
+      setNavHoverTop(top);
+      setNavHoverOn(true);
+    }
+  };
+  const handleNavLeave = () => setNavHoverOn(false);
 
   useLayoutEffect(() => {
     const update = () => setNavActiveTop(measureNavTop(currentTab));
@@ -581,7 +590,7 @@ const App: React.FC = () => {
           <div
             aria-hidden
             className="pointer-events-none absolute left-1/2 z-0 h-[72px] w-[72px] rounded-lg transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]"
-            style={{ transform: `translate(-50%, ${navHoverTop ?? navActiveTop ?? 0}px)`, opacity: navHoverTop != null ? 1 : 0, backgroundColor: 'var(--wash)' }}
+            style={{ transform: `translate(-50%, ${navHoverTop}px)`, opacity: navHoverOn ? 1 : 0, backgroundColor: 'var(--wash)' }}
           />
           {/* Active pill — glides to the selected item. */}
           <div
