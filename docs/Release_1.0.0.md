@@ -1,6 +1,6 @@
 # WOSAI 万象启动器 1.0.0
 
-1.0.0 之后的外观与启动页体验版本：新增首页调色条、自定义横幅快捷操作，并完成一轮全栈代码质量体检。
+1.0.0 初始化版本：包含首页调色条、自定义横幅快捷操作，并完成一轮全栈代码质量体检。
 
 ## 新增与改进
 
@@ -12,7 +12,7 @@
 
 ## 代码质量
 
-- 全仓基线：ESLint 9（flat config）0 错、TypeScript 0 错、测试 366/366、安全审计通过；自有源码全部 ≤500 行；`as any` / `@ts-ignore` / `@ts-expect-error` 为 0。
+- 全仓基线：ESLint 9（flat config）0 错、TypeScript 0 错、测试 391/391、安全审计通过；自有源码单文件最大 748 行（`electron/hardware-stats.cjs`）；`as any` / `@ts-ignore` / `@ts-expect-error` 为 0。
 - 重构清理：移除无消费者的主题悬停预览层（`previewId / enterPreview / leavePreview`）、无引用样式（`.ui-nav-active`、`@keyframes ui-modal-out`、`--duration-exit`）、渲染层 10 条调试 `console.log`、8 个失效词条（三语各 839 键零差异），修正 6 处注释乱码。
 - 测试：新增 `theme-swatches.test.cjs`（6 项）校验色板与主题同序、rgb 三元组合法、暮色黑选中环、三语名称与调色条样式存在；ps-bridge 测试临时目录清理加固（重试 + 套件级回收），修复 Windows 下偶发残留。
 - 文档：README 中英、UserGuide 中英同步「外观」命名、首页调色条与悬停壁纸说明、六套配色与测试数；docs 截图脚本导航同步更新为「外观」。

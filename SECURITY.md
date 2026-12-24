@@ -2,7 +2,7 @@
 
 ## Supported Versions / 支持版本
 
-See [2026-10-03 remediation and release checks](docs/SecurityRemediation_20261003.md). Run `npm run security:install-hooks` in every new clone. Local pre-commit/pre-push scans must pass before uploading; GitHub checks are additional protection.
+See [release and security checks](docs/SecurityRemediation.md). Run `npm run security:install-hooks` in every new clone. Local pre-commit/pre-push scans must pass before uploading; GitHub checks are additional protection.
 
 Security fixes are handled on the latest `main` branch and the latest public release.
 
@@ -36,6 +36,6 @@ Never commit API keys, access tokens, local filesystem paths, private config, bu
 
 ## Secure Defaults / 安全默认值
 
-The launcher stores local user settings in `launcher-settings.json`. Legacy `rh-config.json` files remain ignored by Git after removal of the RunningHub page. The launcher ships no remote configuration: the banner, the announcements and the resource links are bundled, so nothing is fetched from a remote endpoint at startup.
+The launcher stores local user settings in `launcher-settings.json`. Legacy `rh-config.json` files remain ignored by Git after removal of the RunningHub page. The launcher ships no remote configuration: the theme banners and the resource links are bundled. Announcements are the one exception: they are fetched from the release feed at startup (6-hour cache, local cache when offline).
 
-启动器会把本地用户设置保存在 `launcher-settings.json`。RunningHub 页面移除后，旧的 `rh-config.json` 仍被 Git 忽略。启动器不再下发远程配置：横幅、公告与资源链接都随程序打包，启动时不会访问任何远程地址。
+启动器会把本地用户设置保存在 `launcher-settings.json`。RunningHub 页面移除后，旧的 `rh-config.json` 仍被 Git 忽略。启动器不再下发远程配置：主题横幅与资源链接都随程序打包。唯一的例外是公告：启动时会从发布仓库拉取（6 小时缓存，离线时用本地缓存）。

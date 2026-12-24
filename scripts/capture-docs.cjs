@@ -454,7 +454,6 @@ function buildHandlers() {
             pythonPath: 'C:\\Python312\\python.exe',
             source: 'launcher'
         }),
-        'install-busy': () => ({ ok: true, busy: false }),
         'env-list': () => ({
             ok: true,
             environments: [

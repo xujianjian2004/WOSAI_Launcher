@@ -126,14 +126,14 @@ ComfyUI_windows_portable/
 ├── python_embeded/          # portable Python
 ├── git/                     # portable Git (bundled with some packages)
 ├── standalone-env/          # desktop environment
-└── WOSAI_Launcher_1.0.0_windows_x64.exe
+└── WOSAI_Launcher_1.0.0_windows_x64_<date>.exe
 ```
 
 You can also put it elsewhere and set the absolute path under **Settings → Environment → ComfyUI install directory**. [INSTALL.txt](INSTALL.txt) ships next to the executable with the same short version of these steps.
 
 ### 3. Run
 
-Double-click `WOSAI_Launcher_1.0.0_windows_x64.exe`. On first launch the environment, Python and Git are detected; then pick **GPU** or **CPU** on the dashboard and start.
+Double-click `WOSAI_Launcher_1.0.0_windows_x64_<date>.exe` (the file name ends with the build date). On first launch the environment, Python and Git are detected; then pick **GPU** or **CPU** on the dashboard and start.
 
 ---
 
@@ -169,7 +169,7 @@ You can also double-click `wosai-launcher.bat` in the repository root: it starts
 ### Tests
 
 ```bash
-npm test                      # the whole suite: 388 tests
+npm test                      # the whole suite: 391 tests
 node --test scripts/*.test.cjs  # same thing
 ```
 
@@ -188,7 +188,7 @@ node --test scripts/*.test.cjs  # same thing
 | `environments.test.cjs`                               | Multi-environment model: migration / expand / collapse / path sanitising                                                           |
 | `package-manifest.test.cjs`                           | Manifest validation, canonical hashing, diff state machine                                                                         |
 | `render-guard.test.cjs`                               | GPU crash tiering and recovery decisions                                                                                           |
-| `proxy-service.test.cjs`                              | Proxy normalisation and Chromium / ENV / GIT_CONFIG injection                                                                      |
+| `proxy-service.test.cjs`                              | Proxy normalisation and Chromium / env injection (leaves GIT_CONFIG_* untouched)                                                   |
 | `update-service.test.cjs`                             | Self-update version compare, asset picking, SHA-256 verification                                                                   |
 | `log-batcher.test.cjs`                                | 60ms log-stream batching and exit flush                                                                                            |
 | `log-sink.test.cjs`                                   | Main-process console capture, ring buffer, rotated file sink                                                                       |
@@ -202,7 +202,7 @@ node --test scripts/*.test.cjs  # same thing
 | `net-guard.test.cjs`                                  | SSRF matrix, error-page sniffing, magic bytes, multi-source racing                                                                 |
 | `experience-batch.test.cjs`                           | Accelerator grammar, settings whitelist migration, offline catalog shape                                                           |
 | `workflow-service.test.cjs`                           | Path-escape matrix, graph/api detection, graph→API mapping                                                                         |
-| `modeltools-service.test.cjs`                         | Size bucketing, three-source parser fixtures, sidecar paths                                                                        |
+| `modeltools-service.test.cjs`                         | Size bucketing, three-source parser fixtures, display names                                                                        |
 | `upgrade-service.test.cjs`                            | Rollback phase matrix, sync protection surface, frontend history                                                                   |
 | `tailwind-theme.test.cjs`                             | Theme tokens must resolve per element (guards against a frozen `@theme`)                                                           |
 | `lucide-icons.test.cjs`                               | Every lucide icon name exists in the installed version                                                                             |
@@ -210,7 +210,7 @@ node --test scripts/*.test.cjs  # same thing
 | `security-audit.test.cjs`                             | Source and history scanning rules                                                                                                  |
 | `license.test.cjs`                                    | The GPL text and the install guide ship with every release                                                                         |
 | `ipc-contract.test.cjs`                               | Unique IPC channels, Window.electronAPI / contract cross-check, single defaults source                                             |
-| `git-command.test.cjs`                                | git subcommand whitelist, proxy argument rewriting, timeout                                                                        |
+| `git-command.test.cjs`                                | git subcommand whitelist and read-only rules, proxy argument rewriting, timeout                                                    |
 | `child-run.test.cjs`                                  | Child-process output capture, failure codes, timeout kill                                                                          |
 | `log-package-service.test.cjs`                        | Diagnostic bundle credential redaction and file collection                                                                         |
 | `comfy-installer.test.cjs`                            | Install preflight, mirror candidate order, pip index arguments                                                                     |
@@ -271,8 +271,6 @@ The release policy requires a numeric `major.minor.patch` version; a version low
 | Tailwind CSS      | 4.3.5 (`@theme inline`) |
 | electron-builder  | 26.18.0                 |
 
-The batch plan, the breakages hit and the acceptance data for the stack upgrade are recorded in [docs/TechStackUpgrade_202612.md](docs/TechStackUpgrade_202612.md).
-
 ---
 
 ## Project layout
@@ -292,7 +290,7 @@ electron/            main process (CommonJS)
   package-manifest.cjs declarative package manifest validation & diff (pure functions)
   environments.cjs     multi-environment model (migration / expand / collapse / path sanitising)
   render-guard.cjs     GPU crash tiering and recovery state machine
-  proxy-service.cjs    HTTP proxy (Chromium / env vars / GIT_CONFIG injection)
+  proxy-service.cjs    HTTP proxy (Chromium / env vars)
   update-service.cjs   launcher self-update (Releases check / SHA-256 / atomic replace)
   announcement-service.cjs  announcement fetch (multi-source + TTL)
   log-batcher.cjs      60ms log-stream batching

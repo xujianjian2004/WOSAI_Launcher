@@ -40,7 +40,7 @@ The homepage of the launcher, used for daily basic operations.
 
 1.  Confirm the mode is set to **GPU** (if you have an NVIDIA card).
 2.  Click the green **Play Button**.
-3.  The status changes to "Starting", then "Running", and the browser will automatically open the ComfyUI interface.
+3.  The status changes to "Starting", then "Running", and ComfyUI is then reachable in the browser.
 
 > ![Dashboard Screenshot](images/启动.webp)
 
@@ -180,8 +180,8 @@ Five tabs: the Python environment, its backups, the model library, model tools a
 ### 6.5 Package
 
 - **Declarative updates**: paste a manifest JSON published by a creator (core / plugin / model / dependency targets with checksums), **preview** the diff against this machine, then **apply**.
-- **Honest execution**: plugins and pip dependencies run automatically; core and model steps come with explicit manual guidance; frozen packages such as torch are never auto-upgraded.
-- **Integrity**: canonical SHA-256 validation — malformed fields or hash mismatches fail at the preview stage.
+- **Honest execution**: plugins and pip dependencies run automatically (ComfyUI must be stopped before applying); core and model steps come with explicit manual guidance; frozen packages such as torch are never auto-upgraded.
+- **Integrity**: canonical SHA-256 validation — malformed fields or hash mismatches fail at the preview and apply stages.
 
 > ![Package Page](images/整合包.webp)
 

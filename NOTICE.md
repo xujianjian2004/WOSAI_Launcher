@@ -12,17 +12,17 @@ This project contains modifications by WOSAI STUDIO.
 
 本项目包含 WOSAI STUDIO 的修改内容。
 
-Modified date / 修改日期: 2026-12-02
+Modified date / 修改日期: 2026-12-24
 
 Major changes / 主要修改:
 
 - Rebuilt the interface on React 19, Vite 8 and Tailwind CSS 4, with six interchangeable colour themes.
-- Split the sidebar into Dashboard, Console, Versions, Resources, Maintenance and Settings, plus Theme and About.
+- Split the sidebar into Dashboard, Console, Versions, Resources, Maintenance and Settings, plus Appearance and About.
 - Added extension management: install from the official registry, update, switch tags, uninstall, and a dependency health check.
 - Added Python environment management: package list, install / upgrade / uninstall, conflict check, requirements export and import, and mirror benchmarking.
 - Added environment backup, restore and migration with pre-checks, progress and cancellation.
 - Added WOSAI-ComfyUI plugin installation and update, including adoption of a manually installed copy.
-- Replaced the homepage announcement strip with a bundled per-theme banner.
+- Added a bundled per-theme banner on the homepage; announcements are still fetched from the release feed and shown on the dashboard.
 - Added public-source packaging hygiene, release verification and security documentation.
 
 ## Source Availability / 源码提供

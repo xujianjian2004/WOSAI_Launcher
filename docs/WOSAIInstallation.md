@@ -56,7 +56,7 @@ node --check electron/main.cjs
 node --check electron/ps-bridge-service.cjs
 ```
 
-测试在 `.cache/ps-bridge-tests` 下使用独立目录和本地 HTTP 模拟服务，不操作真实节点，不自动清理测试目录。覆盖首次安装、相同提交、同版本新提交、数据保留、冲突、旧节点、进程互斥、失败恢复、网络错误和 ZIP 路径校验。
+测试在 `.cache/ps-bridge-tests` 下使用独立目录和本地 HTTP 模拟服务，不操作真实节点，结束后自动清理临时目录（清理失败只告警）。覆盖首次安装、相同提交、同版本新提交、数据保留、冲突、旧节点、进程互斥、失败恢复、网络错误和 ZIP 路径校验。
 
 打包时 `electron/ps-bridge-probe.py` 必须通过 `asarUnpack` 放到 `app.asar.unpacked`，因为外部 Python 无法读取 Electron 的 ASAR 虚拟路径。
 

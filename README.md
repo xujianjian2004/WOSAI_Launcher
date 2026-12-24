@@ -126,14 +126,14 @@ ComfyUI_windows_portable/
 ├── python_embeded/          # 便携版 Python
 ├── git/                     # 便携版 Git（部分整合包自带）
 ├── standalone-env/          # 桌面版环境
-└── WOSAI_Launcher_1.0.0_windows_x64.exe
+└── WOSAI_Launcher_1.0.0_windows_x64_<日期>.exe
 ```
 
 也可以放在别处，然后在 **设置 → 环境设置 → ComfyUI 安装目录** 里填绝对路径。同一份简短说明也随程序一起分发，见 [INSTALL.txt](INSTALL.txt)。
 
 ### 3. 运行
 
-双击 `WOSAI_Launcher_1.0.0_windows_x64.exe`。首次启动会检测环境、Python 与 Git，随后在首页选择 **GPU** 或 **CPU** 并启动。
+双击 `WOSAI_Launcher_1.0.0_windows_x64_<日期>.exe`（文件名末尾是打包日期）。首次启动会检测环境、Python 与 Git，随后在首页选择 **GPU** 或 **CPU** 并启动。
 
 ---
 
@@ -169,7 +169,7 @@ npm run build        # tsc 类型检查 + vite 产物构建
 ### 测试
 
 ```bash
-npm test                       # 全部测试：388 项
+npm test                       # 全部测试：391 项
 node --test scripts/*.test.cjs  # 同上
 ```
 
@@ -188,7 +188,7 @@ node --test scripts/*.test.cjs  # 同上
 | `environments.test.cjs`                               | 多环境模型：迁移 / 展开 / 折叠 / 路径消毒                                           |
 | `package-manifest.test.cjs`                           | 整合包 manifest 校验、canonical 哈希、diff 状态机                                   |
 | `render-guard.test.cjs`                               | GPU 崩溃分级降级与回升决策                                                          |
-| `proxy-service.test.cjs`                              | 代理归一化与 Chromium / ENV / GIT_CONFIG 注入                                       |
+| `proxy-service.test.cjs`                              | 代理归一化与 Chromium / 环境变量注入（不触碰 GIT_CONFIG_*）                         |
 | `update-service.test.cjs`                             | 自更新版本比较、资产选择、SHA-256 校验                                              |
 | `log-batcher.test.cjs`                                | 日志流 60ms 批处理与退出冲刷                                                        |
 | `log-sink.test.cjs`                                   | 主进程 console 捕获、环形缓冲与轮转落盘                                             |
@@ -202,7 +202,7 @@ node --test scripts/*.test.cjs  # 同上
 | `net-guard.test.cjs`                                  | SSRF 矩阵、错误页嗅探、魔数、多源竞速下载                                           |
 | `experience-batch.test.cjs`                           | 快捷键语法、配置白名单迁移、离线插件清单形状                                        |
 | `workflow-service.test.cjs`                           | 工作流路径越界防护、graph/api 识别、graph→api 映射                                  |
-| `modeltools-service.test.cjs`                         | 重复分桶、三源元数据解析 fixture、sidecar                                           |
+| `modeltools-service.test.cjs`                         | 重复分桶、三源元数据解析 fixture、显示名                                            |
 | `upgrade-service.test.cjs`                            | 回滚相位矩阵、源码同步保护面、前端历史                                              |
 | `tailwind-theme.test.cjs`                             | 主题令牌必须逐元素解析（防止 `@theme` 冻结）                                        |
 | `lucide-icons.test.cjs`                               | 所有 lucide 图标名在当前版本存在                                                    |
@@ -210,7 +210,7 @@ node --test scripts/*.test.cjs  # 同上
 | `security-audit.test.cjs`                             | 源码 / 历史扫描规则                                                                 |
 | `license.test.cjs`                                    | GPL 正文与安装说明随每次发布一起打包                                                |
 | `ipc-contract.test.cjs`                               | IPC 通道唯一性、`Window.electronAPI` 与契约三方对账、默认设置单一来源               |
-| `git-command.test.cjs`                                | git 子命令白名单、代理参数改写与超时                                                |
+| `git-command.test.cjs`                                | git 子命令白名单与只读约束、代理参数改写与超时                                      |
 | `child-run.test.cjs`                                  | 子进程输出捕获、失败码与超时终止                                                    |
 | `log-package-service.test.cjs`                        | 诊断包凭据脱敏与文件收集                                                            |
 | `comfy-installer.test.cjs`                            | 安装预检、镜像候选顺序与 pip 源参数                                                 |
@@ -271,8 +271,6 @@ npm run release:build   # 完整发布：审计 → 构建 → 打包 → 校验
 | Tailwind CSS      | 4.3.5（`@theme inline`） |
 | electron-builder  | 26.18.0                  |
 
-技术栈升级的批次划分、断点与验收记录见 [docs/TechStackUpgrade_202612.md](docs/TechStackUpgrade_202612.md)。
-
 ---
 
 ## 项目结构
@@ -292,7 +290,7 @@ electron/            主进程（CommonJS）
   package-manifest.cjs 整合包 manifest 校验与 diff（纯函数）
   environments.cjs     多环境数据模型（迁移 / 展开 / 折叠 / 路径消毒）
   render-guard.cjs     GPU 崩溃分级降级与回升状态机
-  proxy-service.cjs    HTTP 代理（Chromium / 环境变量 / GIT_CONFIG 注入）
+  proxy-service.cjs    HTTP 代理（Chromium / 环境变量）
   update-service.cjs   启动器自更新（Releases 检查 / SHA-256 / 原子替换）
   announcement-service.cjs  公告拉取（多源 + TTL）
   log-batcher.cjs      日志流批处理（60ms 窗口）

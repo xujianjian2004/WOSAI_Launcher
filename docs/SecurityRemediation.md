@@ -1,6 +1,6 @@
 # 安全打包与发布流程
 
-旧 Key 的 GitHub 处置由仓库所有者完成；本次后续工作只规范流程，不发布新版本。
+旧 Key 的 GitHub 处置由仓库所有者完成；本文只规范流程。
 
 ## 第一道防线：上传前检查
 
@@ -20,7 +20,7 @@ GitHub Security 工作流和原生 secret scanning/push protection 是补充防�
 3. 运行 `npm run test:security`、`npm test`、`npm run security:check`、`npm run security:history`。
 4. 运行 `npm run release:build`（`electron:build*` 都转到这一个流程）。
 5. 检查本地启动与关键业务功能；提交源码和 `build-info.json` 并推送，pre-push 再次扫描。
-6. 需要公开发布时执行 `npm run release:publish -- <本次发布目录>`；若要打 tag，须在发布后创建；后续版本号只要求是数字三元组，允许低于已有 Release。
+6. 需要公开发布时执行 `npm run release:publish -- <本次发布目录>`；发布前须在发布提交上创建并推送 tag `v<版本>`（脚本会核对本地与远端 tag 都指向当前提交）；后续版本号只要求是数字三元组，允许低于已有 Release。
 
 ## 自动构建关卡
 
@@ -32,7 +32,7 @@ GitHub Security 工作流和原生 secret scanning/push protection 是补充防�
 
 ## 自动发布关卡
 
-`release:publish` 要求工作区干净，重新运行本地源码、历史和成品扫描，核对源码摘要、包版本、当前提交、本地 tag 和远端 tag。可以覆盖已有 Release 或降级发布。
+`release:publish` 要求工作区干净，重新运行本地源码、历史和成品扫描，核对源码摘要、包版本、当前提交、本地 tag 和远端 tag。可以降级发布；同 tag 的已有 Release 不会被覆盖，需人工处理。
 
 通过后从已扫描的 tag 生成源码 ZIP，只上传指定的 EXE、解压 ZIP、源码 ZIP、SHA-256 文件。先创建草稿，逐个核对 GitHub 返回的大小和 SHA-256；全部一致后才正式发布。不上传整个目录、审计缓存或历史备份。
 

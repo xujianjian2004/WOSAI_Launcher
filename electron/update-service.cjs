@@ -12,9 +12,9 @@
  *      boot worker waits for the old process to exit, renames the live EXE to a
  *      .bak (Windows permits renaming a running image), moves the staged EXE
  *      into place, then starts the normal UI and exits.
- *   3. Ed25519-style signing is represented by the optional `signature` field;
- *      without a provisioned public key it is skipped and integrity relies on
- *      HTTPS + the index's SHA256. A key can be dropped in via UPDATE_PUBLIC_KEY.
+ *   3. 发布可附带签名清单（update-manifest.json + .sig，Ed25519，公钥内嵌在
+ *      update-signature.cjs）。ENFORCE_UPDATE_SIGNATURE 为 false 时，清单缺失
+ *      或校验失败会回退到加固的索引路径：只信任本仓库的 GitHub Release 路径 + SHA256。
  *
  * Pure helpers (version compare, asset selection, download plan, staging paths)
  * are isolated and unit-tested; the OS-touching swap is guarded and best-effort.
