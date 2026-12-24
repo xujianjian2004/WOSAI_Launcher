@@ -1,0 +1,171 @@
+/* Keyframes, entrance utilities, scrollbars, task log and short-window tweaks. */
+
+/* ==========================================================================
+   Keyframes
+   ========================================================================== */
+@keyframes ui-modal-in {
+    from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.955);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes ui-backdrop-in {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes ui-fade-up {
+    from {
+        opacity: 0;
+        transform: translateY(4px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes ui-fade-in {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes ui-pop {
+    from {
+        opacity: 0;
+        transform: scale(0.92);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+@keyframes ui-progress {
+    0% {
+        transform: translateX(-100%);
+    }
+    100% {
+        transform: translateX(300%);
+    }
+}
+
+.animate-modal-in {
+    animation: ui-modal-in var(--duration-modal) var(--ease-standard);
+}
+.animate-backdrop-in {
+    animation: ui-backdrop-in var(--duration-fast) var(--ease-standard);
+}
+.animate-fade-up {
+    animation: ui-fade-up var(--duration-fast) var(--ease-standard);
+}
+.animate-fade-in {
+    animation: ui-fade-in var(--duration-fast) var(--ease-standard);
+}
+.animate-pop {
+    animation: ui-pop var(--duration-snap) var(--ease-selection);
+}
+
+/* Sidebar page switch: gentle rise + fade with the app's own soft-landing ease.
+   The global `@media (prefers-reduced-motion)` block at L463 already forces
+   animation-duration to --duration-instant (!important), so this degrades to
+   an instant swap automatically for reduced-motion users — no extra guard needed. */
+.ui-page-enter {
+    animation: ui-page-enter var(--duration-snap) var(--ease-selection);
+}
+@keyframes ui-page-enter {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Scrollbars */
+.scrollbar-default::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+.scrollbar-default::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+}
+
+.scrollbar-default::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 4px;
+}
+
+.scrollbar-default::-webkit-scrollbar-thumb:hover {
+    background: var(--scrollbar-thumb-hover);
+}
+
+/* Task output: keeps a useful number of lines on a normal window and gives the
+   space back to the side panel when the window is short, so the panel never
+   needs a scrollbar of its own. */
+.task-log {
+    height: 132px;
+}
+
+@media (max-height: 780px) {
+    .task-log {
+        height: 96px;
+    }
+}
+
+/* Short windows have to fit the banner, the shortcuts and the hardware block
+   above the run bar. The banner is the only element that can give space back
+   without losing any information.
+
+   The banner height is a single source of truth so the dashboard hero and the
+   theme-page preview stay exactly the same size and never drift apart. */
+:root {
+    --banner-height: 204px;
+}
+
+.dash-hero {
+    height: var(--banner-height);
+    margin: 16px 32px 0;
+    border-radius: 0.5rem; /* same as .ui-panel */
+}
+
+/* The theme page renders the same banner artwork; it reuses the dashboard's
+   height AND is given the same box width (see the page's horizontal padding),
+   so object-cover crops to the identical region — same size, same crop. */
+.theme-banner {
+    height: var(--banner-height);
+    border-radius: 0.5rem; /* same as .dash-hero */
+}
+
+/* --------------------------------------------------------------------------
+   Theme reveal
+   --------------------------------------------------------------------------
+   The palette swap is a root View Transition ("星云涌现"); its pseudo-element
+   rules, @property registrations and the corona ring live in theme-fx.css,
+   which is imported after this file so it owns the reveal entirely. */
+
+@media (max-height: 780px) {
+    :root {
+        --banner-height: 140px;
+    }
+
+    .dash-hero {
+        margin: 12px 32px 0;
+    }
+}

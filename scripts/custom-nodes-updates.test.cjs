@@ -1,0 +1,136 @@
+'use strict';
+
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+
+const cn = require('../electron/custom-nodes-service.cjs');
+
+const GH = 'https://github.com/foo/bar';
+
+test('no mirror: origin is tried before any accelerator', () => {
+    const targets = cn.lsRemoteTargets(GH, { useGithubMirror: false });
+    assert.equal(targets[0], 'origin');
+    // GitHub gets accelerator fallbacks after origin.
+    assert.ok(targets.some((t) => t.includes('ghfast.top') || t.includes('gh-proxy.com')));
+});
+
+test('mirror enabled: configured mirror comes first, then origin', () => {
+    const targets = cn.lsRemoteTargets(GH, {
+        useGithubMirror: true,
+        githubMirrorUrl: 'https://ghproxy.net/'
+    });
+    assert.equal(targets[0], 'https://ghproxy.net/https://github.com/foo/bar');
+    assert.ok(targets.includes('origin'));
+});
+
+test('non-github remotes only use origin (no github accelerators)', () => {
+    const targets = cn.lsRemoteTargets('https://gitlab.com/foo/bar', { useGithubMirror: false });
+    assert.deepEqual(targets, ['origin']);
+});
+
+test('targets are de-duplicated and never empty', () => {
+    const targets = cn.lsRemoteTargets(GH, { useGithubMirror: true, githubMirrorUrl: 'https://ghfast.top/' });
+    const unique = new Set(targets);
+    assert.equal(unique.size, targets.length);
+    assert.ok(targets.length >= 2);
+});
+
+// Regression (ComfyUI-Apt_Preset): the repo commits __pycache__/*.pyc, Python
+// rewrites them on every run, and the LOCAL_CHANGES guard blocked every update.
+test('update proceeds when only git-tracked .pyc files are modified', async () => {
+    const { execFileSync } = require('node:child_process');
+    const fsp = require('node:fs');
+    const os = require('node:os');
+    const pth = require('node:path');
+    const g = (cwd, ...args) =>
+        execFileSync(
+            'git',
+            ['-c', 'user.email=t@t', '-c', 'user.name=t', '-c', 'commit.gpgSign=false', ...args],
+            { cwd, encoding: 'utf8', stdio: 'pipe' }
+        ).toString();
+
+    const tmp = fsp.mkdtempSync(pth.join(os.tmpdir(), 'cn-pyc-'));
+    const remote = pth.join(tmp, 'remote.git');
+    const seed = pth.join(tmp, 'seed');
+    const cnRoot = pth.join(tmp, 'install');
+    const nodesDir = pth.join(cnRoot, 'ComfyUI', 'custom_nodes');
+    const clone = pth.join(nodesDir, 'Plug');
+    const pyc = pth.join('__pycache__', 'a.cpython-313.pyc');
+
+    execFileSync('git', ['init', '--bare', '--initial-branch=main', remote], { stdio: 'pipe' });
+    fsp.mkdirSync(pth.join(seed, '__pycache__'), { recursive: true });
+    fsp.writeFileSync(pth.join(seed, 'a.py'), 'v1\n');
+    fsp.writeFileSync(pth.join(seed, pyc), 'stale\n');
+    g(seed, 'init', '-b', 'main');
+    g(seed, 'add', '-A');
+    g(seed, 'commit', '-m', 'init');
+    g(seed, 'push', remote, 'main:main');
+
+    fsp.mkdirSync(nodesDir, { recursive: true });
+    g(tmp, 'clone', remote, clone);
+    // Upstream advances and touches the tracked .pyc (the hard case).
+    fsp.writeFileSync(pth.join(clone, pyc), 'upstream-v2\n');
+    g(clone, 'add', '-A');
+    g(clone, 'commit', '-m', 'upstream');
+    g(clone, 'push', 'origin', 'main');
+    // Local checkout rewinds to v1 and Python regenerates the .pyc differently.
+    g(clone, 'reset', '--hard', 'HEAD~1');
+    fsp.writeFileSync(pth.join(clone, pyc), 'python-regenerated\n');
+
+    const result = await cn.update({
+        comfyRoot: cnRoot,
+        gitExe: 'git',
+        pythonExe: null,
+        settings: {},
+        dirName: 'Plug',
+        onLog: () => {}
+    });
+    assert.equal(result.ok, true);
+    assert.equal(result.changed, true);
+    assert.equal(fsp.readFileSync(pth.join(clone, pyc), 'utf8').trim(), 'upstream-v2');
+});
+
+test('real source edits still block the update', async () => {
+    const { execFileSync } = require('node:child_process');
+    const fsp = require('node:fs');
+    const os = require('node:os');
+    const pth = require('node:path');
+    const g = (cwd, ...args) =>
+        execFileSync(
+            'git',
+            ['-c', 'user.email=t@t', '-c', 'user.name=t', '-c', 'commit.gpgSign=false', ...args],
+            { cwd, encoding: 'utf8', stdio: 'pipe' }
+        ).toString();
+
+    const tmp = fsp.mkdtempSync(pth.join(os.tmpdir(), 'cn-dirty-'));
+    const remote = pth.join(tmp, 'remote.git');
+    const seed = pth.join(tmp, 'seed');
+    const cnRoot = pth.join(tmp, 'install');
+    const nodesDir = pth.join(cnRoot, 'ComfyUI', 'custom_nodes');
+    const clone = pth.join(nodesDir, 'Plug');
+
+    execFileSync('git', ['init', '--bare', '--initial-branch=main', remote], { stdio: 'pipe' });
+    fsp.mkdirSync(seed, { recursive: true });
+    fsp.writeFileSync(pth.join(seed, 'a.py'), 'v1\n');
+    g(seed, 'init', '-b', 'main');
+    g(seed, 'add', '-A');
+    g(seed, 'commit', '-m', 'init');
+    g(seed, 'push', remote, 'main:main');
+    fsp.mkdirSync(nodesDir, { recursive: true });
+    g(tmp, 'clone', remote, clone);
+    // A genuine user edit must still be protected.
+    fsp.writeFileSync(pth.join(clone, 'a.py'), 'my important change\n');
+
+    await assert.rejects(
+        () =>
+            cn.update({
+                comfyRoot: cnRoot,
+                gitExe: 'git',
+                pythonExe: null,
+                settings: {},
+                dirName: 'Plug',
+                onLog: () => {}
+            }),
+        (err) => String(err.message).includes('local edits')
+    );
+});

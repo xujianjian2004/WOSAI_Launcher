@@ -1,0 +1,304 @@
+/* Palette and semantic tokens: dark root, light workspace override, canvas surface. */
+
+/* ==========================================================================
+   Theme tokens
+   Palette and semantics follow the Wosai Canvas theme pack
+   (F:\wosai-canvas\web\src\styles\globals.css):
+     page  --background   card  --card        brand --canvas-brand
+     hover --canvas-ui-hover   active --canvas-ui-active   selected --canvas-ui-selected
+   Values are stored as raw RGB triplets so Tailwind opacity modifiers
+   (bg-gray-800/50) keep working.
+   ========================================================================== */
+
+:root {
+    /* One family for both scripts: the Latin and CJK glyphs come from the same
+     typeface, so mixed labels like "ComfyUI 瀹夎鐩綍" share one voice. The tail
+     of the stack only exists for machines that lack the first two. */
+    --font-ui: 'Noto Sans SC', 'Microsoft YaHei UI', 'Microsoft YaHei', 'PingFang SC', sans-serif;
+    /* Terminal output keeps a monospace face: aligned log columns are the one
+     place where glyph width carries meaning. */
+    --font-terminal: ui-monospace, 'SFMono-Regular', 'Cascadia Mono', Consolas, monospace;
+
+    /* dark is the default surface of the launcher */
+    --gray-950: 25 10 16;
+    --gray-900: 39 15 24;
+    --gray-850: 53 21 33;
+    --gray-800: 58 29 39;
+    --gray-750: 69 41 51;
+    --gray-700: 88 50 64;
+    --gray-600: 141 115 125;
+    --gray-500: 177 160 166;
+    --gray-400: 196 183 187;
+    --gray-300: 215 207 210;
+    --gray-200: 239 236 237;
+    --gray-100: 243 241 242;
+
+    /* brand ramp (terracotta) */
+    --blue-300: 203 130 156;
+    --blue-400: 191 102 133;
+    --blue-500: 187 91 124;
+    --blue-600: 178 74 110;
+    --blue-700: 142 59 88;
+
+    --purple-300: 239 171 141;
+    --purple-400: 232 139 100;
+    --purple-500: 221 111 74;
+    --purple-600: 194 86 47;
+
+    --green-300: 134 239 172;
+    --green-400: 74 222 128;
+    --green-500: 74 222 128;
+    --green-600: 34 197 94;
+
+    --red-300: 252 165 165;
+    --red-400: 248 113 113;
+    --red-500: 248 113 113;
+    --red-600: 220 38 38;
+
+    --amber-300: 253 230 138;
+    --amber-400: 251 191 36;
+    --amber-500: 245 158 11;
+    --amber-600: 217 119 6;
+
+    --yellow-300: 253 230 138;
+    --yellow-400: 250 204 21;
+    --yellow-500: 234 179 8;
+    --yellow-600: 202 138 4;
+
+    --cyan-300: 125 211 252;
+    --cyan-400: 56 189 248;
+    --cyan-500: 34 211 238;
+    --cyan-600: 14 165 233;
+
+    --indigo-300: 199 210 254;
+    --indigo-400: 138 184 255;
+    --indigo-500: 91 155 255;
+    --indigo-600: 79 70 229;
+
+    --orange-300: 253 186 116;
+    --orange-400: 251 146 60;
+    --orange-500: 249 115 22;
+    --orange-600: 234 88 12;
+
+    --pink-300: 249 168 212;
+    --pink-400: 244 114 182;
+    --pink-500: 236 72 153;
+    --pink-600: 219 39 119;
+
+    /* semantic surfaces */
+    --surface-page: rgb(var(--gray-900));
+    --surface-card: rgb(var(--gray-800));
+    --surface-inset: rgb(var(--gray-850));
+    --surface-raised: rgb(var(--gray-750));
+    --surface-hover: rgb(var(--gray-700));
+    --surface-active: rgb(var(--gray-600));
+    /* hover / pressed washes: a 4-8% text mix, not a solid grey block */
+    --wash: rgba(239, 236, 237, 0.08);
+    --wash-strong: rgba(239, 236, 237, 0.14);
+
+    /* semantic text */
+    --text-bright: rgb(var(--gray-100));
+    --text-primary: rgb(var(--gray-200));
+    --text-secondary: rgb(var(--gray-300));
+    --text-muted: rgb(var(--gray-400));
+    --text-faint: rgb(var(--gray-500));
+    --text-fainter: rgb(var(--gray-600));
+    --text-inverse: rgb(var(--gray-900));
+
+    /* lines */
+    --border-faint: rgb(var(--gray-800));
+    --border-subtle: rgb(var(--gray-700));
+    --border-strong: rgb(var(--gray-600));
+
+    /* form control border (Wosai: readable control outline) */
+    --control-border: 134 116 122;
+
+    /* brand */
+    /* Ink on a brand fill: light themes use dark ink, dark themes light ink. */
+    --on-brand: #fbf7f2;
+    --brand: rgb(var(--blue-600));
+    --brand-hover: rgb(var(--blue-500));
+    --brand-active: rgb(var(--blue-700));
+    --brand-text: rgb(var(--blue-300));
+    --brand-ink: 203 130 156;
+    --brand-soft: rgba(178, 74, 110, 0.18);
+    --brand-border: rgba(178, 74, 110, 0.42);
+
+    /* code / terminal surface */
+    /* status ink + surfaces (Wosai Canvas status tokens) */
+    --status-success: 74 222 128;
+    --status-success-ink: 74 222 128;
+    --status-warning: 251 191 36;
+    --status-danger: 250 138 138;
+    --status-info: 138 184 255;
+    --status-success-soft: rgba(74, 222, 128, 0.14);
+    --status-success-strong: rgba(74, 222, 128, 0.22);
+    --status-success-border: rgba(74, 222, 128, 0.36);
+    --status-warning-soft: rgba(251, 191, 36, 0.14);
+    --status-warning-strong: rgba(251, 191, 36, 0.22);
+    --status-warning-border: rgba(251, 191, 36, 0.36);
+    --status-danger-soft: rgba(248, 113, 113, 0.14);
+    --status-danger-strong: rgba(248, 113, 113, 0.22);
+    --status-danger-border: rgba(248, 113, 113, 0.36);
+    --status-info-soft: rgba(138, 184, 255, 0.14);
+    --status-info-strong: rgba(138, 184, 255, 0.22);
+    --status-info-border: rgba(138, 184, 255, 0.36);
+
+    --code-bg: rgb(var(--gray-950));
+    --code-fg: rgb(var(--gray-300));
+    --code-muted: rgb(var(--gray-500));
+
+    --scrollbar-track: rgb(var(--gray-850));
+    --scrollbar-thumb: rgb(var(--gray-600));
+    --scrollbar-thumb-hover: rgb(var(--gray-500));
+
+    /* HUD dial palette fallback (the warm default from the original artwork).
+     theme.ts rewrites all seven per theme on <html> / .ui-canvas at runtime. */
+    --gauge-arc-a: #f2542d;
+    --gauge-arc-b: #f97316;
+    --gauge-track: rgba(148, 163, 184, 0.22);
+    --gauge-tick: rgba(249, 115, 22, 0.5);
+    --gauge-dot: #22d3ee;
+    --gauge-dot-glow: rgba(34, 211, 238, 0.9);
+    --gauge-arc-glow: rgba(249, 115, 22, 0.5);
+}
+
+/* The content canvas keeps the light surface set even when a dark theme paints
+   the chrome, so semantic inks and palette ramps come from this block too. The
+   doubled class outranks html.dark, which a single class would not. */
+html.light,
+.ui-canvas.ui-canvas:not(.is-dark) {
+    --gray-950: 234 232 230;
+    --gray-900: 244 243 241;
+    --gray-850: 237 235 232;
+    --gray-800: 254 254 254;
+    --gray-750: 247 247 247;
+    --gray-700: 222 218 211;
+    --gray-600: 110 106 100;
+    --gray-500: 112 104 92;
+    --gray-400: 89 82 72;
+    --gray-300: 64 59 51;
+    --gray-200: 35 31 26;
+    --gray-100: 29 25 21;
+
+    /* form control border (Wosai: readable control outline) */
+    --control-border: 145 143 140;
+
+    --blue-300: 39 36 32;
+    --blue-400: 2 1 1;
+    --blue-500: 18 17 15;
+    --blue-600: 35 32 29;
+    --blue-700: 0 0 0;
+
+    --purple-300: 194 112 79;
+    --purple-400: 161 68 31;
+    --purple-500: 176 78 43;
+    --purple-600: 194 86 47;
+
+    --green-300: 22 101 52;
+    --green-400: 22 101 52;
+    --green-500: 34 197 94;
+    --green-600: 21 128 61;
+
+    --red-300: 153 27 27;
+    --red-400: 185 28 28;
+    --red-500: 220 38 38;
+    --red-600: 185 28 28;
+
+    --amber-300: 146 64 14;
+    --amber-400: 146 64 14;
+    --amber-500: 217 119 6;
+    --amber-600: 180 83 9;
+
+    --yellow-300: 146 64 14;
+    --yellow-400: 161 98 7;
+    --yellow-500: 202 138 4;
+    --yellow-600: 161 98 7;
+
+    --cyan-300: 12 74 110;
+    --cyan-400: 14 116 144;
+    --cyan-500: 6 182 212;
+    --cyan-600: 8 145 178;
+
+    --indigo-300: 55 48 163;
+    --indigo-400: 67 56 202;
+    --indigo-500: 79 70 229;
+    --indigo-600: 55 48 163;
+
+    --orange-300: 154 52 18;
+    --orange-400: 194 65 12;
+    --orange-500: 234 88 12;
+    --orange-600: 194 65 12;
+
+    --pink-300: 157 23 77;
+    --pink-400: 190 24 93;
+    --pink-500: 219 39 119;
+    --pink-600: 190 24 93;
+
+    --surface-page: rgb(var(--gray-900));
+    --surface-card: rgb(var(--gray-800));
+    --surface-inset: rgb(var(--gray-850));
+    --surface-raised: rgb(var(--gray-750));
+    --surface-hover: rgb(var(--gray-700));
+    --surface-active: rgb(var(--gray-600));
+    --wash: rgba(35, 31, 26, 0.05);
+    --wash-strong: rgba(35, 31, 26, 0.1);
+
+    --text-bright: rgb(var(--gray-100));
+    --text-primary: rgb(var(--gray-200));
+    --text-secondary: rgb(var(--gray-300));
+    --text-muted: rgb(var(--gray-400));
+    --text-faint: rgb(var(--gray-500));
+    --text-fainter: rgb(var(--gray-600));
+    --text-inverse: rgb(var(--gray-100));
+
+    --border-faint: rgb(var(--gray-800));
+    --border-subtle: rgb(var(--gray-700));
+    --border-strong: rgb(var(--gray-600));
+
+    --brand: rgb(var(--blue-600));
+    --brand-hover: rgb(var(--blue-700));
+    --brand-active: rgb(var(--blue-700));
+    --brand-text: rgb(var(--blue-400));
+    --brand-ink: 39 36 32;
+    --brand-soft: rgba(35, 32, 29, 0.12);
+    --brand-border: rgba(35, 32, 29, 0.32);
+
+    /* status ink + surfaces (Wosai Canvas status tokens) */
+    --status-success: 22 101 52;
+    /* A deeper success green reserved for text on a tinted surface, where the
+     base ink only reaches ~3.2:1. Used by the current-version row. */
+    --status-success-ink: 15 61 32;
+    --status-warning: 146 64 14;
+    --status-danger: 153 27 27;
+    --status-info: 29 78 216;
+    --status-success-soft: rgba(34, 197, 94, 0.12);
+    --status-success-strong: rgba(34, 197, 94, 0.2);
+    --status-success-border: rgba(34, 197, 94, 0.32);
+    --status-warning-soft: rgba(217, 119, 6, 0.12);
+    --status-warning-strong: rgba(217, 119, 6, 0.2);
+    --status-warning-border: rgba(217, 119, 6, 0.32);
+    --status-danger-soft: rgba(220, 38, 38, 0.12);
+    --status-danger-strong: rgba(220, 38, 38, 0.2);
+    --status-danger-border: rgba(220, 38, 38, 0.32);
+    --status-info-soft: rgba(37, 99, 235, 0.12);
+    --status-info-strong: rgba(37, 99, 235, 0.2);
+    --status-info-border: rgba(37, 99, 235, 0.32);
+
+    --code-bg: rgb(var(--gray-950));
+    --code-fg: rgb(var(--gray-300));
+    --code-muted: rgb(var(--gray-500));
+
+    --scrollbar-track: rgb(var(--gray-850));
+    --scrollbar-thumb: rgb(var(--gray-500));
+    --scrollbar-thumb-hover: rgb(var(--gray-400));
+}
+
+/* The workspace the pages live on: a light paper surface that stays put while
+   the rail and title bar carry the theme colour. Foreground tokens follow from
+   the light block above, so text, cards and hairlines all read correctly. */
+.ui-canvas {
+    background-color: rgb(var(--gray-900));
+    color: rgb(var(--gray-200));
+    color-scheme: light;
+}

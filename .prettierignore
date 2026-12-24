@@ -1,0 +1,9 @@
+# Generated artefacts: a generator rewrites these byte-for-byte, so Prettier
+# must not reformat them (the preload bundle has a freshness test, i18n:tw
+# regenerates zh-TW from zh, and `npm run build` rewrites build-info.json).
+electron/preload.bundle.cjs
+build-info.json
+i18n/zh-TW/
+
+# npm owns the lockfile's formatting.
+package-lock.json

@@ -1,0 +1,265 @@
+'use strict';
+
+/**
+ * Kernel upgrade safety (Astral-style env_upgrade_in_place / kernel_sync_source):
+ *
+ *  - In-place kernel upgrade: freeze the python env to a requirements manifest
+ *    FIRST, then git fetch + checkout + pip install -r requirements.txt; any
+ *    failure restores BOTH the old commit and the frozen package set, and the
+ *    receipt says which part rolled back ("失败发生在备份阶段，未修改环境" style).
+ *  - Source sync: for installs WITHOUT a .git (zip packages), overwrite only
+ *    the source files from the official zip — never touch .git, custom_nodes,
+ *    models, input, output, user or __pycache__. No deletes at all.
+ *  - Frontend pin: the ComfyUI web UI ships as the comfyui-frontend-package
+ *    wheel; listing / pinning / rolling back versions is a pip operation the
+ *    env service already knows how to run.
+ *
+ * Git and pip run through the existing transports (git-command style spawn,
+ * envService.pipArgs), so proxy / mirror / encoding behaviour is inherited.
+ */
+
+const fs = require('fs');
+const path = require('path');
+const { spawn } = require('child_process');
+
+const PROTECTED_TOPLEVEL = new Set([
+    '.git',
+    'custom_nodes',
+    'models',
+    'input',
+    'output',
+    'user',
+    'temp',
+    '.venv',
+    '__pycache__'
+]);
+const SYNC_INCLUDE = /\.(py|json|txt|yaml|yml|toml|cfg|html|css|js|md)$/i;
+
+/** Which rollback applies to a failure phase (pure, tested). */
+function rollbackPlan(failedPhase) {
+    if (failedPhase === 'backup')
+        return { git: false, pip: false, note: '失败发生在备份阶段，未修改环境，无需回滚' };
+    if (failedPhase === 'git') return { git: true, pip: false, note: '已回滚内核提交，未触碰依赖' };
+    if (failedPhase === 'pip') return { git: true, pip: true, note: '已回滚内核提交并恢复依赖快照' };
+    return { git: true, pip: true, note: '已尽力回滚全部变更' };
+}
+
+function run(cmd, args, opts = {}) {
+    return new Promise((resolve, reject) => {
+        const { env, ...rest } = opts;
+        const child = spawn(cmd, args, {
+            windowsHide: true,
+            ...rest,
+            // Never let git block on an interactive credential prompt: without this a
+            // dead/private origin hangs the whole upgrade (the cancel guard only runs
+            // between phases, and the background dock would stay "切换中" forever).
+            env: { ...process.env, GIT_TERMINAL_PROMPT: '0', ...env }
+        });
+        let stdout = '';
+        let stderr = '';
+        child.stdout.on('data', (d) => {
+            stdout += String(d);
+        });
+        child.stderr.on('data', (d) => {
+            stderr += String(d);
+        });
+        child.on('error', reject);
+        child.on('close', (code) => {
+            // Resolve on 'close', not 'exit': stdout's final data events can arrive
+            // AFTER the process exits, so reading `stdout` on 'exit' truncates large
+            // outputs (pip freeze) and can empty the `git rev-parse HEAD` snapshot.
+            // 'close' fires once both stdio streams have ended, giving complete output.
+            // Callers read command *output* (git rev-parse, pip freeze) from stdout;
+            // resolving stderr made oldCommit and the pip snapshot silently empty.
+            if (code === 0) resolve(stdout);
+            else
+                reject(
+                    Object.assign(
+                        new Error(
+                            stderr.slice(-400) || stdout.slice(-400) || `${path.basename(cmd)} 退出码 ${code}`
+                        ),
+                        { exitCode: code }
+                    )
+                );
+        });
+    });
+}
+
+function git(gitExe, cwd, args) {
+    return run(gitExe, ['-C', cwd, ...args]);
+}
+
+/**
+ * In-place kernel upgrade to a commit/tag. Steps emit through onStep so the
+ * background dock can show them; the manifest lives under
+ * <launcherDir>/.launcher/upgrade-backups/.
+ */
+async function upgradeInPlace({
+    comfyDir,
+    gitExe,
+    pythonExe,
+    ref,
+    launcherDir,
+    mirror = '',
+    onStep = () => {},
+    cancelRef = null
+}) {
+    const repo = path.join(comfyDir, 'ComfyUI');
+    if (!fs.existsSync(path.join(repo, '.git'))) {
+        throw Object.assign(new Error('该安装不是 git 仓库，请改用「源码包同步」'), { code: 'NOT_A_REPO' });
+    }
+    const backups = path.join(launcherDir, '.launcher', 'upgrade-backups');
+    fs.mkdirSync(backups, { recursive: true });
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+    const manifest = path.join(backups, `${stamp}-requirements.txt`);
+    const guard = () => {
+        if (cancelRef && cancelRef.cancelled) throw Object.assign(new Error('已取消'), { code: 'CANCELLED' });
+    };
+
+    let phase = 'backup';
+    let oldCommit = '';
+    let pipRan = false;
+    const steps = [];
+    try {
+        // 1. snapshot: commit + package set
+        onStep({ phase: 'backup', message: '正在备份 Python 环境' });
+        oldCommit = (await git(gitExe, repo, ['rev-parse', 'HEAD'])).trim();
+        const freeze = await run(pythonExe, ['-m', 'pip', 'freeze']);
+        fs.writeFileSync(manifest, freeze, 'utf8');
+        steps.push({ phase: 'backup', ok: true, manifest, oldCommit });
+
+        // 2. kernel: fetch + checkout
+        phase = 'git';
+        guard();
+        onStep({ phase: 'git', message: `正在切换到 ${ref}` });
+        await git(gitExe, repo, ['fetch', 'origin', '--tags']);
+        guard();
+        await git(gitExe, repo, ['checkout', String(ref)]);
+        steps.push({ phase: 'git', ok: true, ref });
+
+        // 3. deps: requirements of the new kernel
+        phase = 'pip';
+        guard();
+        onStep({ phase: 'pip', message: '正在安装 ComfyUI 依赖' });
+        const req = path.join(repo, 'requirements.txt');
+        if (fs.existsSync(req)) {
+            const { pipArgs } = require('./env-service.cjs');
+            await run(pythonExe, pipArgs('install', ['-r', req], mirror));
+            pipRan = true;
+        }
+        steps.push({ phase: 'pip', ok: true });
+        return { ok: true, oldCommit, manifest, steps };
+    } catch (error) {
+        if (error.code === 'CANCELLED') {
+            // a cancel behaves like a failure at whatever phase we reached
+        }
+        const plan = rollbackPlan(phase);
+        const rollback = { attempted: plan.git || plan.pip, gitOk: false, pipOk: false, note: plan.note };
+        try {
+            if (plan.git && oldCommit) await git(gitExe, repo, ['checkout', oldCommit]);
+            rollback.gitOk = plan.git;
+            if (plan.pip && pipRan && fs.existsSync(manifest)) {
+                const { pipArgs } = require('./env-service.cjs');
+                await run(pythonExe, pipArgs('install', ['-r', manifest], mirror));
+                rollback.pipOk = true;
+            }
+        } catch (rbError) {
+            rollback.note = `自动回滚失败：${rbError.message}（快照在 ${manifest}，可手动恢复）`;
+        }
+        return { ok: false, message: error.message, phase, rollback, oldCommit, manifest };
+    }
+}
+
+/**
+ * Source sync for zip installs: extract the official archive and copy ONLY
+ * source-shaped files into the repo, skipping protected dirs. Returns counts;
+ * nothing is ever deleted (Astral: 不 reset、不清理未跟踪文件).
+ */
+async function syncSource({ comfyDir, zipPath, extractArchive }) {
+    const repo = path.join(comfyDir, 'ComfyUI');
+    if (!fs.existsSync(repo)) throw Object.assign(new Error('ComfyUI 目录不存在'), { code: 'NO_REPO' });
+    const stage = path.join(comfyDir, '.launcher', `sync-stage-${Date.now()}`);
+    const root = await extractArchive(zipPath, stage, null);
+    // the archive nests everything under ComfyUI-<ref>/
+    let src = root;
+    const entries = fs.readdirSync(src, { withFileTypes: true });
+    const single = entries.find((e) => e.isDirectory());
+    if (entries.length === 1 && single) src = path.join(src, single.name);
+    if (!fs.existsSync(path.join(src, 'main.py'))) {
+        fs.rmSync(stage, { recursive: true, force: true });
+        throw Object.assign(new Error('源码包结构异常：未找到 main.py'), { code: 'BAD_ARCHIVE' });
+    }
+    let copied = 0;
+    let skipped = 0;
+    const walk = (dir, rel) => {
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+            if (rel === '' && PROTECTED_TOPLEVEL.has(entry.name)) {
+                skipped += 1;
+                continue;
+            }
+            if (entry.name === '__pycache__' || entry.name.startsWith('.')) continue;
+            const full = path.join(dir, entry.name);
+            const subRel = rel ? `${rel}/${entry.name}` : entry.name;
+            if (entry.isDirectory()) walk(full, subRel);
+            else if (SYNC_INCLUDE.test(entry.name)) {
+                const dest = path.join(repo, subRel);
+                fs.mkdirSync(path.dirname(dest), { recursive: true });
+                fs.copyFileSync(full, dest);
+                copied += 1;
+            }
+        }
+    };
+    try {
+        walk(src, '');
+    } finally {
+        try {
+            fs.rmSync(stage, { recursive: true, force: true });
+        } catch (_e) {}
+    }
+    return { copied, skipped, repo };
+}
+
+// ── frontend pin (comfyui-frontend-package) ──────────────────────────────────
+
+const FRONTEND_PKG = 'comfyui-frontend-package';
+
+/** History of pinned frontend versions, newest first (for one-click rollback). */
+function frontendHistoryFile(launcherDir) {
+    return path.join(launcherDir, '.launcher', 'frontend-history.json');
+}
+
+function readFrontendHistory(launcherDir) {
+    try {
+        const list = JSON.parse(fs.readFileSync(frontendHistoryFile(launcherDir), 'utf8'));
+        return Array.isArray(list) ? list : [];
+    } catch (_e) {
+        return [];
+    }
+}
+
+function pushFrontendHistory(launcherDir, version) {
+    const list = readFrontendHistory(launcherDir).filter((v) => v !== version);
+    list.unshift(version);
+    fs.mkdirSync(path.dirname(frontendHistoryFile(launcherDir)), { recursive: true });
+    fs.writeFileSync(frontendHistoryFile(launcherDir), JSON.stringify(list.slice(0, 10), null, 2), 'utf8');
+    return list.slice(0, 10);
+}
+
+/** pipArgs for pinning; the caller runs it through the existing pip task runner. */
+function frontendPinArgs(version, mirror) {
+    const { pipArgs } = require('./env-service.cjs');
+    return pipArgs('install', [`${FRONTEND_PKG}==${version}`], mirror);
+}
+
+module.exports = {
+    FRONTEND_PKG,
+    PROTECTED_TOPLEVEL,
+    SYNC_INCLUDE,
+    rollbackPlan,
+    upgradeInPlace,
+    syncSource,
+    frontendHistoryFile,
+    readFrontendHistory,
+    pushFrontendHistory,
+    frontendPinArgs
+};

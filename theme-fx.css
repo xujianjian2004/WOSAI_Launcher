@@ -1,0 +1,77 @@
+/* --------------------------------------------------------------------------
+   Theme reveal — "星云涌现" (nebula bloom), live-DOM edition.
+   Driven by services/themeFx.ts (runThemeReveal), called from ThemeContext.
+
+   NO View Transition: Chromium keeps the transition's top-layer snapshot
+   blocking pointer input for its whole lifecycle (~270ms+ measured here even
+   with zero pseudo animations — backdrop-blur glass is expensive to
+   snapshot), which swallowed mid-reveal clicks ("have to click twice").
+   Instead the commit is synchronous and the reveal — a curtain of the
+   outgoing palette peeling open from the click point, with corona rings
+   riding the feathered edge — animates entirely in the live DOM, where the
+   UI underneath stays clickable (pointer-events:none on the curtain).
+
+   The animated custom properties are registered with @property so they can be
+   interpolated. Reduced motion falls back to an instant swap in ThemeContext,
+   so none of this runs then.
+   -------------------------------------------------------------------------- */
+
+@property --reveal {
+    syntax: '<length>';
+    initial-value: 0px;
+    inherits: false;
+}
+@property --corona-r {
+    syntax: '<length>';
+    initial-value: 0px;
+    inherits: false;
+}
+@property --corona-w {
+    syntax: '<length>';
+    initial-value: 60px;
+    inherits: false;
+}
+@property --corona-a {
+    syntax: '<number>';
+    initial-value: 0;
+    inherits: false;
+}
+
+:root {
+    --vt-x: 50%;
+    --vt-y: 50%;
+    --feather: 110px;
+}
+
+/* The curtain: a full-screen layer painted with the OUTGOING page colour
+   (--veil-base is captured by runThemeReveal before the commit). Its mask is
+   the inverse of a bloom: transparent inside the reveal edge (the new UI is
+   already visible there), opaque outside (still hidden). pointer-events:none
+   keeps everything underneath clickable while it animates. */
+.theme-veil {
+    position: fixed;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    opacity: 0; /* the WAAPI animation drives it; un-animated = harmless */
+    background: rgb(var(--veil-base, 26 33 46));
+    mask-image: radial-gradient(
+        circle at var(--vt-x) var(--vt-y),
+        transparent calc(var(--reveal) - var(--feather)),
+        #000 var(--reveal)
+    );
+}
+
+/* One glowing ring per signature, riding just inside the reveal edge and tinted
+   with the incoming theme's own accent (a runtime token, never a baked colour).
+   Children of the veil, so the curtain's mask clips them along with it. */
+.theme-corona {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(
+        circle at var(--vt-x) var(--vt-y),
+        transparent calc(var(--corona-r) - var(--corona-w) / 2),
+        rgb(var(--blue-600) / var(--corona-a)) var(--corona-r),
+        transparent calc(var(--corona-r) + var(--corona-w) / 2)
+    );
+}

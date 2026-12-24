@@ -1,0 +1,452 @@
+/* Shared component recipes (@apply based controls, tabs, fields, cards). */
+
+@layer components {
+    /* Shared control recipes —one language for every button in the app */
+    /* One recipe for every button variant: Tailwind 4 cannot @apply a
+     custom class, so the shared base is a selector list instead. */
+    .ui-btn,
+    .ui-btn-primary,
+    .ui-btn-secondary,
+    .ui-btn-ghost,
+    .ui-btn-danger {
+        @apply inline-flex items-center justify-center gap-1.5 rounded-md border text-xs font-medium select-none;
+        @apply transition-[background-color,border-color,color,opacity,transform] duration-150;
+        @apply active:scale-[0.98] disabled:opacity-45 disabled:cursor-not-allowed disabled:active:scale-100;
+    }
+
+    .ui-btn-primary {
+        @apply bg-blue-600 border-blue-600 hover:bg-blue-500 hover:border-blue-500;
+        color: var(--on-brand);
+    }
+
+    /* In-flight hint: the accent itself on the dark workspace, its ink on the pale
+     ones where the raw accent would be too light to read at 12px. */
+    .ui-checking {
+        color: var(--brand-ink);
+    }
+
+    .ui-canvas.is-dark .ui-checking {
+        color: var(--brand);
+    }
+
+    .ui-btn-secondary {
+        @apply bg-gray-800 border-gray-600 text-gray-300 hover:bg-wash hover:text-gray-100;
+    }
+
+    .ui-btn-ghost {
+        @apply bg-transparent border-transparent text-gray-400 hover:bg-wash hover:text-gray-100;
+    }
+
+    .ui-btn-danger {
+        @apply bg-red-600/80 border-red-600/80 text-[#FBF7F2] hover:bg-red-600;
+    }
+
+    .ui-icon-btn {
+        @apply inline-flex items-center justify-center w-8 h-8 rounded-md border border-gray-600 bg-gray-800 text-gray-400;
+        @apply transition-[background-color,border-color,color,transform] duration-150 active:scale-95;
+        @apply hover:bg-wash hover:text-gray-100 disabled:opacity-45 disabled:cursor-not-allowed disabled:active:scale-100;
+    }
+
+    /* Page scaffolding: the content uses the full width of the window */
+    .ui-page {
+        @apply w-full px-6 py-8;
+    }
+
+    .ui-page-title {
+        @apply text-lg font-semibold text-gray-100;
+    }
+
+    /* Hero copy sits straight on the artwork: no white or black wash, because a
+     scrim greys the render and makes it look dirty. A shadow carries contrast
+     instead, so the image keeps its own colour. */
+    .hero-eyebrow {
+        color: rgba(255, 255, 255, 0.74);
+        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+    }
+
+    .hero-title {
+        color: #fbf7f2;
+        text-shadow:
+            0 1px 2px rgba(0, 0, 0, 0.62),
+            0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    .hero-sub {
+        color: rgba(255, 255, 255, 0.86);
+        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+    }
+
+    .hero-note {
+        color: rgba(255, 255, 255, 0.62);
+        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+    }
+
+    .ui-section-title {
+        @apply text-sm font-semibold text-gray-200;
+    }
+
+    /* Lazy-route fallback: quiet pulsing placeholder bars while a page chunk
+     loads from disk (a few ms locally — this should rarely be visible). */
+    .ui-skeleton {
+        @apply bg-gray-800/70 rounded;
+        animation: ui-skeleton-pulse 1.2s ease-in-out infinite alternate;
+    }
+    @keyframes ui-skeleton-pulse {
+        from {
+            opacity: 0.55;
+        }
+        to {
+            opacity: 1;
+        }
+    }
+
+    /* One panel per section; rows inside are separated by hairlines */
+    .ui-panel {
+        @apply mt-3 rounded-xl border border-gray-700 bg-gray-800 overflow-hidden;
+    }
+
+    .ui-row {
+        @apply grid items-center gap-x-8 gap-y-3 px-5 py-4;
+        /* Percentage-based control column so rows also fit inside half-width
+       panels (settings two-column pages). On full-width panels the 38%
+       lands between 280–420px, i.e. exactly the old fixed range. */
+        grid-template-columns: minmax(0, 1fr) clamp(180px, 38%, 420px);
+    }
+
+    .ui-row + .ui-row {
+        @apply border-t border-gray-700/70;
+    }
+
+    .ui-row-label {
+        @apply min-w-0;
+    }
+
+    .ui-row-title {
+        @apply text-sm font-medium text-gray-100 flex items-center gap-2;
+    }
+
+    .ui-row-desc {
+        @apply text-xs text-gray-400 mt-1;
+    }
+
+    .ui-row-control {
+        @apply flex items-center gap-2 min-w-0;
+    }
+
+    /* Settings pages should fit the default window without scrolling: tighter
+     rows and section rhythm, scoped to the settings content so other ui-row
+     surfaces (maintenance, appearance…) keep their current breathing room. */
+    .ui-compact .ui-panel {
+        @apply mt-2;
+    }
+
+    .ui-compact .ui-row {
+        padding-top: 0.375rem;
+        padding-bottom: 0.375rem;
+        column-gap: 1.5rem;
+    }
+
+    .ui-compact .ui-row-desc {
+        @apply mt-0.5;
+    }
+
+    /* Read-only info rows (environment detection) drop the two-column grid so
+     the value column spans the whole panel — paths render in full instead of
+     being clipped by the control column's clamp width. */
+    .ui-compact .ui-row-stack {
+        grid-template-columns: minmax(0, 1fr);
+        row-gap: 0.375rem;
+    }
+
+    /* Inputs and icon buttons a shade shorter; the row stays comfortable
+     because labels already set the minimum height. */
+    .ui-compact .ui-field {
+        padding-top: 5px;
+        padding-bottom: 5px;
+    }
+
+    /* Form fields: a single focus treatment —the border itself turns brand
+     coloured. No extra ring, so a focused field never shows two outlines. */
+    .ui-field {
+        @apply w-full min-w-0 rounded-lg border border-control bg-gray-800 px-3 py-2 text-sm text-gray-100;
+        @apply transition-[border-color] duration-150;
+    }
+
+    .ui-field::placeholder {
+        color: rgb(var(--gray-400));
+    }
+
+    .ui-field:focus {
+        border-color: var(--brand);
+        outline: none;
+    }
+
+    .ui-field:disabled {
+        @apply opacity-60 cursor-not-allowed;
+    }
+
+    /* Switch */
+    .ui-toggle {
+        @apply relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-150;
+        background: var(--surface-active);
+    }
+
+    .ui-toggle::after {
+        content: '';
+        position: absolute;
+        left: 2px;
+        top: 2px;
+        width: 16px;
+        height: 16px;
+        border-radius: 999px;
+        background: #fbf7f2;
+        transition: transform 180ms var(--ease-selection);
+    }
+
+    .ui-toggle[aria-checked='true'] {
+        background: var(--brand);
+    }
+
+    .ui-toggle[aria-checked='true']::after {
+        transform: translateX(16px);
+        /* On a near-white brand (elegant white, dark mode) a white knob would
+       disappear, so the checked knob follows the brand ink. */
+        background: var(--on-brand);
+    }
+
+    .ui-toggle:focus-visible {
+        outline: 2px solid var(--brand);
+        outline-offset: 2px;
+    }
+
+    /* Compact switch for dense tables such as the installed-extension list. */
+    .ui-toggle-sm {
+        @apply relative inline-flex h-4 w-7 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-150;
+        background: var(--surface-active);
+    }
+
+    .ui-toggle-sm::after {
+        content: '';
+        position: absolute;
+        left: 2px;
+        top: 2px;
+        width: 12px;
+        height: 12px;
+        border-radius: 999px;
+        background: #fbf7f2;
+        transition: transform 180ms var(--ease-selection);
+    }
+
+    .ui-toggle-sm[aria-checked='true'] {
+        background: var(--brand);
+    }
+
+    .ui-toggle-sm[aria-checked='true']::after {
+        transform: translateX(12px);
+        background: var(--on-brand);
+    }
+
+    .ui-toggle-sm:focus-visible {
+        outline: 2px solid var(--brand);
+        outline-offset: 2px;
+    }
+
+    /* Segmented control: fixed slots, deterministic sliding thumb */
+    .ui-segment {
+        position: relative;
+        display: flex;
+        gap: 4px;
+        padding: 4px;
+        border-radius: 10px;
+        border: 1px solid var(--border-subtle);
+        background: var(--surface-inset);
+        --seg-slot: 88px;
+    }
+
+    .ui-segment-thumb {
+        position: absolute;
+        top: 4px;
+        bottom: 4px;
+        left: 4px;
+        width: var(--seg-slot);
+        border-radius: 8px;
+        background: var(--brand);
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+        transform: translateX(calc(var(--seg-index, 0) * (var(--seg-slot) + 4px)));
+        transition: transform 200ms var(--ease-selection);
+        will-change: transform;
+    }
+
+    .ui-segment-option {
+        position: relative;
+        z-index: 1;
+        width: var(--seg-slot);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 8px 0;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--text-muted);
+        white-space: nowrap;
+        transition: color 120ms var(--ease-standard);
+    }
+
+    .ui-segment-option:hover {
+        color: var(--text-secondary);
+    }
+
+    .ui-segment-option.is-selected {
+        color: var(--on-brand);
+    }
+
+    /* Top level tabs (kernel / extensions / store). The thumb is measured from
+     the active button so labels keep their natural width. */
+    .ui-tabs {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+        padding: 3px;
+        border-radius: 10px;
+        border: 1px solid var(--border-subtle);
+        background: var(--surface-inset);
+    }
+
+    .ui-tab-thumb {
+        position: absolute;
+        top: 3px;
+        bottom: 3px;
+        left: 0;
+        width: var(--tab-width, 0px);
+        border-radius: 8px;
+        background: var(--brand);
+        transform: translateX(var(--tab-left, 0px));
+        transition:
+            transform 220ms var(--ease-selection),
+            width 220ms var(--ease-selection),
+            opacity 140ms linear;
+    }
+
+    .ui-tab {
+        position: relative;
+        z-index: 1;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 14px;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--text-muted);
+        white-space: nowrap;
+        transition: color 140ms var(--ease-standard);
+    }
+
+    .ui-tab:hover {
+        color: var(--text-secondary);
+    }
+
+    .ui-tab.is-active {
+        color: var(--on-brand);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .ui-tab-thumb {
+            transition: none;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .ui-segment-thumb {
+            transition: none;
+        }
+    }
+
+    /* Bare strip on the hero artwork: no glass capsule, no outline, no shadow —
+     the swatches carry their own rims and sit directly on the image. */
+    .theme-quick-root {
+        position: relative;
+        background: transparent;
+    }
+
+    /* Quick palette strip in the dashboard hero. Parked as just the trigger pill;
+     opening grows the pill to the LEFT (it is anchored to the right edge) while
+     the dots cascade in from the trigger side, so the reveal follows the motion
+     of the edge. Width is the sum of the dots: 6 × 28px + 5 × 2px gaps. */
+    .theme-quick-strip {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        height: 28px;
+        overflow: hidden;
+        transition:
+            width 240ms var(--ease-selection),
+            opacity 140ms var(--ease-standard);
+    }
+
+    .theme-quick-strip[data-open='false'] {
+        width: 0;
+        opacity: 0;
+    }
+
+    .theme-quick-strip[data-open='true'] {
+        width: calc(6 * 28px + 5 * 2px);
+        opacity: 1;
+    }
+
+    .theme-quick-dot {
+        flex: 0 0 auto;
+        opacity: 0;
+        transform: translateX(10px);
+        transition:
+            opacity 100ms var(--ease-standard),
+            transform 140ms var(--ease-exit);
+    }
+
+    .theme-quick-strip[data-open='true'] .theme-quick-dot {
+        opacity: 1;
+        transform: translateX(0);
+        transition:
+            opacity 200ms var(--ease-standard),
+            transform 240ms var(--ease-selection);
+        transition-delay: var(--dot-delay, 0ms);
+    }
+
+    /* Trigger: colour only, no chevron. It folds to zero width once open (the
+     strip is already on show, and the trigger would read as one more swatch);
+     30px = 18px dot + 6px inline padding each side. */
+    .theme-quick-trigger {
+        overflow: hidden;
+        width: 30px;
+        padding-left: 6px;
+        padding-right: 6px;
+        transition:
+            width 200ms var(--ease-selection),
+            padding 200ms var(--ease-selection),
+            opacity 120ms var(--ease-standard),
+            color 150ms var(--ease-standard);
+    }
+
+    .theme-quick-root[data-open='true'] .theme-quick-trigger {
+        width: 0;
+        padding-left: 0;
+        padding-right: 0;
+        opacity: 0;
+        pointer-events: none;
+    }
+}
+
+/* The hero is one hover group, so reaching for the palette strip also uncovered
+   the wallpaper actions in the opposite corner — a stray click there popped the
+   file picker. While the strip (or one of its dots) is hovered, or focused from
+   the keyboard, keep the wallpaper actions parked.
+   Unlayered on purpose: it must beat the Tailwind `group-hover:opacity-100` /
+   `group-focus-within:opacity-100` utilities, which live in @layer utilities. */
+.dash-hero:has(.theme-quick-root:hover) .dash-hero-media,
+.dash-hero:has(.theme-quick-root :focus-visible) .dash-hero-media {
+    opacity: 0;
+    pointer-events: none;
+}

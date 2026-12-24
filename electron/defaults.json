@@ -1,0 +1,22 @@
+{
+    "comfyDir": "",
+    "pythonPath": "",
+    "gitPath": "",
+    "customArgs": "",
+    "launchPreset": null,
+    "useGitHubProxy": false,
+    "psPluginPath": "",
+    "modelsPath": "",
+    "modelLibraries": [],
+    "useGithubMirror": false,
+    "githubMirrorUrl": "https://ghproxy.net/",
+    "githubToken": "",
+    "usePypiMirror": false,
+    "pypiMirrorUrl": "https://pypi.tuna.tsinghua.edu.cn/simple",
+    "useHfMirror": false,
+    "hfMirrorUrl": "https://hf-mirror.com",
+    "useProxy": false,
+    "proxyUrl": "",
+    "environments": [],
+    "activeEnvId": ""
+}

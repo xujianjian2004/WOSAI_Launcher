@@ -1,0 +1,87 @@
+/* Motion tokens, reduced-motion and render-safe overrides, base layer. */
+
+/* ==========================================================================
+   Motion tokens —same language as Wosai Canvas
+   ========================================================================== */
+:root {
+    --duration-instant: 1ms;
+    --duration-fast: 120ms;
+    --duration-selection: 200ms;
+    --duration-snap: 260ms;
+    --duration-standard: 340ms;
+    --duration-modal: 220ms;
+
+    --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --ease-selection: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-exit: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :root {
+        --duration-fast: var(--duration-instant);
+        --duration-selection: var(--duration-instant);
+        --duration-snap: var(--duration-instant);
+        --duration-standard: var(--duration-instant);
+        --duration-modal: var(--duration-instant);
+    }
+    *,
+    *::before,
+    *::after {
+        animation-duration: var(--duration-instant) !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: var(--duration-instant) !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+/* Render guard "safe" mode: hardware acceleration is off, so a broken GL stack
+   would stutter every blurred surface and animated transition. Neutralise the
+   expensive compositor effects; solid surfaces keep the UI fully usable. */
+.render-safe,
+.render-safe * {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    animation-duration: 0ms !important;
+    transition-duration: 0ms !important;
+}
+
+/* ==========================================================================
+   Base
+   ========================================================================== */
+@layer base {
+    html,
+    body,
+    #root {
+        height: 100%;
+    }
+
+    body {
+        background: var(--surface-page);
+        color: var(--text-primary);
+        font-family: var(--font-ui);
+        -webkit-font-smoothing: antialiased;
+    }
+
+    /* One focus ring for the whole app.
+     Form fields carry their own focus treatment (border + soft ring), so
+     they are excluded here —otherwise a focused field renders two rings. */
+    :is(
+        button,
+        [role='button'],
+        [role='tab'],
+        [role='option'],
+        a[href],
+        summary,
+        [tabindex]:not([tabindex='-1'])
+    ):focus-visible {
+        outline: 2px solid var(--brand);
+        outline-offset: 2px;
+        border-radius: 6px;
+    }
+
+    input:focus-visible,
+    select:focus-visible,
+    textarea:focus-visible {
+        outline: none;
+    }
+}
