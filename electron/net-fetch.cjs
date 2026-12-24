@@ -136,18 +136,29 @@ async function raceFetch(urls, { headers = {}, timeoutMs = 20000, allowInternal 
                                   new ReadableStream({
                                       start(push) {
                                           if (firstChunk) push.enqueue(firstChunk);
-                                          pump();
+                                          return pump();
                                           async function pump() {
-                                              for (;;) {
-                                                  const next = await reader.read();
-                                                  if (next.done) break;
-                                                  push.enqueue(next.value);
+                                              try {
+                                                  for (;;) {
+                                                      const next = await reader.read();
+                                                      if (next.done) break;
+                                                      push.enqueue(next.value);
+                                                  }
+                                                  push.close();
+                                              } catch (error) {
+                                                  // Mid-stream failure (or consumer cancel) must error
+                                                  // the stream so `for await` rejects instead of hanging
+                                                  // forever on a stream that never closes.
+                                                  try {
+                                                      push.error(error);
+                                                  } catch (_ignored) {
+                                                      /* stream already closed or cancelled */
+                                                  }
                                               }
-                                              push.close();
                                           }
                                       },
                                       cancel(reason) {
-                                          reader.cancel(reason);
+                                          return reader.cancel(reason);
                                       }
                                   }),
                                   { status: res.status, statusText: res.statusText, headers: res.headers }

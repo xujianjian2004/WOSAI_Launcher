@@ -53,6 +53,16 @@ function clearStored(launcherDir) {
     }
 }
 
+function magicExt(head) {
+    if (head.length < 12) return '';
+    const isPng = head[0] === 0x89 && head[1] === 0x50 && head[2] === 0x4e && head[3] === 0x47;
+    const isJpg = head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff;
+    const isWebp =
+        head.subarray(0, 4).toString('latin1') === 'RIFF' &&
+        head.subarray(8, 12).toString('latin1') === 'WEBP';
+    return isPng ? '.png' : isJpg ? '.jpg' : isWebp ? '.webp' : '';
+}
+
 /** Real file, whitelisted extension, size cap, image magic. Returns {ext} or {error}. */
 function inspectFile(sourcePath) {
     const ext = path.extname(String(sourcePath)).toLowerCase();
@@ -68,13 +78,34 @@ function inspectFile(sourcePath) {
     } finally {
         fs.closeSync(fd);
     }
-    const isPng = head[0] === 0x89 && head[1] === 0x50 && head[2] === 0x4e && head[3] === 0x47;
-    const isJpg = head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff;
-    const isWebp =
-        head.subarray(0, 4).toString('latin1') === 'RIFF' &&
-        head.subarray(8, 12).toString('latin1') === 'WEBP';
-    if (!isPng && !isJpg && !isWebp) return { error: '文件内容不是可识别的 PNG/JPEG/WEBP 图片' };
-    return { ext };
+    if (!magicExt(head)) return { error: '文件内容不是可识别的 PNG/JPEG/WEBP 图片' };
+    return { ext: ext === '.jpeg' ? '.jpg' : ext };
+}
+
+/**
+ * Write a validated buffer to a temp file and atomically rename it into place,
+ * then remove stale banners of other extensions. Existing banners stay untouched
+ * until the new image is fully on disk.
+ */
+function writeBannerAtomic(launcherDir, buf, ext) {
+    fs.mkdirSync(launcherDir, { recursive: true });
+    const dest = path.join(launcherDir, `custom-banner${ext}`);
+    const tmp = path.join(launcherDir, `.custom-banner-${process.pid}-${Date.now()}.tmp`);
+    try {
+        fs.writeFileSync(tmp, buf);
+        fs.renameSync(tmp, dest);
+    } finally {
+        try {
+            fs.rmSync(tmp, { force: true });
+        } catch (_e) {}
+    }
+    for (const otherExt of Object.keys(KINDS)) {
+        if (otherExt === ext) continue;
+        try {
+            fs.rmSync(path.join(launcherDir, `custom-banner${otherExt}`), { force: true });
+        } catch (_e) {}
+    }
+    return dest;
 }
 
 /**
@@ -99,8 +130,10 @@ function readForCrop(sourcePath) {
  */
 function setCustomData(launcherDir, dataUrl) {
     try {
-        clearStored(launcherDir);
-        if (!dataUrl) return { ok: true, dataUrl: '' };
+        if (!dataUrl) {
+            clearStored(launcherDir);
+            return { ok: true, dataUrl: '' };
+        }
 
         const match = /^data:image\/(png|jpe?g|webp);base64,([A-Za-z0-9+/]+={0,2})$/.exec(String(dataUrl));
         if (!match) return { ok: false, message: '裁剪结果不是可识别的图片数据' };
@@ -111,10 +144,12 @@ function setCustomData(launcherDir, dataUrl) {
                 message: buf.length > MAX_BYTES ? '裁剪结果超过 4MB，请压缩后重试' : '裁剪结果为空'
             };
         }
-        const ext = match[1] === 'jpeg' || match[1] === 'jpg' ? '.jpg' : `.${match[1]}`;
-        fs.mkdirSync(launcherDir, { recursive: true });
-        const dest = path.join(launcherDir, `custom-banner${ext}`);
-        fs.writeFileSync(dest, buf);
+        // MIME 声明只是字符串，必须与真实解码字节的图片魔数一致。
+        const ext = magicExt(buf);
+        if (!ext || KINDS[`.${match[1]}`] !== KINDS[ext]) {
+            return { ok: false, message: '裁剪结果内容与图片格式声明不符' };
+        }
+        const dest = writeBannerAtomic(launcherDir, buf, ext);
         return { ok: true, dataUrl: toDataUrl(dest) };
     } catch (error) {
         return { ok: false, message: error.message };
@@ -123,19 +158,22 @@ function setCustomData(launcherDir, dataUrl) {
 
 /**
  * Install sourcePath as the custom banner (null clears it).
- * Validated: real file, whitelisted extension, size cap, image magic.
+ * Validated first (file, extension, size, magic), then written atomically so a
+ * rejected replacement never deletes the banner already in use.
  */
 function setCustom(launcherDir, sourcePath) {
     try {
-        clearStored(launcherDir);
-        if (!sourcePath) return { ok: true, dataUrl: '' };
+        if (!sourcePath) {
+            clearStored(launcherDir);
+            return { ok: true, dataUrl: '' };
+        }
 
         const r = inspectFile(sourcePath);
         if (r.error) return { ok: false, message: r.error };
 
-        fs.mkdirSync(launcherDir, { recursive: true });
-        const dest = path.join(launcherDir, `custom-banner${r.ext}`);
-        fs.copyFileSync(sourcePath, dest);
+        const buf = fs.readFileSync(sourcePath);
+        const ext = magicExt(buf) || r.ext;
+        const dest = writeBannerAtomic(launcherDir, buf, ext);
         return { ok: true, dataUrl: toDataUrl(dest) };
     } catch (error) {
         return { ok: false, message: error.message };

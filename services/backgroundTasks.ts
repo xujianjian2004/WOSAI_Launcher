@@ -88,7 +88,7 @@ export function reduce(
             kind: 'install',
             label: '安装 ComfyUI',
             percent: action.ok ? 100 : (existing?.percent ?? 0),
-            detail: action.ok ? '完成' : action.message,
+            detail: action.ok ? action.message || '完成' : action.message,
             state: action.ok ? 'done' : 'failed',
             startedAt: startedAtOf(tasks, INSTALL_ID, now)
         });

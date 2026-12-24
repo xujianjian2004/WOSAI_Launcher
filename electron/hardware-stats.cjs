@@ -533,11 +533,6 @@ async function gpusInfo(inventory) {
     return mergeGpus(smi, inv && inv.gpus);
 }
 
-async function gpuInfo() {
-    const gpus = await gpusInfo();
-    return gpus[0] || null;
-}
-
 /** ISO timestamp → local "YYYY-MM-DD HH:mm" (null for empty/invalid input). */
 function formatCommitTime(value) {
     if (!value) return null;
@@ -579,7 +574,14 @@ async function pytorchInfo(port) {
  * five seconds, and spawning an interpreter that often would be silly.
  */
 const RUNTIME_TTL_MS = 5 * 60 * 1000;
-let runtimeCache = { at: 0, value: null };
+const RUNTIME_MISSING_TTL_MS = 15 * 1000;
+let runtimeCache = { at: 0, ttl: RUNTIME_TTL_MS, value: null };
+
+// A missing interpreter (or a failed probe) is retried soon so a freshly installed
+// Python shows up without a restart; healthy probes cache for the full 5 minutes.
+function runtimeCacheTtlMs(info, hasPython) {
+    return hasPython && info && info.python ? RUNTIME_TTL_MS : RUNTIME_MISSING_TTL_MS;
+}
 
 // The AI-stack packages a ComfyUI pack is judged by (石头版 keeps the same
 // roster). `|` separates distribution aliases — first installed wins, so the
@@ -630,7 +632,9 @@ const PROBE = [
 ].join('\n');
 
 async function runtimeInfo(comfyDir) {
-    if (runtimeCache.value && Date.now() - runtimeCache.at < RUNTIME_TTL_MS) return runtimeCache.value;
+    if (runtimeCache.value && Date.now() - runtimeCache.at < (runtimeCache.ttl || RUNTIME_TTL_MS)) {
+        return runtimeCache.value;
+    }
 
     const fsSync = require('fs');
     const environment = require('./environment.cjs');
@@ -678,7 +682,7 @@ async function runtimeInfo(comfyDir) {
         torch: parsed.torch || null,
         cuda: parsed.cuda || null,
         cudnn: parsed.cudnn || null,
-        transformers: packages.transformers || parsed.transformers || null,
+        transformers: packages.transformers || null,
         comfy,
         comfyAt,
         kernel,
@@ -689,7 +693,7 @@ async function runtimeInfo(comfyDir) {
     };
     // A missing interpreter is a setup problem, not a transient one: cache it too
     // but retry sooner so installing Python shows up without a restart.
-    runtimeCache = { at: Date.now(), value: runtime };
+    runtimeCache = { at: Date.now(), ttl: runtimeCacheTtlMs(runtime, Boolean(python)), value: runtime };
     return runtime;
 }
 
@@ -728,8 +732,8 @@ module.exports = {
     memoryInfo,
     diskInfo,
     disksInfo,
-    gpuInfo,
     gpusInfo,
+    runtimeCacheTtlMs,
     nvidiaGpusInfo,
     parseSmiGpus,
     normalizeCimGpus,

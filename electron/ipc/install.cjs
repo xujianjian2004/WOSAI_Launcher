@@ -71,9 +71,14 @@ module.exports = function register(ctx) {
     // top level would be overwritten by the stale env values on the next read.
     function persistInstallResult(comfyDir, pythonPath) {
         try {
+            if (!configPath) return false;
             const merged = { ...getSettings(), comfyDir, pythonPath };
             const stored = require('../environments.cjs').collapseActive(merged);
-            if (configPath) fs.writeFileSync(configPath, JSON.stringify(stored, null, 2), 'utf-8');
+            // Stage to a temp file then rename so a crash mid-write cannot leave a
+            // truncated launcher-settings.json behind.
+            const tmp = `${configPath}.tmp`;
+            fs.writeFileSync(tmp, JSON.stringify(stored, null, 2), 'utf-8');
+            fs.renameSync(tmp, configPath);
             if (typeof invalidateSettingsCache === 'function') invalidateSettingsCache();
             return true;
         } catch (error) {
@@ -115,11 +120,24 @@ module.exports = function register(ctx) {
                 token
             })
             .then((result) => {
-                persistInstallResult(result.comfyDir, result.pythonPath);
-                sendLog(`[Install] ComfyUI 安装完成：${result.comfyDir}`, 'system');
+                const persisted = persistInstallResult(result.comfyDir, result.pythonPath);
+                const donePayload = persisted
+                    ? { ok: true, ...result, persisted }
+                    : {
+                          ok: true,
+                          ...result,
+                          persisted,
+                          message:
+                              'ComfyUI 文件已安装完成，但环境配置写入设置文件失败，请在设置页检查保存权限后手动添加环境。'
+                      };
+                if (persisted) {
+                    sendLog(`[Install] ComfyUI 安装完成：${result.comfyDir}`, 'system');
+                } else {
+                    sendLog(`[Install] ${donePayload.message}`, 'error');
+                }
                 const w = targetWin();
-                if (w) w.webContents.send('install-done', { ok: true, ...result });
-                return { ok: true, ...result };
+                if (w) w.webContents.send('install-done', donePayload);
+                return donePayload;
             })
             .catch((error) => {
                 const aborted = error.code === 'CANCELLED';

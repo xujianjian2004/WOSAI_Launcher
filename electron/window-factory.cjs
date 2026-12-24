@@ -101,7 +101,9 @@ function createMainWindow({
         const safe = safeExternalUrl(url);
         if (safe) {
             console.log('[Main] External link clicked:', safe);
-            shell.openExternal(safe);
+            shell.openExternal(safe).catch((error) => {
+                console.warn('[Main] Failed to open external URL:', error?.message || error);
+            });
         }
         return { action: 'deny' }; // Prevent Electron from opening new window
     });
@@ -134,7 +136,9 @@ function createMainWindow({
         if (url.protocol === 'http:' || url.protocol === 'https:') {
             console.log('[Main] Navigating to external URL:', rawUrl);
             event.preventDefault();
-            shell.openExternal(url.toString());
+            shell.openExternal(url.toString()).catch((error) => {
+                console.warn('[Main] Failed to open external URL:', error?.message || error);
+            });
             return;
         }
         // Anything else (javascript:, data:, custom schemes): block outright.

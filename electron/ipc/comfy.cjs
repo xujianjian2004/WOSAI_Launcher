@@ -20,6 +20,10 @@ let comfyProcess = null;
 // pass the `comfyProcess` null-check while the first is still awaiting, then
 // both spawn — the second overwrites the global and orphans the first child.
 let starting = false;
+// True while the user/launcher asked this child to stop: a forced kill exits with
+// a non-zero code and must be reported as 'stopped', not 'crashed'. Reset on close
+// and on each fresh spawn; deliberately NOT cleared on stop success before close.
+let intentionalStop = false;
 // The port this session actually listens on (0 = not running). The launch
 // probe may step away from a busy 8188; every later consumer (hardware
 // panel, port strip, object_info) must follow the real one, not customArgs.
@@ -225,6 +229,7 @@ function registerComfyIpc(ctx) {
             sendLog(`完整命令: ${pythonPath} ${args.join(' ')}`, 'info');
 
             // Spawn Python directly with UTF-8 encoding environment
+            intentionalStop = false;
             comfyProcess = spawn(pythonPath, args, {
                 cwd: comfyDir,
                 stdio: ['ignore', 'pipe', 'pipe'],
@@ -305,6 +310,8 @@ function registerComfyIpc(ctx) {
 
             // Handle process exit
             child.on('close', (code) => {
+                const userRequested = intentionalStop;
+                intentionalStop = false;
                 emitLines(stdoutDecoder.flush(), 'info');
                 emitLines(stderrDecoder.flush(), 'info');
                 if (comfyLog) comfyLog.writeLine(`[launcher] process exited code=${code}`);
@@ -315,7 +322,7 @@ function registerComfyIpc(ctx) {
                 if (comfyProcess === child) comfyProcess = null;
                 runtimePort = 0;
                 teardownSession(deadPid);
-                sendStatus(code === 0 ? 'stopped' : 'crashed', { code });
+                sendStatus(userRequested || code === 0 ? 'stopped' : 'crashed', { code });
             });
 
             // Handle process error
@@ -377,6 +384,7 @@ function registerComfyIpc(ctx) {
                 }
             }
 
+            intentionalStop = true;
             await terminateComfyProcess({
                 pid,
                 isOwnChild: Boolean(comfyProcess),
@@ -390,36 +398,81 @@ function registerComfyIpc(ctx) {
             adoptedPid = 0;
             runtimePort = 0;
             teardownSession(pid);
+            sendStatus('stopped', { code: null });
             sendLog('ComfyUI 已停止', 'system');
             sendLog('所有相关进程已清理', 'info');
         } catch (error) {
+            intentionalStop = false;
             sendLog(`停止失败: ${error.message}`, 'error');
-            comfyProcess = null; // Reset anyway
-            adoptedPid = 0;
-            runtimePort = 0;
-            teardownSession(0);
+            const identity = require('../comfy-identity.cjs');
+            const stillAlive =
+                Boolean(pid) && (typeof identity.pidAlive !== 'function' ? true : identity.pidAlive(pid));
+            if (!stillAlive) {
+                // Process actually exited during the stop; align state with reality.
+                if (comfyProcess && comfyProcess.pid === pid) comfyProcess = null;
+                adoptedPid = 0;
+                runtimePort = 0;
+                teardownSession(pid);
+                sendStatus('stopped', { code: null });
+            } else if (comfyProcess && comfyProcess.pid === pid) {
+                // Child is still alive: keep its handle, log writer and probe intact
+                // and tell the UI it is running again rather than falsely STOPPED.
+                sendStatus('running', { pid: comfyProcess.pid, port: runtimePort });
+            } else if (adoptedPid === pid) {
+                sendStatus('running', { adopted: true, pid, port: runtimePort });
+            } else {
+                sendStatus('stopped', { code: null });
+            }
             throw error;
         }
     });
 
     // Open terminal
     ipcMain.handle('open-terminal', async (event, settings) => {
+        let tempDir = '';
         try {
             const effectiveSettings = mergeWithSavedSettings(settings);
             const comfyDir = getComfyDir(effectiveSettings);
             const envInfo = describeEnvironment(comfyDir, effectiveSettings);
-            const batchPath = path.join(app.getPath('temp'), 'launch_terminal.bat');
+            // Each terminal gets its own staging folder: cmd.exe reads batch files
+            // by byte offset while executing (and `cmd /k` keeps the script open),
+            // so reusing one shared .bat path would corrupt concurrent terminals.
+            tempDir = fs.mkdtempSync(path.join(app.getPath('temp'), 'wosai-term-'));
+            const batchPath = path.join(tempDir, 'launch_terminal.bat');
             const scriptContent = buildTerminalScript({ comfyDir, envInfo, settings: effectiveSettings });
-            fs.writeFileSync(batchPath, scriptContent);
+            fs.writeFileSync(batchPath, scriptContent, 'utf8');
 
             // Spawn the batch file in a new window using 'start'
-            spawn('cmd.exe', ['/c', 'start', 'cmd.exe', '/c', batchPath], {
+            const termChild = spawn('cmd.exe', ['/c', 'start', 'cmd.exe', '/c', batchPath], {
                 detached: true,
-                stdio: 'ignore'
-            }).unref();
+                stdio: 'ignore',
+                windowsHide: true
+            });
+            termChild.unref();
+
+            // Best-effort cleanup once the terminal has started; a still-open batch
+            // file is simply left alone and never shared with future terminals.
+            const cleanupTimer = setTimeout(
+                () => {
+                    try {
+                        fs.rmSync(tempDir, { recursive: true, force: true });
+                    } catch (_cleanupError) {
+                        /* still locked by an active terminal */
+                    }
+                },
+                5 * 60 * 1000
+            );
+            if (typeof cleanupTimer.unref === 'function') cleanupTimer.unref();
 
             sendLog('已打开终端窗口', 'system');
         } catch (error) {
+            if (tempDir) {
+                try {
+                    fs.rmSync(tempDir, { recursive: true, force: true });
+                } catch (_cleanupError) {
+                    /* best effort */
+                }
+            }
             sendLog(`打开终端失败: ${error.message}`, 'error');
             throw error;
         }
@@ -526,6 +579,7 @@ module.exports.getRuntimePort = () => runtimePort;
 module.exports.stopForQuit = async () => {
     if (!comfyProcess) return false;
     const child = comfyProcess;
+    intentionalStop = true;
     comfyProcess = null;
     runtimePort = 0;
     // The child dies with us: seal the log and remove our pidfile so the next

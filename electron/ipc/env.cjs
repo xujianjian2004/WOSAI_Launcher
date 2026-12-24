@@ -4,12 +4,14 @@
 const path = require('path');
 const { spawn, execFile } = require('child_process');
 const { dialog } = require('electron');
-const environment = require('../environment.cjs');
 const envService = require('../env-service.cjs');
 const customNodes = require('../custom-nodes-service.cjs');
 
 // The running pip task is shared by install, cancel and progress reporting.
 let envTask = null;
+// run-update-script (and its requirements.txt fallback) runs pip/git outside
+// runPipTask; sharing this flag makes both paths mutually exclusive.
+let updateScriptRunning = false;
 
 module.exports = function register(ctx) {
     const ipcMain = require('electron').ipcMain;
@@ -59,11 +61,12 @@ module.exports = function register(ctx) {
         settings,
         { label, buildArgs, timeoutMs = 1800000, officialFallback = false }
     ) {
-        if (envTask || isBackupBusy()) return { ok: false, code: 'BUSY' };
+        if (envTask || updateScriptRunning || isBackupBusy()) return { ok: false, code: 'BUSY' };
         // Same hazard the extension update path learned about on 2026-12-23: pip
         // replacing a .pyd/.dll that a running ComfyUI has loaded dies halfway
-        // (WinError 5) after already uninstalling what it replaced. All pip
-        // mutations funnel through here, so one guard covers every entry below.
+        // (WinError 5) after already uninstalling what it replaced. Package pip
+        // mutations funnel through here (and exclude run-update-script via
+        // updateScriptRunning); version-switch maintenance is guarded below.
         if (typeof isComfyRunning === 'function' && isComfyRunning()) {
             sendLog(
                 '[Env] Task refused: stop ComfyUI before pip install/uninstall (locked files would half-mutate the venv).',
@@ -316,20 +319,28 @@ module.exports = function register(ctx) {
         });
     });
 
-    function installRequirements(comfyDir) {
+    // Caller holds updateScriptRunning and has already enforced busy/running guards.
+    function installRequirements(comfyDir, pythonExe) {
         const fs = require('fs');
-        const requirements = path.join(comfyDir, 'requirements.txt');
+        const comfySource = path.join(comfyDir, 'ComfyUI');
+        const requirements = path.join(comfySource, 'requirements.txt');
         if (!fs.existsSync(requirements)) {
-            return { success: false, message: 'requirements.txt 不存在，跳过依赖更新' };
+            return Promise.resolve({
+                success: false,
+                code: 'NO_REQUIREMENTS',
+                message: 'requirements.txt 不存在，跳过依赖更新'
+            });
         }
-        const detected = environment.describe(comfyDir, {}, fs, process.env);
-        const python = detected.python.executable;
-        if (!python || !fs.existsSync(python)) {
-            return { success: false, message: '未找到 Python 解释器，跳过依赖更新' };
+        if (!pythonExe || !fs.existsSync(pythonExe)) {
+            return Promise.resolve({
+                success: false,
+                code: 'MISSING_PYTHON',
+                message: '未找到 Python 解释器，跳过依赖更新'
+            });
         }
         sendLog('正在同步新版本的依赖 (pip install -r requirements.txt)...', 'system');
-        const child = spawn(python, ['-m', 'pip', 'install', '-r', requirements], {
-            cwd: comfyDir,
+        const child = spawn(pythonExe, ['-m', 'pip', 'install', '-r', requirements], {
+            cwd: comfySource,
             stdio: ['ignore', 'pipe', 'pipe'],
             windowsHide: true,
             env: { ...process.env, PYTHONIOENCODING: 'utf-8', PYTHONUTF8: '1' }
@@ -361,64 +372,79 @@ module.exports = function register(ctx) {
 
     ipcMain.handle('run-update-script', async () => {
         const fs = require('fs');
-        const comfyDir = getComfyDir();
+        if (envTask || updateScriptRunning || (typeof isBackupBusy === 'function' && isBackupBusy())) {
+            return { success: false, code: 'BUSY', message: '已有依赖安装或更新任务正在进行中' };
+        }
+        if (typeof isComfyRunning === 'function' && isComfyRunning()) {
+            sendLog('[Update Script] 已拒绝：ComfyUI 正在运行，请先停止再执行依赖更新。', 'error');
+            return {
+                success: false,
+                code: 'COMFY_RUNNING',
+                message: 'ComfyUI 正在运行，请先停止后再执行依赖更新'
+            };
+        }
+        const effective = mergeWithSavedSettings({});
+        const comfyDir = getComfyDir(effective);
+        const { pythonExe } = resolvePythonForSettings(effective);
         const updateBatPath = path.join(comfyDir, 'update', 'update_comfyui.bat');
 
-        console.log('[Update Script] Checking for:', updateBatPath);
+        updateScriptRunning = true;
+        try {
+            if (!fs.existsSync(updateBatPath)) {
+                // Only the portable package ships update/update_comfyui.bat. Desktop and
+                // 秋枼 / 绘世 installs manage ComfyUI as a git checkout, so the equivalent
+                // action after a version switch is installing that version's requirements.
+                return await installRequirements(comfyDir, pythonExe);
+            }
 
-        if (!fs.existsSync(updateBatPath)) {
-            // Only the portable package ships update/update_comfyui.bat. Desktop and
-            // 秋枼 / 绘世 installs manage ComfyUI as a git checkout, so the equivalent
-            // action after a version switch is installing that version's requirements.
-            return installRequirements(comfyDir);
+            return await new Promise((resolve) => {
+                // Execute the bat file and wait for completion
+                const updateProcess = spawn('cmd.exe', ['/c', updateBatPath], {
+                    cwd: path.join(comfyDir, 'update'),
+                    stdio: ['ignore', 'pipe', 'pipe'],
+                    windowsHide: true
+                });
+
+                // Bound accumulated output; full lines are already streamed via sendLog.
+                let output = '';
+                let errorOutput = '';
+
+                updateProcess.stdout.on('data', (data) => {
+                    const text = data.toString();
+                    output = (output + text).slice(-65536);
+                    const trimmed = text.trim();
+                    if (trimmed) sendLog(trimmed, 'info');
+                });
+
+                updateProcess.stderr.on('data', (data) => {
+                    const text = data.toString();
+                    errorOutput = (errorOutput + text).slice(-65536);
+                    const trimmed = text.trim();
+                    if (trimmed) sendLog(trimmed, 'error');
+                });
+
+                updateProcess.on('close', (code) => {
+                    if (code === 0) {
+                        sendLog('更新脚本执行完成', 'system');
+                        resolve({ success: true, message: '更新脚本执行成功', output });
+                    } else {
+                        sendLog(`更新脚本执行失败，退出码: ${code}`, 'error');
+                        resolve({
+                            success: false,
+                            message: `更新脚本执行失败，退出码: ${code}`,
+                            error: errorOutput
+                        });
+                    }
+                });
+
+                updateProcess.on('error', (err) => {
+                    sendLog(`更新脚本执行出错: ${err.message}`, 'error');
+                    resolve({ success: false, message: err.message });
+                });
+            });
+        } finally {
+            updateScriptRunning = false;
         }
-
-        return new Promise((resolve) => {
-            console.log('[Update Script] Executing:', updateBatPath);
-
-            // Execute the bat file and wait for completion
-            const updateProcess = spawn('cmd.exe', ['/c', updateBatPath], {
-                cwd: path.join(comfyDir, 'update'),
-                stdio: ['ignore', 'pipe', 'pipe'],
-                windowsHide: true
-            });
-
-            let output = '';
-            let errorOutput = '';
-
-            updateProcess.stdout.on('data', (data) => {
-                const text = data.toString();
-                output += text;
-                sendLog(text.trim(), 'info');
-            });
-
-            updateProcess.stderr.on('data', (data) => {
-                const text = data.toString();
-                errorOutput += text;
-                sendLog(text.trim(), 'error');
-            });
-
-            updateProcess.on('close', (code) => {
-                console.log('[Update Script] Process exited with code:', code);
-                if (code === 0) {
-                    sendLog('更新脚本执行完成', 'system');
-                    resolve({ success: true, message: '更新脚本执行成功', output });
-                } else {
-                    sendLog(`更新脚本执行失败，退出码: ${code}`, 'error');
-                    resolve({
-                        success: false,
-                        message: `更新脚本执行失败，退出码: ${code}`,
-                        error: errorOutput
-                    });
-                }
-            });
-
-            updateProcess.on('error', (err) => {
-                console.error('[Update Script] Error:', err);
-                sendLog(`更新脚本执行出错: ${err.message}`, 'error');
-                resolve({ success: false, message: err.message });
-            });
-        });
     });
 };
 

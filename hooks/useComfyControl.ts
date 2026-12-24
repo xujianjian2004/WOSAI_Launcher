@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AppStatus, RunMode } from '../types';
 import type { AppSettings } from '../types';
+import { errorMessage } from '../services/errorText';
 import type { AddLog } from './useLogs';
 import type { Notify, Translate } from './types';
 
@@ -62,24 +63,31 @@ export function useComfyControl({ settings, addLog, notify, t }: ComfyControlOpt
                 }, 1000);
             }
         } catch (e) {
+            const message = errorMessage(e);
             setStatus(AppStatus.STOPPED);
-            addLog(t('app.startFailed', { message: String(e) }), 'error');
-            notify({ text: String(e), tone: 'error' });
+            addLog(t('app.startFailed', { message }), 'error');
+            notify({ text: message, tone: 'error' });
         }
     };
 
     const handleStop = async () => {
         setStatus(AppStatus.STOPPING);
+        if (!window.electronAPI) {
+            setTimeout(() => setStatus(AppStatus.STOPPED), 1000);
+            return;
+        }
         try {
-            if (window.electronAPI) {
-                await window.electronAPI.stopComfy();
-            } else {
-                setTimeout(() => setStatus(AppStatus.STOPPED), 1000);
-            }
-        } finally {
-            // The process-exit event also lands here; setting it twice is harmless
-            // and guarantees the button never stays stuck in "stopping".
-            setStatus(AppStatus.STOPPED);
+            await window.electronAPI.stopComfy();
+            // The comfy-status('stopped') push also lands here; only advance when
+            // still in STOPPING so we never stomp a newer status event.
+            setStatus((prev) => (prev === AppStatus.STOPPING ? AppStatus.STOPPED : prev));
+        } catch (e) {
+            // The backend keeps the live child handle and emits the real current
+            // phase (running / stopped) on failure. Forcing STOPPED here would
+            // falsely show a still-running ComfyUI as stopped.
+            const message = errorMessage(e);
+            addLog(t('app.operationFailed', { message }), 'error');
+            notify({ text: message, tone: 'error' });
         }
     };
 
@@ -99,7 +107,13 @@ export function useComfyControl({ settings, addLog, notify, t }: ComfyControlOpt
     const handleOpenCmd = async () => {
         if (window.electronAPI) {
             addLog(t('app.openTerminal'), 'system');
-            await window.electronAPI.openTerminal(settings);
+            try {
+                await window.electronAPI.openTerminal(settings);
+            } catch (e) {
+                const message = errorMessage(e);
+                addLog(t('app.operationFailed', { message }), 'error');
+                notify({ text: message, tone: 'error' });
+            }
         } else {
             alert(t('app.terminalDesktopOnly'));
         }

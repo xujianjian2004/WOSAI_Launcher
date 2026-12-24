@@ -7,10 +7,43 @@ const fs = require('fs');
 const path = require('path');
 const upgrade = require('../upgrade-service.cjs');
 
+// In-place upgrade and source sync both rewrite ComfyUI/ and must never overlap.
+let kernelBusy = false;
+
 module.exports = function register(ctx) {
     const ipcMain = require('electron').ipcMain;
-    const { mergeWithSavedSettings, getComfyDir, describeEnvironment, getLauncherDir, sendLog, getSettings } =
-        ctx;
+    const {
+        mergeWithSavedSettings,
+        getComfyDir,
+        describeEnvironment,
+        getLauncherDir,
+        sendLog,
+        getSettings,
+        isComfyRunning,
+        isEnvBusy,
+        isBackupBusy
+    } = ctx;
+
+    function kernelGuardFailure(extra = {}) {
+        if (kernelBusy) {
+            return { ok: false, code: 'BUSY', message: '已有内核升级或源码同步任务进行中', ...extra };
+        }
+        if (typeof isComfyRunning === 'function' && isComfyRunning()) {
+            return {
+                ok: false,
+                code: 'COMFY_RUNNING',
+                message: '请先停止 ComfyUI 再执行内核升级或源码同步',
+                ...extra
+            };
+        }
+        if (
+            (typeof isEnvBusy === 'function' && isEnvBusy()) ||
+            (typeof isBackupBusy === 'function' && isBackupBusy())
+        ) {
+            return { ok: false, code: 'BUSY', message: '环境安装或备份任务进行中，请稍后再试', ...extra };
+        }
+        return null;
+    }
 
     function resolve(settings) {
         const effective = mergeWithSavedSettings(settings || {});
@@ -39,16 +72,23 @@ module.exports = function register(ctx) {
             return { ok: false, code: 'NO_GIT', message: '未找到 Git 可执行文件', rollback: { note: '' } };
         if (!r.python || !fs.existsSync(String(r.python)))
             return { ok: false, code: 'NO_PYTHON', message: '未找到 Python 解释器', rollback: { note: '' } };
-        // Reset the shared cancel flag: a previous cancel would otherwise make
-        // every later upgrade fail immediately at the backup phase.
+        const targetRef = String(ref || '').trim();
+        if (!upgrade.isValidRef(targetRef)) {
+            return { ok: false, code: 'BAD_REF', message: '版本引用不合法', rollback: { note: '' } };
+        }
+        const guardFail = kernelGuardFailure({ rollback: { note: '' } });
+        if (guardFail) return guardFail;
+        kernelBusy = true;
+        // Reset the shared cancel flag only once we hold the single-flight lock,
+        // so one upgrade can never clear a running upgrade's cancel token.
         cancelRef.cancelled = false;
-        sendLog(`[Kernel] 就地升级开始：目标 ${ref}`, 'system');
+        sendLog(`[Kernel] 就地升级开始：目标 ${targetRef}`, 'system');
         try {
             const result = await upgrade.upgradeInPlace({
                 comfyDir: r.comfyDir,
                 gitExe: r.git,
                 pythonExe: r.python,
-                ref,
+                ref: targetRef,
                 launcherDir: getLauncherDir(),
                 mirror: r.effective.usePypiMirror ? r.effective.pypiMirrorUrl : '',
                 onStep: (step) => sendLog(`[Kernel] ${step.message || step.phase}`, 'info'),
@@ -69,19 +109,29 @@ module.exports = function register(ctx) {
                 message: error.message,
                 rollback: { note: '' }
             };
+        } finally {
+            kernelBusy = false;
         }
     });
 
     ipcMain.handle('kernel-sync-source', async (event, settings, ref) => {
+        let r;
         try {
-            const r = resolve(settings);
-            const s = getSettings();
-            const tag = String(ref || 'master').replace(/^v/, '');
-            // The tag is interpolated into the GitHub archive path; restrict it to
-            // safe ref characters so it cannot inject path segments or query/fragment.
-            if (!/^[0-9A-Za-z._\-]+$/.test(tag)) {
-                return { ok: false, code: 'BAD_REF', message: '版本引用不合法' };
-            }
+            r = resolve(settings);
+        } catch (error) {
+            return { ok: false, message: error.message, code: error.code || 'RESOLVE_FAILED' };
+        }
+        const s = getSettings();
+        const tag = String(ref || 'master').replace(/^v/, '');
+        // The tag is interpolated into the GitHub archive path; restrict it to
+        // safe ref characters so it cannot inject path segments or query/fragment.
+        if (!/^[0-9A-Za-z._\-]+$/.test(tag)) {
+            return { ok: false, code: 'BAD_REF', message: '版本引用不合法' };
+        }
+        const guardFail = kernelGuardFailure();
+        if (guardFail) return guardFail;
+        kernelBusy = true;
+        try {
             const asset = `refs/${/^\d/.test(tag) ? 'tags/v' + tag : 'heads/' + tag}.zip`;
             const direct = `https://github.com/comfyanonymous/ComfyUI/archive/${asset}`;
             const candidates = [];
@@ -107,7 +157,9 @@ module.exports = function register(ctx) {
             try {
                 for await (const chunk of raced.response.body) {
                     if (streamError) throw streamError;
-                    stream.write(Buffer.from(chunk));
+                    if (!stream.write(Buffer.from(chunk))) {
+                        await new Promise((resolveDrain) => stream.once('drain', resolveDrain));
+                    }
                 }
                 stream.end();
                 await new Promise((resolve) => {
@@ -136,6 +188,8 @@ module.exports = function register(ctx) {
         } catch (error) {
             sendLog(`[Kernel] 源码同步失败：${error.message}`, 'error');
             return { ok: false, message: error.message, code: error.code || 'SYNC_FAILED' };
+        } finally {
+            kernelBusy = false;
         }
     });
 

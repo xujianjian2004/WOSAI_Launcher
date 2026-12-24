@@ -70,6 +70,53 @@ test('apply refuses to clobber a hand-authored yaml unless forced', () => {
     }
 });
 
+test('buildYaml strips newlines and quotes YAML keywords, numbers and indicators', () => {
+    const text = service.buildYaml([
+        {
+            id: '1',
+            name: 'evil\nname: x',
+            enabled: true,
+            basePath: 'D:/Models\n\nhacked:\n  base_path: /evil',
+            mapping: {
+                checkpoints: 'yes',
+                loras: '-leading-dash',
+                vae: 'on',
+                upscale_models: '[brackets]',
+                embeddings: 'null'
+            }
+        }
+    ]);
+    // Physical line count must match a clean single-library document and only ONE
+    // `  base_path:` line may exist — newlines in values cannot split YAML nodes.
+    const cleanLines = service
+        .buildYaml([
+            {
+                id: '1',
+                name: 'evil',
+                enabled: true,
+                basePath: 'D:/Models',
+                mapping: {
+                    checkpoints: 'x',
+                    loras: 'x',
+                    vae: 'x',
+                    upscale_models: 'x',
+                    embeddings: 'x'
+                }
+            }
+        ])
+        .trimEnd()
+        .split('\n').length;
+    const physicalLines = text.trimEnd().split('\n');
+    assert.strictEqual(physicalLines.length, cleanLines, 'no extra YAML lines injected');
+    assert.strictEqual(physicalLines.filter((line) => /^ {2}base_path:/.test(line)).length, 1);
+    assert.ok(physicalLines.every((line) => !line.trimStart().startsWith('hacked:')));
+    assert.match(text, /checkpoints: "yes"/);
+    assert.match(text, /loras: "-leading-dash"/);
+    assert.match(text, /vae: "on"/);
+    assert.match(text, /upscale_models: "\[brackets\]"/);
+    assert.match(text, /embeddings: "null"/);
+});
+
 test('discover recognises SD-WebUI aliases and nested models/ folders', () => {
     const dir = tempComfy();
     try {

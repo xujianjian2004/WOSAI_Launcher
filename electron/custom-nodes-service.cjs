@@ -583,7 +583,6 @@ module.exports = {
     refs,
     checkout,
     searchRegistry,
-    installDependencies,
     lockedDependencyError,
     parseRequirements,
     checkRequirements

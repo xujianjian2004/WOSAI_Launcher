@@ -11,13 +11,22 @@ export type Translate = (key: string) => string;
 
 /** Safely extract a display message from an unknown catch binding. */
 export function errorMessage(error: unknown): string {
-    if (error instanceof Error) return error.message;
-    if (typeof error === 'string') return error;
-    if (error && typeof error === 'object' && 'message' in error) {
+    let raw: string;
+    if (error instanceof Error) raw = error.message;
+    else if (typeof error === 'string') raw = error;
+    else if (error && typeof error === 'object' && 'message' in error) {
         const message = (error as { message?: unknown }).message;
-        if (typeof message === 'string') return message;
+        raw = typeof message === 'string' ? message : String(error);
+    } else {
+        raw = String(error);
     }
-    return String(error);
+    // Electron wraps ipcRenderer.invoke rejections as:
+    // "Error invoking remote method '<channel>': Error: <original message>"
+    const cleaned = raw
+        .replace(/^Error invoking remote method '[^']*':\s*/, '')
+        .replace(/^Error:\s*/, '')
+        .trim();
+    return cleaned || raw;
 }
 
 export function resolveError(

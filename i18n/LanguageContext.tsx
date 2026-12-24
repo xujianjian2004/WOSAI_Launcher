@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSt
 import zhShell from './zh/shell.json';
 import zhSettings from './zh/settings.json';
 import zhSystem from './zh/system.json';
+import { interpolate } from './interpolate';
 
 // 支持的语言类型
 export type Language = 'zh' | 'zh-TW' | 'en';
@@ -48,11 +49,28 @@ const LanguageContext = createContext<LanguageContextType | undefined>(undefined
 // 存储 key
 const STORAGE_KEY = 'launcher_language';
 
+// localStorage 在受限存储策略下读写都可能抛异常，兜底回落默认语言即可。
+function readStoredLanguage(): string | null {
+    try {
+        return localStorage.getItem(STORAGE_KEY);
+    } catch (_error) {
+        return null;
+    }
+}
+
+function writeStoredLanguage(lang: Language): void {
+    try {
+        localStorage.setItem(STORAGE_KEY, lang);
+    } catch (_error) {
+        /* 存储不可用时仅保持内存中的语言状态 */
+    }
+}
+
 // Provider 组件
 export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
     // 从 localStorage 读取，默认中文
     const [language, setLanguageState] = useState<Language>(() => {
-        const saved = localStorage.getItem(STORAGE_KEY);
+        const saved = readStoredLanguage();
         // Earlier builds stored a two-language value; anything that is not a
         // known locale falls back to Simplified rather than breaking the UI.
         if (saved === 'en' || saved === 'zh' || saved === 'zh-TW') return saved;
@@ -88,7 +106,7 @@ export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }
     // 切换语言时保存到 localStorage
     const setLanguage = (lang: Language) => {
         setLanguageState(lang);
-        localStorage.setItem(STORAGE_KEY, lang);
+        writeStoredLanguage(lang);
     };
 
     useEffect(() => {
@@ -115,15 +133,8 @@ export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }
                 }
             }
 
-            let text = typeof result === 'string' ? result : key;
-
-            if (params) {
-                Object.entries(params).forEach(([k, v]) => {
-                    text = text.replace(new RegExp(`\\{\\{${k}\\}\\}`, 'g'), String(v));
-                });
-            }
-
-            return text;
+            const text = typeof result === 'string' ? result : key;
+            return interpolate(text, params);
         },
         [dict]
     );

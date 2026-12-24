@@ -55,16 +55,25 @@ function createModelSymlink({ comfyRoot, sourcePath, fsImpl = fs }) {
         return { success: false, message: 'settings.messages.sourceDirNotExist' };
     }
 
-    if (fsImpl.existsSync(targetPath)) {
-        const stats = fsImpl.lstatSync(targetPath);
-        if (stats.isSymbolicLink()) {
-            fsImpl.unlinkSync(targetPath);
-        } else {
-            return { success: false, message: 'settings.messages.targetDirExists' };
-        }
-    }
-
     try {
+        // lstat (not existsSync) so a dangling junction/symlink whose target folder
+        // was deleted is still detected and replaced instead of failing with EEXIST.
+        let targetEntryExists = true;
+        try {
+            fsImpl.lstatSync(targetPath);
+        } catch (statError) {
+            if (statError && statError.code === 'ENOENT') targetEntryExists = false;
+            else throw statError;
+        }
+        if (targetEntryExists) {
+            const stats = fsImpl.lstatSync(targetPath);
+            if (stats.isSymbolicLink()) {
+                fsImpl.unlinkSync(targetPath);
+            } else {
+                return { success: false, message: 'settings.messages.targetDirExists' };
+            }
+        }
+
         // A junction needs no elevation, unlike mklink /D (which also used to
         // interpolate paths into a shell string).
         try {

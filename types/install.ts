@@ -30,6 +30,7 @@ export interface InstallResult {
     code?: string;
     message?: string;
     cancelled?: boolean;
+    persisted?: boolean;
     comfyDir?: string;
     pythonPath?: string;
 }

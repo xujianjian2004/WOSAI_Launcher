@@ -369,7 +369,6 @@
         "manage": "Manage environments…",
         "setActive": "Set as current",
         "current": "Current",
-        "switch": "Switch environment",
         "add": "Add environment",
         "remove": "Remove",
         "switched": "Switched to “{{name}}”",

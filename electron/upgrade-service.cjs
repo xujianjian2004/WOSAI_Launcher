@@ -85,8 +85,16 @@ function run(cmd, args, opts = {}) {
     });
 }
 
-function git(gitExe, cwd, args) {
-    return run(gitExe, ['-C', cwd, ...args]);
+/**
+ * Validate a checkout target before it reaches git argv. Leading dashes, extra
+ * words, `..` and control characters are rejected so `ref` can never be parsed
+ * by git as an option (like `-f`) or a pathspec separator.
+ */
+function isValidRef(ref) {
+    if (typeof ref !== 'string' || !ref || ref.length > 200 || ref.trim() !== ref) return false;
+    if (ref.includes('..') || ref.includes('@{') || ref.endsWith('/')) return false;
+    if (ref.endsWith('.') || /\.lock(?:$|\/)/.test(ref)) return false;
+    return /^[A-Za-z0-9_][A-Za-z0-9._/-]*$/.test(ref);
 }
 
 /**
@@ -102,12 +110,17 @@ async function upgradeInPlace({
     launcherDir,
     mirror = '',
     onStep = () => {},
-    cancelRef = null
+    cancelRef = null,
+    runImpl = run
 }) {
     const repo = path.join(comfyDir, 'ComfyUI');
     if (!fs.existsSync(path.join(repo, '.git'))) {
         throw Object.assign(new Error('该安装不是 git 仓库，请改用「源码包同步」'), { code: 'NOT_A_REPO' });
     }
+    if (!isValidRef(ref)) {
+        throw Object.assign(new Error('版本引用不合法'), { code: 'BAD_REF' });
+    }
+    const runGit = (args) => runImpl(gitExe, ['-C', repo, ...args]);
     const backups = path.join(launcherDir, '.launcher', 'upgrade-backups');
     fs.mkdirSync(backups, { recursive: true });
     const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
@@ -123,8 +136,8 @@ async function upgradeInPlace({
     try {
         // 1. snapshot: commit + package set
         onStep({ phase: 'backup', message: '正在备份 Python 环境' });
-        oldCommit = (await git(gitExe, repo, ['rev-parse', 'HEAD'])).trim();
-        const freeze = await run(pythonExe, ['-m', 'pip', 'freeze']);
+        oldCommit = (await runGit(['rev-parse', 'HEAD'])).trim();
+        const freeze = await runImpl(pythonExe, ['-m', 'pip', 'freeze']);
         fs.writeFileSync(manifest, freeze, 'utf8');
         steps.push({ phase: 'backup', ok: true, manifest, oldCommit });
 
@@ -132,9 +145,9 @@ async function upgradeInPlace({
         phase = 'git';
         guard();
         onStep({ phase: 'git', message: `正在切换到 ${ref}` });
-        await git(gitExe, repo, ['fetch', 'origin', '--tags']);
+        await runGit(['fetch', 'origin', '--tags']);
         guard();
-        await git(gitExe, repo, ['checkout', String(ref)]);
+        await runGit(['checkout', String(ref), '--']);
         steps.push({ phase: 'git', ok: true, ref });
 
         // 3. deps: requirements of the new kernel
@@ -144,27 +157,37 @@ async function upgradeInPlace({
         const req = path.join(repo, 'requirements.txt');
         if (fs.existsSync(req)) {
             const { pipArgs } = require('./env-service.cjs');
-            await run(pythonExe, pipArgs('install', ['-r', req], mirror));
+            // pip 在失败退出前可能已经卸载/替换了部分包，必须在发起安装前标记，
+            // 否则失败进入 catch 时 pipRan 仍为 false，依赖快照恢复永远不会执行。
             pipRan = true;
+            await runImpl(pythonExe, pipArgs('install', ['-r', req], mirror));
         }
         steps.push({ phase: 'pip', ok: true });
         return { ok: true, oldCommit, manifest, steps };
     } catch (error) {
-        if (error.code === 'CANCELLED') {
-            // a cancel behaves like a failure at whatever phase we reached
-        }
         const plan = rollbackPlan(phase);
         const rollback = { attempted: plan.git || plan.pip, gitOk: false, pipOk: false, note: plan.note };
-        try {
-            if (plan.git && oldCommit) await git(gitExe, repo, ['checkout', oldCommit]);
-            rollback.gitOk = plan.git;
-            if (plan.pip && pipRan && fs.existsSync(manifest)) {
-                const { pipArgs } = require('./env-service.cjs');
-                await run(pythonExe, pipArgs('install', ['-r', manifest], mirror));
-                rollback.pipOk = true;
+        // git 与 pip 回滚各自独立执行：一项回滚失败不能连累另一项被跳过。
+        const rbErrors = [];
+        if (plan.git && oldCommit) {
+            try {
+                await runGit(['checkout', oldCommit, '--']);
+                rollback.gitOk = true;
+            } catch (rbError) {
+                rbErrors.push(`内核回滚失败：${rbError.message}`);
             }
-        } catch (rbError) {
-            rollback.note = `自动回滚失败：${rbError.message}（快照在 ${manifest}，可手动恢复）`;
+        }
+        if (plan.pip && pipRan && fs.existsSync(manifest)) {
+            try {
+                const { pipArgs } = require('./env-service.cjs');
+                await runImpl(pythonExe, pipArgs('install', ['-r', manifest], mirror));
+                rollback.pipOk = true;
+            } catch (rbError) {
+                rbErrors.push(`依赖恢复失败：${rbError.message}`);
+            }
+        }
+        if (rbErrors.length) {
+            rollback.note = `${rbErrors.join('；')}（快照在 ${manifest}，可手动恢复）`;
         }
         return { ok: false, message: error.message, phase, rollback, oldCommit, manifest };
     }
@@ -256,6 +279,7 @@ module.exports = {
     PROTECTED_TOPLEVEL,
     SYNC_INCLUDE,
     rollbackPlan,
+    isValidRef,
     upgradeInPlace,
     syncSource,
     frontendHistoryFile,

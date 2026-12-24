@@ -125,3 +125,65 @@ test('relative openDirectory still opens local dirs', async () => {
     assert.strictEqual(result.targetPath, path.join(path.resolve(root), 'ComfyUI', 'input'));
     assert.deepStrictEqual(shell.calls, [result.targetPath]);
 });
+
+test('createModelSymlink replaces a dangling junction instead of failing with EEXIST', (t) => {
+    if (process.platform !== 'win32') t.skip('junction test runs on Windows');
+    const os = require('node:os');
+    const { createModelSymlink } = require('../electron/fs-actions.cjs');
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wosai-symlink-'));
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+    const root = path.join(dir, 'pack');
+    const comfyDir = path.join(root, 'ComfyUI');
+    const targetPath = path.join(comfyDir, 'models');
+    const sourcePath = path.join(dir, 'shared-models');
+    const oldTarget = path.join(dir, 'deleted-target');
+    fs.mkdirSync(comfyDir, { recursive: true });
+    fs.mkdirSync(sourcePath, { recursive: true });
+    fs.mkdirSync(oldTarget, { recursive: true });
+    fs.symlinkSync(oldTarget, targetPath, 'junction');
+    fs.rmdirSync(oldTarget); // target removed -> dangling junction
+    assert.strictEqual(fs.existsSync(targetPath), false, 'existsSync follows the dead target');
+
+    const res = createModelSymlink({ comfyRoot: root, sourcePath });
+    assert.strictEqual(res.success, true, JSON.stringify(res));
+    assert.strictEqual(fs.realpathSync(targetPath), fs.realpathSync(sourcePath));
+});
+
+test('createModelSymlink refuses real directories and catches unlink errors', (t) => {
+    const os = require('node:os');
+    const { createModelSymlink } = require('../electron/fs-actions.cjs');
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wosai-symlink-refuse-'));
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+    const root = path.join(dir, 'pack');
+    const comfyDir = path.join(root, 'ComfyUI');
+    const targetPath = path.join(comfyDir, 'models');
+    const sourcePath = path.join(dir, 'src');
+    fs.mkdirSync(targetPath, { recursive: true });
+    fs.mkdirSync(sourcePath, { recursive: true });
+
+    const refused = createModelSymlink({ comfyRoot: root, sourcePath });
+    assert.strictEqual(refused.success, false);
+    assert.strictEqual(refused.message, 'settings.messages.targetDirExists');
+    assert.ok(fs.statSync(targetPath).isDirectory(), 'real directory untouched');
+
+    // Existing symlink whose unlink fails must return {success:false}, never throw.
+    const targetLink = path.join(dir, 'linked-root');
+    fs.mkdirSync(comfyDir, { recursive: true });
+    fs.rmSync(targetPath, { recursive: true, force: true });
+    fs.symlinkSync(sourcePath, targetLink, 'junction');
+    fs.unlinkSync(targetLink);
+    fs.symlinkSync(sourcePath, targetPath, 'junction');
+    const fsImpl = Object.create(fs, {
+        unlinkSync: {
+            value: () => {
+                throw new Error('EPERM: operation not permitted, unlink');
+            }
+        }
+    });
+    const failed = createModelSymlink({ comfyRoot: root, sourcePath, fsImpl });
+    assert.strictEqual(failed.success, false);
+    assert.strictEqual(failed.message, 'settings.messages.symlinkCreateFailed');
+    assert.strictEqual(failed.error, 'EPERM: operation not permitted, unlink');
+});

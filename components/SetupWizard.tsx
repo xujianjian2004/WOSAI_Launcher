@@ -299,6 +299,11 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({ settings, onClose, onI
                                     {t('install.doneTitle')}
                                 </div>
                                 <div className="text-sm text-ink-muted break-all">{result.comfyDir}</div>
+                                {result.persisted === false && result.message && (
+                                    <div className="mt-2 text-sm text-statusWarning max-w-[460px] break-words">
+                                        {result.message}
+                                    </div>
+                                )}
                                 <div className="mt-1 flex items-center gap-2">
                                     <button onClick={finish} className="ui-btn-primary px-5 py-2">
                                         {t('install.finish')}

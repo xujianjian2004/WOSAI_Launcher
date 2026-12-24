@@ -142,13 +142,28 @@ function sanitizeKey(name, fallbackId) {
     return base || `library_${fallbackId}`;
 }
 
+// Strip characters that must never appear inside a YAML path/value (newlines,
+// control codes, Unicode line/paragraph separators) before serialising.
+const YAML_FORBIDDEN_CHARS = /[\u0000-\u001F\u007F\u2028\u2029]/g;
+
+function stripYamlControlChars(value) {
+    return String(value).replace(YAML_FORBIDDEN_CHARS, '');
+}
+
 function needsQuote(value) {
-    return /[:#&*!|>'"%@`]|^\s|\s$/.test(value) || value === '';
+    if (value === '') return true;
+    if (/[:#&*!|>'"%@`]/.test(value) || /^[-?{[,\s]/.test(value) || /\s$/.test(value)) return true;
+    // Quote YAML bool/null keywords and bare numbers so string paths are not coerced.
+    if (/^(?:~|null|true|false|yes|no|on|off)$/i.test(value)) return true;
+    if (/^-?\d+(?:\.\d+)?$/.test(value)) return true;
+    return false;
 }
 
 function yamlValue(value) {
-    const text = String(value);
-    return needsQuote(text) ? `"${text.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"` : text;
+    const text = stripYamlControlChars(value);
+    // JSON.stringify produces valid YAML 1.2 double-quoted scalars: quotes, backslashes
+    // and any control characters are escaped on a single physical line.
+    return needsQuote(text) ? JSON.stringify(text) : text;
 }
 
 /**

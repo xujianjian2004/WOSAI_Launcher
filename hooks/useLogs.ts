@@ -25,15 +25,16 @@ export function useLogs() {
     const logSeq = useRef(0);
     const addLogEntries = useCallback((entries: LogBatchEntry[]) => {
         if (!entries.length) return;
+        // Allocate ids outside the updater so the state updater stays pure
+        // (StrictMode double-invokes updaters and would otherwise skip id numbers).
+        const mapped = entries.map((e) => ({
+            id: ++logSeq.current,
+            timestamp: new Date(e.ts || Date.now()).toLocaleTimeString('zh-CN', { hour12: false }),
+            message: e.message,
+            type: e.type
+        }));
         setLogs((prev) => {
-            const next = prev.concat(
-                entries.map((e) => ({
-                    id: ++logSeq.current,
-                    timestamp: new Date(e.ts || Date.now()).toLocaleTimeString('zh-CN', { hour12: false }),
-                    message: e.message,
-                    type: e.type
-                }))
-            );
+            const next = prev.concat(mapped);
             // Keep the buffer bounded so a long session cannot freeze the renderer.
             return next.length > MAX_LOGS ? next.slice(next.length - MAX_LOGS) : next;
         });
@@ -56,11 +57,12 @@ export function useLogs() {
     }, [logs]);
 
     const handleUndoClear = useCallback(() => {
-        setClearedSnapshot((snapshot) => {
-            if (snapshot) setLogs(snapshot);
-            return null;
-        });
-    }, []);
+        // Never call setLogs inside another state updater (React requires pure updaters).
+        if (clearedSnapshot) {
+            setLogs(clearedSnapshot);
+            setClearedSnapshot(null);
+        }
+    }, [clearedSnapshot]);
 
     useEffect(() => {
         if (!clearedSnapshot) return;

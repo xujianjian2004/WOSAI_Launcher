@@ -369,7 +369,6 @@
     "manage": "管理環境…",
     "setActive": "設為目前",
     "current": "目前環境",
-    "switch": "切換環境",
     "add": "新增環境",
     "remove": "移除",
     "switched": "已切換到「{{name}}」",

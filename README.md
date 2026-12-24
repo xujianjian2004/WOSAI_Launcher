@@ -169,7 +169,7 @@ npm run build        # tsc 类型检查 + vite 产物构建
 ### 测试
 
 ```bash
-npm test                       # 全部测试：391 项
+npm test                       # 全部测试：417 项
 node --test scripts/*.test.cjs  # 同上
 ```
 

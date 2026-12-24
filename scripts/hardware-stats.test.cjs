@@ -335,3 +335,9 @@ test('commit timestamps format as local YYYY-MM-DD HH:mm', () => {
     assert.strictEqual(hardware.formatCommitTime(''), null);
     assert.strictEqual(hardware.formatCommitTime('not-a-date'), null);
 });
+
+test('runtimeCacheTtlMs uses short retry TTL when interpreter is missing or probe failed', () => {
+    assert.strictEqual(hardware.runtimeCacheTtlMs({ python: '3.12.7' }, true), 5 * 60 * 1000);
+    assert.strictEqual(hardware.runtimeCacheTtlMs({ python: null }, true), 15 * 1000);
+    assert.strictEqual(hardware.runtimeCacheTtlMs({ python: null }, false), 15 * 1000);
+});

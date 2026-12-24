@@ -8,21 +8,35 @@
  */
 const { execFile } = require('child_process');
 
-async function terminateComfyProcess({ pid, isOwnChild, ownProcess, comfyDir, identity, sendLog }) {
+async function terminateComfyProcess({
+    pid,
+    isOwnChild,
+    ownProcess,
+    comfyDir,
+    identity,
+    sendLog,
+    exitWaitMs = 2400
+}) {
     if (process.platform === 'win32') {
         // Kill ONLY the specific python process, NOT the entire tree (the browser
-        // must survive). execFile with an integer PID: no shell.
+        // must survive). execFile with an integer PID: no shell. windowsHide avoids
+        // a console window flash; timeout prevents a hung taskkill from blocking forever.
         await new Promise((resolve) => {
             const safePid = Number.isInteger(pid) ? pid : 0;
             if (safePid <= 0) {
                 resolve();
                 return;
             }
-            execFile('taskkill', ['/pid', String(safePid), '/f'], (error, stdout) => {
-                if (error) console.error('Taskkill error:', error);
-                if (stdout) console.log('Taskkill output:', stdout);
-                resolve();
-            });
+            execFile(
+                'taskkill',
+                ['/pid', String(safePid), '/f'],
+                { windowsHide: true, timeout: 10000 },
+                (error, stdout) => {
+                    if (error) console.error('Taskkill error:', error);
+                    if (stdout) console.log('Taskkill output:', stdout);
+                    resolve();
+                }
+            );
         });
 
         // Straggler sweep replaced: the old WINDOWTITLE filter matched nothing
@@ -42,6 +56,19 @@ async function terminateComfyProcess({ pid, isOwnChild, ownProcess, comfyDir, id
             }
         } catch (e) {
             console.error('Failed to cleanup stragglers:', e);
+        }
+
+        // taskkill 退出码本身不能说明目标已死（刚好先退出会返回 128，权限不足又没杀掉）。
+        // 给内核回收句柄留出短暂窗口后复查 PID 是否仍存活：仍存活即停止失败并抛错，
+        // 调用方据此保留子进程句柄和日志，绝不能误报“已停止”。
+        if (pid && typeof identity.pidAlive === 'function') {
+            const deadline = Date.now() + exitWaitMs;
+            while (identity.pidAlive(pid)) {
+                if (Date.now() >= deadline) {
+                    throw new Error(`停止 ComfyUI 失败：进程 PID ${pid} 仍在运行`);
+                }
+                await new Promise((resolve) => setTimeout(resolve, 100));
+            }
         }
         return;
     }
