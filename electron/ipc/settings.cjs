@@ -33,15 +33,27 @@ module.exports = function register(ctx) {
             const clean = settingsIo.sanitizeForStore(settings);
             // The renderer owns the top-level view; the environment roster is owned by
             // the backend. A partial payload (e.g. a save racing the initial settings
-            // load) must never wipe it, so carry over the stored roster when missing.
+            // load) must never wipe it or any stored field it did not mention: an absent
+            // key falls back to the stored value, and a missing path field falls back to
+            // the active env's stored paths (otherwise collapseActive writes '' into it).
             const saved = getSettings();
+            const activeEnvId = clean.activeEnvId || saved.activeEnvId;
+            const roster =
+                Array.isArray(clean.environments) && clean.environments.length
+                    ? clean.environments
+                    : saved.environments;
+            const normalizedRoster = envModel.normalize({ environments: roster, activeEnvId });
+            const activeEntry =
+                normalizedRoster.environments.find((e) => e.id === normalizedRoster.activeEnvId) || null;
+            const pathDefaults = activeEnvId === saved.activeEnvId ? saved : activeEntry || saved;
             const withRoster = {
+                ...saved,
                 ...clean,
-                environments:
-                    Array.isArray(clean.environments) && clean.environments.length
-                        ? clean.environments
-                        : saved.environments,
-                activeEnvId: clean.activeEnvId || saved.activeEnvId
+                comfyDir: clean.comfyDir !== undefined ? clean.comfyDir : pathDefaults.comfyDir || '',
+                pythonPath: clean.pythonPath !== undefined ? clean.pythonPath : pathDefaults.pythonPath || '',
+                gitPath: clean.gitPath !== undefined ? clean.gitPath : pathDefaults.gitPath || '',
+                environments: roster,
+                activeEnvId
             };
             // The active environment owns the paths; fold the top-level view back
             // into environments[activeEnvId] so a save round-trips consistently.
@@ -52,10 +64,12 @@ module.exports = function register(ctx) {
             fs.writeFileSync(tmp, JSON.stringify(persisted, null, 2), 'utf-8');
             fs.renameSync(tmp, configPath);
             if (typeof ctx.invalidateSettingsCache === 'function') ctx.invalidateSettingsCache();
-            // Re-apply the proxy so the live session follows a saved change.
+            // Re-apply the proxy so the live session follows a saved change. Use the
+            // persisted full settings: applying the partial sanitized payload would
+            // treat an absent useProxy/proxyUrl as "off" and disable a saved proxy.
             if (typeof ctx.applyProxy === 'function') {
                 try {
-                    await ctx.applyProxy(clean);
+                    await ctx.applyProxy(persisted);
                 } catch (_e) {
                     /* proxy is best-effort */
                 }
@@ -149,11 +163,12 @@ module.exports = function register(ctx) {
     function resolveComfyPort(settings) {
         // While ComfyUI runs, the probed runtime port wins: the launch step may
         // have moved off a busy 8188, and customArgs would still name the old one.
+        // Otherwise use the same validator as the launch/port page so an invalid
+        // `--port` (e.g. 80 or 99999) falls back to 8188 consistently.
         const live = typeof ctx.getRuntimePort === 'function' ? ctx.getRuntimePort() : 0;
         if (live) return live;
-        const args = String((settings && settings.customArgs) || '');
-        const match = args.match(/--port(?:[=\s]+)(\d{2,5})/);
-        return match ? Number(match[1]) : 8188;
+        const portService = require('../port-service.cjs');
+        return portService.resolvePort(settings && settings.customArgs);
     }
 
     ipcMain.handle('hardware-stats', async (event, settings) => {

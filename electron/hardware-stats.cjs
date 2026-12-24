@@ -575,12 +575,19 @@ async function pytorchInfo(port) {
  */
 const RUNTIME_TTL_MS = 5 * 60 * 1000;
 const RUNTIME_MISSING_TTL_MS = 15 * 1000;
-let runtimeCache = { at: 0, ttl: RUNTIME_TTL_MS, value: null };
+let runtimeCache = { at: 0, ttl: RUNTIME_TTL_MS, dir: '', value: null };
 
 // A missing interpreter (or a failed probe) is retried soon so a freshly installed
 // Python shows up without a restart; healthy probes cache for the full 5 minutes.
 function runtimeCacheTtlMs(info, hasPython) {
     return hasPython && info && info.python ? RUNTIME_TTL_MS : RUNTIME_MISSING_TTL_MS;
+}
+
+// The cache belongs to one install root: after an environment switch the next
+// poll must probe the NEW checkout instead of serving the old env's torch/kernel.
+function runtimeCacheKey(comfyDir) {
+    const resolved = path.resolve(String(comfyDir || ''));
+    return process.platform === 'win32' ? resolved.toLowerCase() : resolved;
 }
 
 // The AI-stack packages a ComfyUI pack is judged by (石头版 keeps the same
@@ -632,7 +639,12 @@ const PROBE = [
 ].join('\n');
 
 async function runtimeInfo(comfyDir) {
-    if (runtimeCache.value && Date.now() - runtimeCache.at < (runtimeCache.ttl || RUNTIME_TTL_MS)) {
+    const cacheKey = runtimeCacheKey(comfyDir);
+    if (
+        runtimeCache.value &&
+        runtimeCache.dir === cacheKey &&
+        Date.now() - runtimeCache.at < (runtimeCache.ttl || RUNTIME_TTL_MS)
+    ) {
         return runtimeCache.value;
     }
 
@@ -693,7 +705,12 @@ async function runtimeInfo(comfyDir) {
     };
     // A missing interpreter is a setup problem, not a transient one: cache it too
     // but retry sooner so installing Python shows up without a restart.
-    runtimeCache = { at: Date.now(), ttl: runtimeCacheTtlMs(runtime, Boolean(python)), value: runtime };
+    runtimeCache = {
+        at: Date.now(),
+        ttl: runtimeCacheTtlMs(runtime, Boolean(python)),
+        dir: cacheKey,
+        value: runtime
+    };
     return runtime;
 }
 
@@ -733,6 +750,7 @@ module.exports = {
     diskInfo,
     disksInfo,
     gpusInfo,
+    runtimeCacheKey,
     runtimeCacheTtlMs,
     nvidiaGpusInfo,
     parseSmiGpus,

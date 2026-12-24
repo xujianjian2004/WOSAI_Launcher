@@ -4,6 +4,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('http');
 const os = require('os');
+const path = require('path');
 
 const hardware = require('../electron/hardware-stats.cjs');
 
@@ -340,4 +341,34 @@ test('runtimeCacheTtlMs uses short retry TTL when interpreter is missing or prob
     assert.strictEqual(hardware.runtimeCacheTtlMs({ python: '3.12.7' }, true), 5 * 60 * 1000);
     assert.strictEqual(hardware.runtimeCacheTtlMs({ python: null }, true), 15 * 1000);
     assert.strictEqual(hardware.runtimeCacheTtlMs({ python: null }, false), 15 * 1000);
+});
+
+test('runtimeInfo cache is keyed by comfyDir so switching environments re-probes', async (t) => {
+    const fs = require('fs');
+    const base = fs.mkdtempSync(path.join(os.tmpdir(), 'wosai-runtime-cache-'));
+    t.after(() => fs.rmSync(base, { recursive: true, force: true }));
+    const makeEnv = (name, version) => {
+        const root = path.join(base, name);
+        fs.mkdirSync(path.join(root, 'ComfyUI'), { recursive: true });
+        fs.writeFileSync(
+            path.join(root, 'ComfyUI', 'comfyui_version.py'),
+            `__version__ = "${version}"\n`,
+            'utf8'
+        );
+        return root;
+    };
+    const envA = makeEnv('envA', '1.0.1');
+    const envB = makeEnv('envB', '2.0.2');
+    assert.notStrictEqual(hardware.runtimeCacheKey(envA), hardware.runtimeCacheKey(envB));
+
+    const first = await hardware.runtimeInfo(envA);
+    assert.strictEqual(first.kernel, '1.0.1');
+
+    // Immediately probing a different install must not reuse envA's cached runtime.
+    const second = await hardware.runtimeInfo(envB);
+    assert.strictEqual(second.kernel, '2.0.2');
+
+    // Same dir again still hits the cache (same object contents).
+    const again = await hardware.runtimeInfo(envB);
+    assert.strictEqual(again.kernel, '2.0.2');
 });

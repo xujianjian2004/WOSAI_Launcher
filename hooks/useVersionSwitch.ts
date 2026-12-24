@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import type { AppSettings, VersionInfo } from '../types';
 import type { LocalComfyVersion } from './useLocalVersion';
+import { errorMessage } from '../services/errorText';
 import type { AddLog } from './useLogs';
 import type { Notify, Translate } from './types';
 
@@ -139,7 +140,7 @@ export function useVersionSwitch({
                             addLog(t('app.depsSkipped', { message: result.message }), 'info');
                         }
                     } catch (depError) {
-                        addLog(t('app.depsFailed', { message: String(depError) }), 'error');
+                        addLog(t('app.depsFailed', { message: errorMessage(depError) }), 'error');
                     }
                 } else {
                     setTimeout(() => {
@@ -150,8 +151,9 @@ export function useVersionSwitch({
                     return;
                 }
             } catch (e) {
-                addLog(t('app.operationFailed', { message: String(e) }), 'error');
-                notify({ text: String(e), tone: 'error' });
+                const message = errorMessage(e);
+                addLog(t('app.operationFailed', { message }), 'error');
+                notify({ text: message, tone: 'error' });
             } finally {
                 updatingRef.current = false;
                 setIsUpdating(false);

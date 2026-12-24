@@ -58,8 +58,14 @@ module.exports = function register(ctx) {
         if (!envRoot || !fs.existsSync(envRoot)) return { ok: false, code: 'MISSING_ENV' };
         if (!target) return { ok: false, code: 'MISSING_TARGET' };
 
-        // Source and destination of a copy must not contain each other.
-        if (isInside(target, envRoot) || isInside(envRoot, target))
+        // Source and destination of a copy must not contain (or equal) each other.
+        // isInside() intentionally rejects equality, so compare resolved paths too:
+        // restoring an env onto itself would otherwise copy the tree into itself.
+        if (
+            path.resolve(target) === path.resolve(envRoot) ||
+            isInside(target, envRoot) ||
+            isInside(envRoot, target)
+        )
             return { ok: false, code: 'PATH_OVERLAP' };
 
         let source = envRoot;
@@ -205,6 +211,8 @@ module.exports = function register(ctx) {
     ipcMain.handle('backup-history-clear', () => {
         const fs = require('fs');
         try {
+            // A fresh install has never written history; the directory may not exist.
+            fs.mkdirSync(path.dirname(historyFile()), { recursive: true });
             fs.writeFileSync(historyFile(), '[]', 'utf8');
             return { ok: true };
         } catch (error) {

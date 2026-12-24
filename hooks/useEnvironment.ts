@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import type { AppSettings, EnvironmentSummary } from '../types';
+import { errorMessage } from '../services/errorText';
 import type { Notify, Translate } from './types';
 
 export interface EnvironmentOptions {
@@ -57,7 +58,7 @@ export function useEnvironment({ settings, setSettings, detectLocalVersion, noti
                 }
             } catch (error) {
                 console.error('[Environment] switch failed:', error);
-                notify({ text: String(error), tone: 'error' });
+                notify({ text: errorMessage(error), tone: 'error' });
             }
         },
         [activeEnvId, settings, setSettings, t, detectLocalVersion, notify]

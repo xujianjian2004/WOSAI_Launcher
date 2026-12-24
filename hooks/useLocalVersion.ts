@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import type { AppSettings } from '../types';
 import { detectKernelChannel } from '../services/githubService';
@@ -34,10 +34,15 @@ export function useLocalVersion({ addLog, t }: { addLog: AddLog; t: Translate })
     });
     const [kernelChannel, setKernelChannel] = useState<KernelChannel | null>(null);
 
+    // Rapid environment switches (or a switch racing the bootstrap detection) can
+    // resolve out of order; only the newest request may write state.
+    const requestSeq = useRef(0);
+
     // ComfyUI version detection is reused by the mount effect and after an
     // environment switch, so it lives in a callback keyed on the target settings.
     const detectLocalVersion = useCallback(
         async (targetSettings: AppSettings) => {
+            const seq = ++requestSeq.current;
             if (!window.electronAPI) {
                 setLocalComfyVersion({ hash: 'Demo-Mode', fullHash: '', date: '2025-01-01' });
                 return;
@@ -45,8 +50,11 @@ export function useLocalVersion({ addLog, t }: { addLog: AddLog; t: Translate })
             setLocalComfyVersion({ hash: 'Loading...', fullHash: '', date: '' });
             try {
                 const hash = await window.electronAPI.gitCommand('rev-parse --short HEAD', targetSettings);
+                if (seq !== requestSeq.current) return;
                 const fullHash = await window.electronAPI.gitCommand('rev-parse HEAD', targetSettings);
+                if (seq !== requestSeq.current) return;
                 const dateRaw = await window.electronAPI.gitCommand('log -1 --format=%ci', targetSettings);
+                if (seq !== requestSeq.current) return;
 
                 const trimmedHash = hash.trim();
                 const trimmedFullHash = fullHash.trim();
@@ -71,7 +79,7 @@ export function useLocalVersion({ addLog, t }: { addLog: AddLog; t: Translate })
                     // dev history) so the footer hash can deep-link into the right tab.
                     void detectKernelChannel(targetSettings)
                         .then((channel) => {
-                            if (channel) setKernelChannel(channel);
+                            if (channel && seq === requestSeq.current) setKernelChannel(channel);
                         })
                         .catch((error) => {
                             console.error('[Version Detection] kernel channel failed:', error);
@@ -81,6 +89,7 @@ export function useLocalVersion({ addLog, t }: { addLog: AddLog; t: Translate })
                     setCurrentVersionId('Unknown');
                 }
             } catch (e: unknown) {
+                if (seq !== requestSeq.current) return;
                 console.error('[Version Detection] Error:', e);
                 setLocalComfyVersion({ hash: 'Error', fullHash: '', date: '' });
                 setCurrentVersionId('Error');

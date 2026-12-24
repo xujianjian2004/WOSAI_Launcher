@@ -267,7 +267,7 @@ function sendLog(message, type = 'info') {
 // Notify the renderer about the ComfyUI process lifecycle so the UI never has
 // to guess the state from log text.
 function sendStatus(phase, detail = {}) {
-    if (mainWindow && mainWindow.webContents) {
+    if (mainWindow && mainWindow.webContents && !mainWindow.webContents.isDestroyed()) {
         mainWindow.webContents.send('comfy-status', { phase, ...detail });
     }
 }

@@ -169,7 +169,7 @@ You can also double-click `wosai-launcher.bat` in the repository root: it starts
 ### Tests
 
 ```bash
-npm test                      # the whole suite: 417 tests
+npm test                      # the whole suite: 426 tests
 node --test scripts/*.test.cjs  # same thing
 ```
 

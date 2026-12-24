@@ -112,6 +112,10 @@ module.exports = function register(ctx) {
         if (typeof isComfyRunning === 'function' && isComfyRunning()) {
             return { ok: false, code: 'COMFY_RUNNING', message: '请先停止 ComfyUI 再应用整合包更新' };
         }
+        // Claim the single-flight lock synchronously, BEFORE the first await
+        // (collectPackages can run for seconds): otherwise a concurrent apply passes
+        // the guard and both mutate plugins/packages at the same time.
+        activeTask = true;
         try {
             const text = typeof rawJson === 'string' ? rawJson : JSON.stringify(rawJson);
             const json = JSON.parse(text.replace(/^\uFEFF/, ''));
@@ -139,7 +143,6 @@ module.exports = function register(ctx) {
                 if (freeze.ok) snapshot.packages = freeze.packages;
             }
 
-            activeTask = true;
             const report = {
                 started: true,
                 total: 0,
@@ -278,11 +281,11 @@ module.exports = function register(ctx) {
 
             emitProgress({ type: 'done', ...report });
             customNodes.invalidateList();
-            activeTask = false;
             return { ok: true, ...report };
         } catch (error) {
-            activeTask = false;
             return { ok: false, code: error.code || 'FAILED', message: error.message };
+        } finally {
+            activeTask = false;
         }
     });
 };

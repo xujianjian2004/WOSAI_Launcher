@@ -22,9 +22,12 @@ module.exports = function register(ctx) {
     } = ctx;
 
     // Persist a mutated settings object, collapsing the active env's paths into it.
+    // expandActive first is essential after an active-id change (switch / remove):
+    // `next` still carries the PREVIOUS active env's top-level paths, and collapsing
+    // it directly would copy those stale paths into the newly active environment.
     function persist(next) {
         try {
-            const stored = envModel.collapseActive(next);
+            const stored = envModel.collapseActive(envModel.expandActive(next));
             const tmp = `${configPath}.tmp`;
             fs.writeFileSync(tmp, JSON.stringify(stored, null, 2), 'utf-8');
             fs.renameSync(tmp, configPath);
