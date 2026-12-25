@@ -4,6 +4,7 @@
 const environment = require('../environment.cjs');
 const customNodes = require('../custom-nodes-service.cjs');
 const pipQueue = require('../pip-queue.cjs');
+const snapshotIpc = require('./snapshot.cjs');
 
 // Extension state outlives a single IPC call, so it lives at module scope.
 let extensionBusy = false;
@@ -11,7 +12,15 @@ let extensionInstallProgress = null;
 
 module.exports = function register(ctx) {
     const ipcMain = require('electron').ipcMain;
-    const { sendLog, getSettings, getComfyDir, psBridgeService, isComfyRunning, isKernelBusy } = ctx;
+    const {
+        sendLog,
+        getSettings,
+        getComfyDir,
+        psBridgeService,
+        isComfyRunning,
+        isKernelBusy,
+        isExtensionBusy
+    } = ctx;
 
     ipcMain.handle('get-ps-bridge-status', () => psBridgeService.getStatus());
 
@@ -68,6 +77,11 @@ module.exports = function register(ctx) {
         if (extensionBusy) {
             return { ok: false, code: 'BUSY', message: 'Another extension task is still running' };
         }
+        // A package apply runs plugin install/update through the same service
+        // without owning this module's flag; the shared context flag covers it.
+        if (typeof isExtensionBusy === 'function' && isExtensionBusy()) {
+            return { ok: false, code: 'BUSY', message: '整合包任务进行中，请稍后再试' };
+        }
         // A kernel upgrade rewrites ComfyUI/ and its requirements with its own
         // pip; it refuses while the queue is held, so refuse the other way too.
         if (typeof isKernelBusy === 'function' && isKernelBusy()) {
@@ -108,7 +122,13 @@ module.exports = function register(ctx) {
 
     ipcMain.handle('custom-node-set-enabled', async (event, settings, dirName, enabled) => {
         try {
+            if (typeof isExtensionBusy === 'function' && isExtensionBusy())
+                return { ok: false, code: 'BUSY', message: '其他插件任务进行中，请稍后再试' };
             const ctx = customNodeContext(settings);
+            // Rename races a snapshot restore's checkout/rename on the same folder.
+            // The pip-holding tasks serialize via pipQueue; this one does not, so
+            // consult the per-pack restoring lock directly.
+            require('../env-snapshot.cjs').assertIdle(ctx.comfyRoot);
             const result = customNodes.setEnabled({ comfyRoot: ctx.comfyRoot, dirName, enabled });
             customNodes.invalidateList();
             sendLog(`[Extensions] ${enabled ? 'Enabled' : 'Disabled'}: ${dirName}`, 'system');
@@ -121,7 +141,11 @@ module.exports = function register(ctx) {
 
     ipcMain.handle('custom-node-uninstall', async (event, settings, dirName) => {
         try {
+            if (typeof isExtensionBusy === 'function' && isExtensionBusy())
+                return { ok: false, code: 'BUSY', message: '其他插件任务进行中，请稍后再试' };
             const ctx = customNodeContext(settings);
+            // Same as set-enabled: a trash move can race a restore's rename.
+            require('../env-snapshot.cjs').assertIdle(ctx.comfyRoot);
             const result = customNodes.uninstall({ comfyRoot: ctx.comfyRoot, dirName });
             customNodes.invalidateList();
             sendLog(`[Extensions] Moved to trash: ${dirName} -> ${result.trashPath}`, 'system');
@@ -175,6 +199,9 @@ module.exports = function register(ctx) {
             const blocked = guardComfyRunning();
             if (blocked) return blocked;
             const ctx = customNodeContext(settings);
+            // Checkpoint before mutating: a logical snapshot of commits + pip set
+            // (env-snapshot), taken automatically unless the user opted out.
+            await snapshotIpc.autoBeforeUpdate(ctx.settings);
             sendLog(`[Extensions] Updating ${dirName}`, 'system');
             const result = await customNodes.update({
                 comfyRoot: ctx.comfyRoot,
@@ -214,6 +241,9 @@ module.exports = function register(ctx) {
             const targets = (Array.isArray(dirNames) ? dirNames : []).filter(
                 (name) => typeof name === 'string' && name
             );
+            // One checkpoint for the whole batch (fingerprint dedup makes per-node
+            // calls pointless; a single snapshot already captures the pre-batch state).
+            if (targets.length) await snapshotIpc.autoBeforeUpdate(ctx.settings);
             const updated = [];
             const failed = [];
 
@@ -297,3 +327,7 @@ module.exports = function register(ctx) {
         }
     });
 };
+
+// Read-only busy flag so the snapshot restore can refuse to start mid-extension-task
+// (kernel-upgrade / env / backup already expose the same shape).
+module.exports.isBusy = () => extensionBusy;

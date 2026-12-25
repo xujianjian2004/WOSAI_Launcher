@@ -12,6 +12,7 @@ const { safeExternalUrl } = require('./safe-external-url.cjs');
 function createMainWindow({
     app,
     readWindowBackground,
+    windowMaterial,
     getIsQuitting,
     getClosePreference,
     psBridgeService,
@@ -21,13 +22,18 @@ function createMainWindow({
     hideToTray,
     onClosed
 }) {
+    // Native material (Win11 Mica/Acrylic) needs a see-through window base: the
+    // DWM backdrop only shows where the web content paints transparent. Without
+    // it, keep the remembered solid colour — it is the anti-white-flash anchor.
+    const material = windowMaterial ? windowMaterial.resolve() : { active: false, resolved: 'none' };
     const win = new BrowserWindow({
         width: 1200,
         height: 800,
         minWidth: 1000,
         minHeight: 700,
         frame: false,
-        backgroundColor: readWindowBackground(),
+        backgroundColor: material.active ? '#00000000' : readWindowBackground(),
+        ...(material.active ? { show: false, backgroundMaterial: material.resolved } : {}),
         webPreferences: {
             nodeIntegration: false,
             contextIsolation: true,
@@ -38,6 +44,31 @@ function createMainWindow({
         icon: path.join(__dirname, '../public/icon.ico'),
         title: 'WOSAI 万象启动器'
     });
+
+    if (material.active) {
+        // Ready-to-show gates the first paint (a transparent window would briefly
+        // flash bare wallpaper); the timer is the bail-out if loading ever stalls.
+        let shown = false;
+        const reveal = () => {
+            if (shown || win.isDestroyed()) return;
+            shown = true;
+            win.show();
+        };
+        win.once('ready-to-show', reveal);
+        setTimeout(reveal, 2500).unref?.();
+        // Electron loses the backdrop across hide→show on some drivers; re-assert
+        // the resolved material every time the window comes back.
+        const reapply = () => {
+            if (win.isDestroyed()) return;
+            try {
+                win.setBackgroundMaterial(windowMaterial.resolve().resolved);
+            } catch (_error) {
+                /* old-shell no-op */
+            }
+        };
+        win.on('show', reapply);
+        win.on('restore', reapply);
+    }
 
     // Load the app
     // Use app.isPackaged to detect if running from packaged app (more reliable than NODE_ENV)

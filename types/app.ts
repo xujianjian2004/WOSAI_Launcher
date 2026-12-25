@@ -61,6 +61,14 @@ export interface AppSettings {
     // Multi-environment: the active entry owns the paths; top-level fields are derived.
     environments?: Environment[];
     activeEnvId?: string;
+
+    // Auto-checkpoint a logical environment snapshot (commits + pip set) before
+    // any custom-node / kernel update, so a bad update is one click from rollback.
+    snapshotBeforeUpdate?: boolean;
+
+    // Before a snapshot RESTORE, take a full file-level robocopy backup of the
+    // env so a botched rollback (or a wrong snapshot choice) is still recoverable.
+    restoreSafetyBackup?: boolean;
 }
 
 // A managed ComfyUI install. The active one is authoritative for the paths.
@@ -70,6 +78,44 @@ export interface Environment {
     comfyDir: string;
     pythonPath: string;
     gitPath: string;
+}
+
+// A logical environment snapshot (env-snapshot.cjs): recorded commit set + pip
+// freeze, restorable to roll back a bad update without a full file backup.
+export interface SnapshotNode {
+    name: string;
+    enabled: boolean;
+    url: string;
+    commit: string;
+}
+
+export interface EnvironmentSnapshot {
+    version: number;
+    created: string;
+    note?: string;
+    source: 'manual' | 'before-update';
+    core: { commit: string; branch: string };
+    nodes: SnapshotNode[];
+    packages: string[];
+}
+
+export interface SnapshotEntry {
+    file: string;
+    error: string;
+    created: string;
+    source: string;
+    note: string;
+    core: { commit: string; branch: string };
+    nodeCount: number;
+    packageCount: number;
+}
+
+export interface SnapshotRestoreReport {
+    core: string;
+    nodes: Array<{ name: string; checkout: string; toggle: string }>;
+    missing: string[];
+    packages: string;
+    safetyPath?: string;
 }
 
 export interface EnvironmentSummary extends Environment {
@@ -183,4 +229,21 @@ export interface WorkflowItem {
     kind: 'json' | 'png';
     size: number;
     mtime: number;
+}
+
+/** The persisted window-material choice ('auto' resolves to the liquid look). */
+export type WindowMaterialChoice = 'auto' | 'none' | 'mica' | 'acrylic' | 'liquid';
+
+/** Resolved material truth from main: choice × OS gates × render guard. */
+export interface WindowMaterialInfo {
+    requested: WindowMaterialChoice;
+    /** Chrome veil opacity 0–100 (mapped per polarity to --mat-chrome-alpha). */
+    strength: number;
+    /** The DWM material actually applied behind the web content. */
+    resolved: 'none' | 'mica' | 'acrylic';
+    /** 'liquid' asks the renderer to layer the Apple-style specular body. */
+    style: 'plain' | 'liquid';
+    /** Whether DWM actually paints a backdrop right now (drives .native-material). */
+    active: boolean;
+    reason: 'ok' | 'off' | 'not-windows' | 'old-windows' | 'transparency-off' | 'render-safe' | 'api-error';
 }

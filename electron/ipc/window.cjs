@@ -1,10 +1,10 @@
 'use strict';
 
 // Window chrome, native dialogs and shell integration, split out of main.cjs.
-const { ipcMain, app, clipboard } = require('electron');
+const { ipcMain, app, clipboard, nativeTheme } = require('electron');
 
 module.exports = function registerWindowIpc(ctx) {
-    const { getMainWindow, rememberWindowBackground, getLauncherDir } = ctx;
+    const { getMainWindow, rememberWindowBackground, getLauncherDir, windowMaterial } = ctx;
 
     // Custom hero banner (Astral-style background image): the picked file is
     // copied next to the launcher config and returned as a data URL, which
@@ -123,6 +123,24 @@ module.exports = function registerWindowIpc(ctx) {
     ipcMain.handle('copy-text', (_event, text) => {
         if (typeof text !== 'string' || !text.trim()) return false;
         clipboard.writeText(text);
+        return true;
+    });
+
+    // Native window material: get returns the resolved truth (choice × OS gates),
+    // set validates + persists + applies to the live window and answers with the
+    // fresh resolution, so the renderer's CSS class flips on exactly this data.
+    ipcMain.handle('window-material-get', () => windowMaterial.info());
+
+    ipcMain.handle('window-material-set', (_event, payload) =>
+        windowMaterial.setRequested(payload, getMainWindow())
+    );
+
+    // The window's dark-mode attribute drives the DWM tints (mica's shading,
+    // native scrollbars), so it must follow the palette's polarity — otherwise a
+    // dark theme sits on light-beige mica simply because Windows is in light mode.
+    ipcMain.handle('window-theme-set', (_event, mode) => {
+        if (mode !== 'dark' && mode !== 'light' && mode !== 'system') return false;
+        nativeTheme.themeSource = mode;
         return true;
     });
 

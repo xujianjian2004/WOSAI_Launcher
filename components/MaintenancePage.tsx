@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Boxes, Archive, Layers3, Package, Wand2 } from 'lucide-react';
+import { Boxes, Archive, Layers3, Package, Wand2, History } from 'lucide-react';
 import { AppSettings } from '../types';
 import { useTranslation } from '../i18n';
 import { EnvironmentPage } from './EnvironmentPage';
@@ -7,11 +7,13 @@ import { BackupPage } from './BackupPage';
 import { ModelsPage } from './ModelsPage';
 import { ModelToolsPage } from './ModelToolsPage';
 import { PackagePage } from './PackagePage';
+import { SnapshotPage } from './SnapshotPage';
 
-type MaintenanceTab = 'environment' | 'backup' | 'models' | 'modeltools' | 'package';
+type MaintenanceTab = 'environment' | 'snapshot' | 'backup' | 'models' | 'modeltools' | 'package';
 
 const TABS = [
     { id: 'environment' as const, labelKey: 'maintenance.environment', icon: Boxes },
+    { id: 'snapshot' as const, labelKey: 'maintenance.snapshot', icon: History },
     { id: 'backup' as const, labelKey: 'maintenance.backup', icon: Archive },
     { id: 'models' as const, labelKey: 'maintenance.models', icon: Layers3 },
     { id: 'modeltools' as const, labelKey: 'maintenance.modeltools', icon: Wand2 },
@@ -34,9 +36,7 @@ export const MaintenancePage: React.FC<{
     const { t } = useTranslation();
     const [tab, setTab] = useState<MaintenanceTab>(() => {
         const saved = localStorage.getItem(STORAGE_KEY);
-        return saved === 'backup' || saved === 'models' || saved === 'modeltools' || saved === 'package'
-            ? saved
-            : 'environment';
+        return TABS.some((item) => item.id === saved) ? (saved as MaintenanceTab) : 'environment';
     });
     const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
     const [thumb, setThumb] = useState({ left: 0, width: 0 });
@@ -92,6 +92,14 @@ export const MaintenancePage: React.FC<{
             <div className="min-h-0 flex-1">
                 {tab === 'environment' ? (
                     <EnvironmentPage
+                        settings={settings}
+                        onSaveSettings={onSaveSettings}
+                        onNotify={onNotify}
+                        onOpenSettings={onOpenSettings}
+                        compactTop
+                    />
+                ) : tab === 'snapshot' ? (
+                    <SnapshotPage
                         settings={settings}
                         onSaveSettings={onSaveSettings}
                         onNotify={onNotify}

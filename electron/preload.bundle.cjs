@@ -42,6 +42,9 @@ const { INVOKE_METHODS, EVENTS } = (function () {
       createModelSymlink: 'create-model-symlink',
       copyText: 'copy-text',
       setWindowBackground: 'appearance-background',
+      getWindowMaterial: 'window-material-get',
+      setWindowMaterial: 'window-material-set',
+      setWindowTheme: 'window-theme-set',
   
       // Settings & environment
       loadSettings: 'load-settings',
@@ -170,6 +173,12 @@ const { INVOKE_METHODS, EVENTS } = (function () {
       getCivitaiDetail: 'modelmeta-civitai-detail',
       saveModelMeta: 'modelmeta-save',
   
+      // Environment snapshots (logical checkpoints under .wosai/snapshots)
+      listSnapshots: 'snapshot-list',
+      createSnapshot: 'snapshot-create',
+      restoreSnapshot: 'snapshot-restore',
+      deleteSnapshot: 'snapshot-delete',
+  
       // Kernel upgrade safety
       kernelUpgradeInPlace: 'kernel-upgrade-inplace',
       kernelUpgradeCancel: 'kernel-upgrade-cancel',
@@ -181,6 +190,7 @@ const { INVOKE_METHODS, EVENTS } = (function () {
   
   const EVENTS = {
       onBackupTask: 'backup-task',
+      onSnapshotTask: 'snapshot-task',
       onEnvTask: 'env-task',
       onComfyStatus: 'comfy-status',
       onPSBridgeProgress: 'ps-bridge-progress',

@@ -397,8 +397,38 @@ export function buildTokens(theme: ThemeDefinition): ThemeTokens {
     tokens['--nav-active-fg'] = a.onBrand;
 
     Object.assign(tokens, gaugeTokens(a, dark, theme.monochrome));
+    Object.assign(tokens, materialTokens(a, dark));
 
     return tokens;
+}
+
+/**
+ * Native-material chrome tokens (the Nexus Cortex contract, kept small): each
+ * translucent window band is a fill (always the rail hue, so the theme identity
+ * survives) plus an alpha the user controls (see materialAlpha + the appearance
+ * page slider — the CSS default below is only the no-override fallback). The
+ * edge pair is the 1px top highlight that sells "glass thickness".
+ */
+function materialTokens(a: ThemeAnchors, dark: boolean): ThemeTokens {
+    return {
+        '--mat-chrome-fill': triplet(a.rail),
+        // The top edge is always a LIGHT line (a glass highlight, not a shadow):
+        // dark rails lighten toward the text, light rails toward the card white.
+        '--mat-edge-fill': triplet(dark ? mix(a.rail, a.text, 0.28) : mix(a.rail, a.card, 0.85)),
+        '--mat-edge-alpha': dark ? '0.4' : '0.9'
+    };
+}
+
+/**
+ * Map the persisted 0–100 opacity preference to a chrome alpha, per polarity.
+ * Light chrome needs a higher floor than dark chrome: a bright wallpaper washes
+ * out a pale veil much faster than a dark one. The ceilings stop short of 1 so
+ * the material always keeps at least a hint of bleed (full solid = "关闭").
+ */
+export function materialAlpha(strength: number, dark: boolean): number {
+    const s = Math.min(100, Math.max(0, Number(strength) || 0)) / 100;
+    const [min, max] = dark ? [0.35, 0.95] : [0.5, 0.98];
+    return Math.round((min + (max - min) * s) * 1000) / 1000;
 }
 
 export function themeById(id: ThemeId): ThemeDefinition {

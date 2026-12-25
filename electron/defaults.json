@@ -18,5 +18,7 @@
     "useProxy": false,
     "proxyUrl": "",
     "environments": [],
-    "activeEnvId": ""
+    "activeEnvId": "",
+    "snapshotBeforeUpdate": true,
+    "restoreSafetyBackup": true
 }

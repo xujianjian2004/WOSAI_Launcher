@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Check, CircleAlert, Cpu, Gauge, Shield } from 'lucide-react';
+import { Check, CircleAlert, CircleOff, Cpu, Droplets, Gauge, Layers, Shield, Sparkles } from 'lucide-react';
 import { useTranslation } from '../i18n';
 import { useTheme } from '../ThemeContext';
 import { bannerFor, themeById, workspaceTokens } from '../services/theme';
+import { useWindowMaterial } from '../services/windowMaterial';
 import { THEME_SWATCHES } from '../services/themeSwatches';
 import { RenderGuardInfo, RenderGuardState, RenderMode } from '../types';
 import { BannerCropDialog } from './BannerCropDialog';
@@ -49,6 +50,57 @@ export const AppearancePage: React.FC = () => {
     };
 
     const needsRestart = guard && guardState && guard.mode !== guardState.mode;
+
+    // ── window material picker ───────────────────────────────────────────────
+    // One truth comes from main (choice × OS gates), the CSS layer follows it.
+    // 'auto' (never surfaced as a button) reads as liquid so the preselect
+    // matches what the window is already doing.
+    const { info: materialInfo, choose: chooseMaterial, setStrength } = useWindowMaterial();
+    // Drag stays local (no IPC storm, no window.json write per pixel); a short
+    // debounce commits the value, and main's answer becomes the committed state.
+    const [strengthDraft, setStrengthDraft] = useState<number | null>(null);
+    const strengthTimer = useRef(0);
+    const pendingStrength = useRef<number | null>(null);
+    const shownStrength = strengthDraft ?? materialInfo?.strength ?? 30;
+    const pushStrength = (value: number) => {
+        setStrengthDraft(value);
+        pendingStrength.current = value;
+        window.clearTimeout(strengthTimer.current);
+        strengthTimer.current = window.setTimeout(() => {
+            const next = pendingStrength.current;
+            pendingStrength.current = null;
+            setStrengthDraft(null);
+            if (next !== null) void setStrength(next);
+        }, 160);
+    };
+    // Leaving the page within the debounce window must still commit the drag,
+    // otherwise the last opacity change is silently lost.
+    useEffect(
+        () => () => {
+            window.clearTimeout(strengthTimer.current);
+            const next = pendingStrength.current;
+            pendingStrength.current = null;
+            if (next !== null) void setStrength(next);
+        },
+        [setStrength]
+    );
+    const materialChoices: Array<{
+        id: 'liquid' | 'mica' | 'acrylic' | 'none';
+        icon: typeof Layers;
+        descKey: string;
+    }> = [
+        { id: 'liquid', icon: Sparkles, descKey: 'appearance.materialLiquidHint' },
+        { id: 'mica', icon: Layers, descKey: 'appearance.materialMicaHint' },
+        { id: 'acrylic', icon: Droplets, descKey: 'appearance.materialAcrylicHint' },
+        { id: 'none', icon: CircleOff, descKey: 'appearance.materialNoneHint' }
+    ];
+    const materialSelected =
+        !materialInfo || materialInfo.requested === 'auto' ? 'liquid' : materialInfo.requested;
+    // Gates that make every choice inert: no OS support / system transparency off.
+    const materialBlockedReason =
+        materialInfo && ['not-windows', 'old-windows', 'transparency-off'].includes(materialInfo.reason)
+            ? materialInfo.reason
+            : null;
 
     // ── palette picker ───────────────────────────────────────────────────────
     // One click applies: the chosen palette commits immediately with the
@@ -101,7 +153,7 @@ export const AppearancePage: React.FC = () => {
     };
 
     return (
-        <div className="flex h-full flex-col overflow-y-auto scrollbar-default px-8 pt-4 pb-3">
+        <div className="flex h-full flex-col overflow-y-auto scrollbar-default px-8 pt-3 pb-2.5">
             {/* The preview mirrors the dashboard hero exactly: the custom banner
                 override wins over the theme artwork, otherwise the one that
                 ships with the current pick. Same box (32px page padding,
@@ -134,9 +186,13 @@ export const AppearancePage: React.FC = () => {
                 </div>
             </section>
 
-            <section className="mt-4 shrink-0">
+            <section className="mt-3 shrink-0">
                 <h2 className="ui-section-title">{t('appearance.themes')}</h2>
-                <div className="mt-3 grid grid-cols-6 gap-3" role="group" aria-label={t('appearance.themes')}>
+                <div
+                    className="mt-1.5 grid grid-cols-6 gap-2.5"
+                    role="group"
+                    aria-label={t('appearance.themes')}
+                >
                     {tiles.map((tile, index) => {
                         const active = preference === tile.id;
                         return (
@@ -149,7 +205,7 @@ export const AppearancePage: React.FC = () => {
                                 onKeyDown={(event) => walkKeys(event, index)}
                                 aria-pressed={active}
                                 title={tile.label}
-                                className={`flex flex-col rounded-xl border bg-surface-card p-2 text-center transition-[transform,box-shadow,border-color] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md active:translate-y-0 ${active ? '' : 'border-line'}`}
+                                className={`flex flex-col rounded-xl border bg-surface-card p-1.5 text-center transition-[transform,box-shadow,border-color] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md active:translate-y-0 ${active ? '' : 'border-line'}`}
                                 style={
                                     active
                                         ? {
@@ -160,7 +216,7 @@ export const AppearancePage: React.FC = () => {
                                 }
                             >
                                 <span
-                                    className="relative block h-14 w-full rounded-lg"
+                                    className="relative block h-10 w-full rounded-lg"
                                     style={{
                                         background: tile.swatch,
                                         border: '1px solid var(--border-subtle)'
@@ -180,7 +236,7 @@ export const AppearancePage: React.FC = () => {
                                     )}
                                 </span>
                                 <span
-                                    className={`mt-1.5 min-w-0 truncate text-xs ${active ? 'font-semibold text-ink' : 'font-medium text-ink-soft'}`}
+                                    className={`mt-1 min-w-0 truncate text-[11px] ${active ? 'font-semibold text-ink' : 'font-medium text-ink-soft'}`}
                                 >
                                     {tile.label}
                                 </span>
@@ -191,9 +247,9 @@ export const AppearancePage: React.FC = () => {
             </section>
 
             {/* Custom hero banner override, one slim row under the picker. */}
-            <section className="mt-4 shrink-0">
+            <section className="mt-3 shrink-0">
                 <h2 className="ui-section-title">{t('appearance.customBanner')}</h2>
-                <div className="ui-panel px-5 py-3 flex items-center gap-3">
+                <div className="ui-panel px-5 py-2 flex items-center gap-3">
                     <div className="min-w-0 flex-1 text-xs text-ink-muted">
                         {bannerNote ? (
                             <span
@@ -243,22 +299,113 @@ export const AppearancePage: React.FC = () => {
                 </div>
             </section>
 
+            {/* Native window material (Win11): the title bar and rail can let the
+                system backdrop (mica / acrylic) show through. Main decides; this
+                picker only asks, and gates that fail show why it stays solid. */}
+            <section className="mt-3 shrink-0">
+                {/* One-screen budget: the hint rides the title row, not a panel line. */}
+                <div className="flex items-baseline gap-3">
+                    <h2 className="ui-section-title shrink-0">{t('appearance.material')}</h2>
+                    <span className="min-w-0 truncate text-[11px] text-ink-faint">
+                        {t('appearance.materialHint')}
+                    </span>
+                </div>
+                <div className="ui-panel">
+                    {materialBlockedReason === 'transparency-off' && (
+                        <div className="mx-5 mt-3 mb-3 rounded-lg border border-amber-600/40 bg-amber-600/10 px-3 py-2 text-xs text-amber-400">
+                            {t('appearance.materialTransparencyOff')}
+                        </div>
+                    )}
+                    {materialBlockedReason && materialBlockedReason !== 'transparency-off' && (
+                        <div className="mx-5 mt-3 mb-3 rounded-lg border border-line bg-surface-card/60 px-3 py-2 text-xs text-ink-muted">
+                            {t('appearance.materialUnsupported')}
+                        </div>
+                    )}
+                    {materialInfo?.reason === 'render-safe' && (
+                        <div className="mx-5 mt-3 mb-3 rounded-lg border border-line bg-surface-card/60 px-3 py-2 text-xs text-ink-muted">
+                            {t('appearance.materialRenderSafe')}
+                        </div>
+                    )}
+                    <div className="grid grid-cols-4 gap-3 px-5 pt-2.5 pb-1.5">
+                        {materialChoices.map((choice) => {
+                            const Icon = choice.icon;
+                            const active = materialSelected === choice.id;
+                            const disabled = Boolean(materialBlockedReason);
+                            return (
+                                <button
+                                    key={choice.id}
+                                    onClick={() => void chooseMaterial(choice.id)}
+                                    aria-pressed={active}
+                                    disabled={disabled}
+                                    className={`flex flex-col gap-0.5 rounded-lg border px-3 py-2 text-left transition-colors duration-150 disabled:opacity-45 disabled:cursor-not-allowed ${active ? 'border-brand bg-brandSoft' : 'border-line hover:bg-surface-card/60'}`}
+                                >
+                                    <span className="flex items-center gap-2 text-[13px] font-medium text-ink">
+                                        <Icon
+                                            size={14}
+                                            className={active ? 'text-brand' : 'text-ink-muted'}
+                                        />
+                                        {t(`appearance.materialModes.${choice.id}`)}
+                                        {active && <Check size={13} className="ml-auto text-brand" />}
+                                    </span>
+                                    <span className="truncate text-[11px] text-ink-faint">
+                                        {t(choice.descKey)}
+                                    </span>
+                                </button>
+                            );
+                        })}
+                    </div>
+                    {/* Opacity of the chrome veil over the live backdrop — the
+                        single knob that decides how loud the glass reads. */}
+                    <div className="flex items-center gap-3 px-5 pb-3">
+                        <span className="shrink-0 text-[11px] text-ink-faint">
+                            {t('appearance.materialOpacity')}
+                        </span>
+                        <input
+                            type="range"
+                            min={0}
+                            max={100}
+                            step={1}
+                            value={shownStrength}
+                            disabled={Boolean(materialBlockedReason)}
+                            onChange={(event) => pushStrength(Number(event.target.value))}
+                            className="h-1 flex-1 accent-brand"
+                            aria-label={t('appearance.materialOpacity')}
+                        />
+                        <span className="w-10 shrink-0 text-right text-[11px] tabular-nums text-ink-muted">
+                            {shownStrength}%
+                        </span>
+                    </div>
+                </div>
+            </section>
+
             {/* Render guard: the launcher recovers itself from GPU/driver crashes.
                 Escalating auto→compat→safe is automatic; the user can also pin a
                 mode here, and a restart applies a GPU-mode change. */}
-            <section className="mt-4 shrink-0">
-                <h2 className="ui-section-title">{t('appearance.renderGuard')}</h2>
+            <section className="mt-3 shrink-0">
+                <div className="flex items-baseline gap-3">
+                    <h2 className="ui-section-title shrink-0">{t('appearance.renderGuard')}</h2>
+                    <span className="min-w-0 truncate text-[11px] text-ink-faint">
+                        {t('appearance.renderGuardHint')}
+                    </span>
+                </div>
                 <div className="ui-panel">
-                    <div className="px-5 py-3 text-xs text-ink-muted">{t('appearance.renderGuardHint')}</div>
                     {guard?.escalated && (
-                        <div className="mx-5 mb-3 rounded-lg border border-amber-600/40 bg-amber-600/10 px-3 py-2 text-xs text-amber-400">
-                            {t('appearance.renderEscalated', {
-                                from: guard.escalatedFrom || 'auto',
-                                to: guard.mode
-                            })}
+                        <div
+                            className={`mx-5 mt-3 mb-3 rounded-lg border px-3 py-2 text-xs ${
+                                guard.escalatedFrom === guard.mode
+                                    ? 'border-line bg-surface-card/60 text-ink-muted'
+                                    : 'border-amber-600/40 bg-amber-600/10 text-amber-400'
+                            }`}
+                        >
+                            {guard.escalatedFrom === guard.mode
+                                ? t('appearance.renderRestored', { mode: guard.mode })
+                                : t('appearance.renderEscalated', {
+                                      from: guard.escalatedFrom || 'auto',
+                                      to: guard.mode
+                                  })}
                         </div>
                     )}
-                    <div className="grid grid-cols-3 gap-3 px-5 pb-4">
+                    <div className="grid grid-cols-3 gap-3 px-5 pt-2.5 pb-2.5">
                         {modes.map((mode) => {
                             const Icon = mode.icon;
                             const active = guard?.mode === mode.id;
@@ -267,7 +414,7 @@ export const AppearancePage: React.FC = () => {
                                     key={mode.id}
                                     onClick={() => chooseMode(mode.id)}
                                     aria-pressed={active}
-                                    className={`flex flex-col gap-1 rounded-lg border px-3 py-2.5 text-left transition-colors duration-150 ${active ? 'border-brand bg-brandSoft' : 'border-line hover:bg-surface-card/60'}`}
+                                    className={`flex flex-col gap-0.5 rounded-lg border px-3 py-2 text-left transition-colors duration-150 ${active ? 'border-brand bg-brandSoft' : 'border-line hover:bg-surface-card/60'}`}
                                 >
                                     <span className="flex items-center gap-2 text-[13px] font-medium text-ink">
                                         <Icon

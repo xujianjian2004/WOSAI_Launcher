@@ -343,7 +343,15 @@ async function readGitMeta(repoDir) {
         if (!obj || obj.type !== 'commit') return null;
         const c = parseCommit(obj.content);
         if (!c) return null;
-        return { hash: hash.slice(0, 7), branch, iso: isoWithOffset(c.epoch, c.tz), message: c.subject };
+        // hash stays the 7-char display form every caller expects; fullHash is
+        // the untruncated commit sha for consumers that must pin/checkout.
+        return {
+            hash: hash.slice(0, 7),
+            fullHash: hash,
+            branch,
+            iso: isoWithOffset(c.epoch, c.tz),
+            message: c.subject
+        };
     } catch (_e) {
         return null;
     } finally {

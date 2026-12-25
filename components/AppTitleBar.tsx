@@ -16,7 +16,7 @@ export const AppTitleBar: React.FC<{
     const { t } = useTranslation();
     return (
         <div
-            className="h-16 bg-surface-inset text-ink flex items-center justify-between px-6 shrink-0 select-none"
+            className="mat-chrome mat-titlebar h-16 text-ink flex items-center justify-between px-6 shrink-0 select-none"
             style={{ ...chromeTokens, ...dragStyle }}
         >
             <div className="flex items-center gap-3">

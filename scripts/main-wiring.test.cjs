@@ -31,6 +31,9 @@ function loadMain() {
             return { catch() {} };
         }
         on() {}
+        once() {}
+        show() {}
+        setBackgroundMaterial() {}
         isDestroyed() {
             return false;
         }

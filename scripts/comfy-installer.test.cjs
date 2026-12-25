@@ -155,3 +155,93 @@ test('installComfyUI honours an already-cancelled token', async () => {
         fs.rmSync(base, { recursive: true, force: true });
     }
 });
+
+test('preflightTarget refuses an existing file at the target path', () => {
+    const base = tempDir();
+    try {
+        const file = path.join(base, 'not-a-dir');
+        fs.writeFileSync(file, 'x');
+        const plan = installer.preflightTarget(file);
+        assert.strictEqual(plan.ok, false);
+        assert.strictEqual(plan.code, 'TARGET_NOT_DIRECTORY');
+    } finally {
+        fs.rmSync(base, { recursive: true, force: true });
+    }
+});
+
+test('a cancelled clone cleans up its staging tree so the target can be retried', async () => {
+    const base = tempDir();
+    const target = path.join(base, 'install');
+    const fakeGit = path.join(base, 'git.exe');
+    const fakePython = path.join(base, 'python.exe');
+    fs.writeFileSync(fakeGit, '');
+    fs.writeFileSync(fakePython, '');
+    try {
+        await assert.rejects(
+            () =>
+                installer.installComfyUI({
+                    targetDir: target,
+                    gitExe: fakeGit,
+                    basePython: fakePython,
+                    settings: {},
+                    runCommand: async (_exe, args) => {
+                        if (args[0] === 'clone') {
+                            const staging = args[args.length - 1];
+                            fs.mkdirSync(staging, { recursive: true });
+                            fs.writeFileSync(path.join(staging, 'partial.bin'), 'x');
+                            throw Object.assign(new Error('cancelled'), { code: 'CANCELLED' });
+                        }
+                        return '';
+                    }
+                }),
+            (error) => error.code === 'CANCELLED'
+        );
+        assert.strictEqual(fs.existsSync(path.join(target, '.vlauncher-comfy-installing')), false);
+        assert.strictEqual(
+            installer.preflightTarget(target).ok,
+            true,
+            'leftover staging must not make the target non-empty'
+        );
+    } finally {
+        fs.rmSync(base, { recursive: true, force: true });
+    }
+});
+
+test('a failed venv step removes the cloned ComfyUI tree instead of leaving a half install', async () => {
+    const base = tempDir();
+    const target = path.join(base, 'install');
+    const fakeGit = path.join(base, 'git.exe');
+    const fakePython = path.join(base, 'python.exe');
+    fs.writeFileSync(fakeGit, '');
+    fs.writeFileSync(fakePython, '');
+    try {
+        await assert.rejects(
+            () =>
+                installer.installComfyUI({
+                    targetDir: target,
+                    gitExe: fakeGit,
+                    basePython: fakePython,
+                    settings: {},
+                    runCommand: async (exe, args) => {
+                        if (args[0] === 'clone') {
+                            const staging = args[args.length - 1];
+                            fs.mkdirSync(staging, { recursive: true });
+                            fs.writeFileSync(path.join(staging, 'main.py'), '#');
+                            return '';
+                        }
+                        if (exe === fakePython) throw new Error('venv boom');
+                        return '';
+                    }
+                }),
+            /venv boom/
+        );
+        assert.strictEqual(fs.existsSync(path.join(target, 'ComfyUI')), false);
+        assert.strictEqual(
+            installer.preflightTarget(target).ok,
+            true,
+            'the partially installed tree must be cleaned up'
+        );
+    } finally {
+        fs.rmSync(base, { recursive: true, force: true });
+    }
+});

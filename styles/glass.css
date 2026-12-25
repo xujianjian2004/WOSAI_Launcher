@@ -1,0 +1,208 @@
+/* Native window material + in-app glass recipes + the forced-degradation matrix.
+
+   Deliberately UNLAYERED (outside @layer): a plain rule beats Tailwind's utility
+   layer no matter the specificity, which is what the `native-material` flip
+   needs — the title bar and rail keep their solid `bg-*` utility as the
+   fallback, and the material rule takes over only when the class is on.
+
+   Two polarity sources:
+     - tokens.css carries the static defaults (dusk rail, dark);
+     - services/theme.ts rewrites --mat-* per theme on <html> at runtime.
+   Every alpha here is a var, so the degradation media queries below only have
+   to push the vars to 1 / drop the blur — never re-declare palettes. */
+
+:root {
+    --mat-chrome-fill: 33 43 58;
+    /* fallback only: the windowMaterial service rewrites this inline from the
+       persisted opacity preference (services/theme.ts materialAlpha) */
+    --mat-chrome-alpha: 0.53;
+    --mat-edge-fill: 74 90 110;
+    --mat-edge-alpha: 0.4;
+
+    /* In-app floating glass (toasts, dropdowns, pills): fill alpha + a brightness
+       bias (dark lifts, light sinks) + one blur budget for the whole family.
+       The fill colour is NOT indirected through another custom property: a var()
+       nested in a :root custom property resolves at :root and would freeze the
+       paper/dark polarity (the same trap @theme inline exists to avoid). */
+    --glass-alpha: 0.84;
+    --glass-blur: 14px;
+    --glass-bright: 1.05;
+}
+html.light {
+    --mat-chrome-alpha: 0.64;
+    --glass-bright: 0.97;
+}
+
+/* ── window bands ─────────────────────────────────────────────────────────────
+   Solid by default (= exactly today's look). With a live native backdrop the
+   shell stops painting and only the chrome bands tint the blur showing through
+   DWM; the content canvas (.ui-canvas) never goes translucent. */
+.mat-chrome {
+    background-color: rgb(var(--gray-850));
+}
+
+html.native-material body {
+    background-color: transparent;
+}
+html.native-material .app-shell {
+    /* NOT fully transparent: the workspace card floats on a margin of shell,
+       and a raw backdrop there reads as a seam line under the title bar.
+       A thin themed wash makes the gaps and the chrome bands the same glass. */
+    background-color: rgb(var(--gray-900) / 0.35);
+}
+html.native-material .mat-chrome {
+    background-color: rgb(var(--mat-chrome-fill) / var(--mat-chrome-alpha));
+    /* the 1px top light edge: thickness cue that costs nothing to composite */
+    box-shadow: inset 0 1px 0 rgb(var(--mat-edge-fill) / var(--mat-edge-alpha));
+}
+/* The rail's top edge sits flush against the title bar's bottom edge — a
+   highlight there reads as a stray horizontal line, so the rail keeps only its
+   translucent body. */
+html.native-material .mat-rail {
+    box-shadow: none;
+}
+
+/* ── Apple-style liquid body (the 'liquid' material choice) ─────────────────
+   DWM acrylic already bleeds the live backdrop; these layers add what makes
+   liquid glass READ as liquid: a thinner veil (more bleed), the double edge —
+   bright top specular + dark bottom shade — the 1px inner refraction ring,
+   and a slow sheen that sweeps the band like light across a curved surface.
+   The sweep is a plain animation, so the global prefers-reduced-motion block
+   in base.css freezes it without extra rules here. */
+html.liquid-glass .mat-chrome {
+    position: relative;
+    overflow: hidden;
+    background-color: rgb(var(--mat-chrome-fill) / max(0.18, calc(var(--mat-chrome-alpha) - 0.14)));
+}
+/* The title bar keeps the glass body on its three exposed edges — top (window
+   rim) and both sides — but NOT the bottom: that edge abuts the content seam,
+   where a ring line or a dark shade reads as a stray horizontal rule. */
+html.liquid-glass .mat-titlebar {
+    box-shadow:
+        inset 0 1px 0 rgb(var(--mat-edge-fill) / min(1, calc(var(--mat-edge-alpha) + 0.3))),
+        inset 1px 0 0 rgb(var(--mat-edge-fill) / 0.12),
+        inset -1px 0 0 rgb(var(--mat-edge-fill) / 0.12);
+}
+/* same seam rule for the liquid body: the rail gets the tint but no edge lines */
+html.liquid-glass .mat-rail {
+    box-shadow: none;
+}
+/* The sweep used to read as a hard cut at the band's left/right edges: the
+   gradient stops are measured along the (very long) gradient line of a tall
+   narrow rail, so the light band was wider than the rail itself and got
+   sheared by the overflow clip on both sides. Fix: the pseudo-element is 3×
+   the band width (inset -100%), the ramp is symmetric and ends transparent
+   well before either edge, and the sweep travels the full ±100% — the highlight
+   fades in and out instead of being chopped. */
+html.liquid-glass .mat-chrome::before {
+    content: '';
+    position: absolute;
+    inset: 0 -100%;
+    pointer-events: none;
+    background: linear-gradient(
+        100deg,
+        transparent 44%,
+        rgb(255 255 255 / 0.04) 48%,
+        rgb(255 255 255 / 0.13) 50%,
+        rgb(255 255 255 / 0.04) 52%,
+        transparent 56%
+    );
+    transform: translateX(-40%);
+    animation: mat-sheen 9s ease-in-out infinite;
+}
+/* The sweep travels only ±1.2 band-widths, so the glow spends almost the
+   whole 5s move crossing the rail instead of flashing past it, and opacity
+   rides along: at the rail's physical edges the band has faded to zero, so
+   entry and exit read as a glow drifting in and out — never a chopped line. */
+@keyframes mat-sheen {
+    0% {
+        transform: translateX(-40%);
+        opacity: 0;
+    }
+    15%,
+    45% {
+        opacity: 1;
+    }
+    55%,
+    100% {
+        transform: translateX(40%);
+        opacity: 0;
+    }
+}
+/* floating glass gets the same body language: thicker rim light, deeper drop */
+html.liquid-glass .glass-panel {
+    box-shadow:
+        inset 0 1px 0 rgb(var(--gray-100) / 0.14),
+        inset 0 0 0 1px rgb(var(--gray-100) / 0.05),
+        inset 0 -1px 0 rgb(var(--gray-950) / 0.2),
+        0 14px 34px rgb(var(--gray-950) / 0.36);
+}
+
+/* ── floating glass surfaces ────────────────────────────────────────────────
+   The restrained-accent layer: overlays/panels only — never lists, logs, the
+   workspace. saturate+brightness is what separates "glass" from "grey fog";
+   the inset pairs fake the lit top edge and shaded bottom edge. */
+.glass-panel {
+    /* resolves per element: chrome overlays get the theme card, in-canvas ones
+       the paper card, because --gray-800 is declared on <html> / .ui-canvas */
+    background-color: rgb(var(--gray-800) / var(--glass-alpha));
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.4) brightness(var(--glass-bright));
+    backdrop-filter: blur(var(--glass-blur)) saturate(1.4) brightness(var(--glass-bright));
+    box-shadow:
+        inset 0 1px 0 rgb(var(--gray-100) / 0.06),
+        inset 0 -1px 0 rgb(var(--gray-950) / 0.12),
+        0 10px 26px rgb(var(--gray-950) / 0.3);
+}
+
+/* ── forced degradation matrix (the glass four-piece set) ────────────────────
+   OS/user/system signals that must win over every aesthetic choice above:
+   reduced-transparency and high-contrast users get solid surfaces; forced
+   colours gets system Canvas so glass never fights the palette; render-safe
+   already kills blur/animations globally in base.css — the .mat-chrome reset
+   here covers the window bands it cannot reach (background painting). */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    html.native-material body,
+    html.native-material .app-shell {
+        background-color: var(--surface-page);
+    }
+    html.native-material .mat-chrome {
+        background-color: rgb(var(--gray-850));
+        box-shadow: none;
+    }
+    /* the liquid body comes last in the block so it wins the specificity tie
+       against html.liquid-glass — the sheen sweep must not survive either */
+    html.liquid-glass .mat-chrome {
+        background-color: rgb(var(--gray-850));
+        box-shadow: none;
+    }
+    html.liquid-glass .mat-chrome::before {
+        display: none;
+    }
+    .glass-panel {
+        background-color: rgb(var(--gray-800));
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+    html.liquid-glass .glass-panel {
+        box-shadow: none;
+    }
+}
+
+@media (forced-colors: active) {
+    html.native-material .mat-chrome,
+    html.liquid-glass .mat-chrome,
+    html.liquid-glass .glass-panel,
+    .glass-panel {
+        background-color: Canvas;
+        box-shadow: none;
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+    html.liquid-glass .mat-chrome::before {
+        display: none;
+    }
+    html.native-material body,
+    html.native-material .app-shell {
+        background-color: Canvas;
+    }
+}

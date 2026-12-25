@@ -51,6 +51,16 @@ module.exports = function register(ctx) {
     ipcMain.handle('backup-run', async (event, settings, payload) => {
         if (backupTask || isEnvBusy()) return { ok: false, code: 'BUSY' };
         const fs = require('fs');
+        // A snapshot restore rewrites this same environment (and runs its own
+        // safety robocopy); two robocopy passes over one env corrupt both.
+        try {
+            const snapshotSvc = require('../env-snapshot.cjs');
+            const comfyRoot =
+                ctx.getComfyDir && ctx.getComfyDir({ ...ctx.getSettings(), ...(settings || {}) });
+            if (comfyRoot) snapshotSvc.assertIdle(comfyRoot);
+        } catch (error) {
+            return { ok: false, code: 'RESTORING', message: error.message };
+        }
         const mode = String((payload && payload.mode) || 'backup');
         const target = String((payload && payload.target) || '').trim();
         const safetyBackup = Boolean(payload && payload.safetyBackup);

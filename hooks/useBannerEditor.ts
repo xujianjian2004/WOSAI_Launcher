@@ -45,11 +45,11 @@ export function useBannerEditor({ t, onResult }: BannerEditorOptions): BannerEdi
     );
 
     const pickBanner = useCallback(async () => {
-        const file = await window.electronAPI?.selectFile?.([
-            { name: 'Image', extensions: ['png', 'jpg', 'jpeg', 'webp'] }
-        ]);
-        if (!file) return;
         try {
+            const file = await window.electronAPI?.selectFile?.([
+                { name: 'Image', extensions: ['png', 'jpg', 'jpeg', 'webp'] }
+            ]);
+            if (!file) return;
             const res = await window.electronAPI?.readBannerImage?.(file);
             if (res?.ok && res.dataUrl) setCropSource(res.dataUrl);
             else report(res?.message || t('appearance.customBannerFail'), 'err');

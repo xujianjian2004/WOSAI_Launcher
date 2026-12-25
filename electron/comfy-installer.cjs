@@ -75,6 +75,20 @@ function firstLine(text) {
     );
 }
 
+/** Kill a child and everything it spawned (git helpers keep files locked on Windows). */
+function killChild(child) {
+    if (!child || !child.pid) return;
+    if (process.platform === 'win32') {
+        execFile('taskkill', ['/PID', String(child.pid), '/T', '/F'], { windowsHide: true }, () => {});
+    } else {
+        try {
+            child.kill();
+        } catch (_error) {
+            /* already gone */
+        }
+    }
+}
+
 /**
  * Run a child process to completion, streaming decoded lines and honouring a
  * cancellation token. Mirrors the `run` used by custom-nodes but adds abort.
@@ -123,11 +137,7 @@ function run(exe, args, { cwd, timeoutMs = 120000, idleTimeoutMs = 0, onLog = ()
         };
         const abort = (code) => {
             timedOut = true;
-            try {
-                child.kill();
-            } catch (_error) {
-                /* already gone */
-            }
+            killChild(child);
             const error = new Error((output || '').trim() || code);
             error.code = code;
             finish(error);
@@ -138,6 +148,7 @@ function run(exe, args, { cwd, timeoutMs = 120000, idleTimeoutMs = 0, onLog = ()
         const idle = idleTimeoutMs
             ? setInterval(() => {
                   if (token && token.cancelled) {
+                      killChild(child);
                       finish(Object.assign(new Error('CANCELLED'), { code: 'CANCELLED' }));
                       return;
                   }
@@ -177,11 +188,7 @@ function run(exe, args, { cwd, timeoutMs = 120000, idleTimeoutMs = 0, onLog = ()
             const check = setInterval(() => {
                 if (token.cancelled) {
                     clearInterval(check);
-                    try {
-                        child.kill();
-                    } catch (_error) {
-                        /* gone */
-                    }
+                    killChild(child);
                 } else if (settled) clearInterval(check);
             }, 300);
         }
@@ -222,7 +229,9 @@ async function detectBasePython(customPath) {
             .filter(Boolean);
         const major = Number(lines[0]);
         const executable = lines[1] || '';
-        if (major < 3) continue;
+        // NaN must be rejected too: `NaN < 3` is false and would let a probe with
+        // unexpected output pass as Python 3.
+        if (!Number.isInteger(major) || major < 3) continue;
         if (!executable || !isFile(fs, executable)) continue;
         // The WindowsApps stub resolves to a path containing 'WindowsApps'; it opens
         // the Store and cannot build a venv, so reject it.
@@ -266,7 +275,17 @@ async function removeDirQuiet(dir) {
 function preflightTarget(targetDir) {
     const resolved = path.resolve(targetDir);
     const exists = isDir(fs, resolved);
-    if (!exists) return { ok: true, state: 'fresh', targetDir: resolved };
+    if (!exists) {
+        // An existing FILE at the target would otherwise pass as "fresh" and blow
+        // up later with a raw EEXIST from mkdirSync.
+        if (fs.existsSync(resolved))
+            return {
+                ok: false,
+                code: 'TARGET_NOT_DIRECTORY',
+                message: `目标路径不是文件夹：${resolved}`
+            };
+        return { ok: true, state: 'fresh', targetDir: resolved };
+    }
     let entries = [];
     try {
         entries = fs.readdirSync(resolved);
@@ -295,7 +314,8 @@ async function installComfyUI({
     settings,
     onLog = () => {},
     onProgress = () => {},
-    token = { cancelled: false, child: null }
+    token = { cancelled: false, child: null },
+    runCommand = run
 }) {
     const report = (phase, percent, message) => onProgress({ phase, percent: Math.round(percent), message });
     const checkCancel = () => {
@@ -336,107 +356,127 @@ async function installComfyUI({
         }
     };
 
-    let cloned = false;
-    let lastError = null;
-    for (let index = 0; index < candidates.length && !cloned; index += 1) {
-        checkCancel();
-        const candidate = candidates[index];
-        onLog(`[Install] 克隆 (${index + 1}/${candidates.length})：${candidate}`);
-        const idleTimeout = /github\.com/i.test(candidate) && candidate === COMFY_REPO ? 60000 : 90000;
-        try {
-            await run(gitExe, ['clone', '--progress', '--depth', '1', candidate, staging], {
-                cwd: root,
-                timeoutMs: 900000,
-                idleTimeoutMs: idleTimeout,
-                onLog: cloneLog,
-                token
-            });
-            cloned = true;
-        } catch (error) {
-            if (error.code === 'CANCELLED') throw error;
-            lastError = error;
-            onLog(`[Install] 该源失败：${firstLine(error.message)}`);
-            if (fs.existsSync(staging) && !(await removeDirQuiet(staging))) {
-                fail('TARGET_LOCKED', `无法清理未完成的下载：${staging}`);
+    let placedSource = false;
+    try {
+        let cloned = false;
+        let lastError = null;
+        for (let index = 0; index < candidates.length && !cloned; index += 1) {
+            checkCancel();
+            const candidate = candidates[index];
+            onLog(`[Install] 克隆 (${index + 1}/${candidates.length})：${candidate}`);
+            const idleTimeout = /github\.com/i.test(candidate) && candidate === COMFY_REPO ? 60000 : 90000;
+            try {
+                await runCommand(gitExe, ['clone', '--progress', '--depth', '1', candidate, staging], {
+                    cwd: root,
+                    timeoutMs: 900000,
+                    idleTimeoutMs: idleTimeout,
+                    onLog: cloneLog,
+                    token
+                });
+                cloned = true;
+            } catch (error) {
+                if (error.code === 'CANCELLED') throw error;
+                lastError = error;
+                onLog(`[Install] 该源失败：${firstLine(error.message)}`);
+                if (fs.existsSync(staging) && !(await removeDirQuiet(staging))) {
+                    fail('TARGET_LOCKED', `无法清理未完成的下载：${staging}`);
+                }
             }
         }
-    }
-    if (!cloned) fail('CLONE_FAILED', lastError ? firstLine(lastError.message) : 'ComfyUI 克隆失败');
-    checkCancel();
-    if (fs.existsSync(comfySource)) fail('COMFY_EXISTS', `${comfySource} 已存在，取消安装以免覆盖`);
-    try {
-        fs.renameSync(staging, comfySource);
-    } catch (error) {
-        fail('TARGET_LOCKED', `无法放置 ComfyUI：${firstLine(error.message)}`);
-    }
-    // Normalise origin so the accelerator URL never lingers in .git/config.
-    try {
-        await run(gitExe, ['-C', comfySource, 'remote', 'set-url', 'origin', COMFY_REPO], {
-            timeoutMs: 30000,
-            onLog
-        });
-    } catch (error) {
-        onLog(`[Install] 未能重置 origin：${firstLine(error.message)}`);
-    }
+        if (!cloned) fail('CLONE_FAILED', lastError ? firstLine(lastError.message) : 'ComfyUI 克隆失败');
+        checkCancel();
+        if (fs.existsSync(comfySource)) fail('COMFY_EXISTS', `${comfySource} 已存在，取消安装以免覆盖`);
+        try {
+            fs.renameSync(staging, comfySource);
+            placedSource = true;
+        } catch (error) {
+            fail('TARGET_LOCKED', `无法放置 ComfyUI：${firstLine(error.message)}`);
+        }
+        // Normalise origin so the accelerator URL never lingers in .git/config.
+        try {
+            await runCommand(gitExe, ['-C', comfySource, 'remote', 'set-url', 'origin', COMFY_REPO], {
+                timeoutMs: 30000,
+                onLog
+            });
+        } catch (error) {
+            onLog(`[Install] 未能重置 origin：${firstLine(error.message)}`);
+        }
 
-    // ── create venv ──────────────────────────────────────────────────────────
-    checkCancel();
-    report('venv', PHASE.venv, '创建虚拟环境');
-    const venvDir = path.join(comfySource, '.venv');
-    await run(basePython, ['-m', 'venv', venvDir], { cwd: comfySource, timeoutMs: 180000, onLog, token });
-    const venvPython =
-        process.platform === 'win32'
-            ? path.join(venvDir, 'Scripts', 'python.exe')
-            : path.join(venvDir, 'bin', 'python');
-    if (!isFile(fs, venvPython)) fail('VENV_FAILED', `虚拟环境未生成 python：${venvPython}`);
-
-    // ── install dependencies ─────────────────────────────────────────────────
-    checkCancel();
-    report('deps', PHASE.deps, '安装依赖（可能较大）');
-    const indexArgs = pipIndexArgs(settings);
-    // Upgrade pip first so the many-wheel install resolves cleanly.
-    try {
-        await run(venvPython, ['-m', 'pip', 'install', '--upgrade', 'pip', ...indexArgs], {
+        // ── create venv ──────────────────────────────────────────────────────────
+        checkCancel();
+        report('venv', PHASE.venv, '创建虚拟环境');
+        const venvDir = path.join(comfySource, '.venv');
+        await runCommand(basePython, ['-m', 'venv', venvDir], {
             cwd: comfySource,
-            timeoutMs: 300000,
+            timeoutMs: 180000,
             onLog,
             token
         });
-    } catch (error) {
-        if (error.code === 'CANCELLED') throw error;
-        onLog(`[Install] pip 升级失败，继续安装 requirements：${firstLine(error.message)}`);
-    }
-    const requirements = path.join(comfySource, 'requirements.txt');
-    if (!isFile(fs, requirements)) fail('NO_REQUIREMENTS', '克隆的仓库缺少 requirements.txt，可能源不完整');
-    await run(
-        venvPython,
-        [
-            '-m',
-            'pip',
-            'install',
-            '--disable-pip-version-check',
-            '--no-input',
-            '-r',
-            requirements,
-            ...indexArgs
-        ],
-        {
-            cwd: comfySource,
-            timeoutMs: 1800000,
-            idleTimeoutMs: 180000,
-            onLog: pipLog(report),
-            token
-        }
-    );
+        const venvPython =
+            process.platform === 'win32'
+                ? path.join(venvDir, 'Scripts', 'python.exe')
+                : path.join(venvDir, 'bin', 'python');
+        if (!isFile(fs, venvPython)) fail('VENV_FAILED', `虚拟环境未生成 python：${venvPython}`);
 
-    // ── finalize ─────────────────────────────────────────────────────────────
-    checkCancel();
-    report('finalize', PHASE.finalize);
-    for (const sub of ['input', 'output', 'user/default/workflows']) {
-        fs.mkdirSync(path.join(comfySource, ...sub.split('/')), { recursive: true });
+        // ── install dependencies ─────────────────────────────────────────────────
+        checkCancel();
+        report('deps', PHASE.deps, '安装依赖（可能较大）');
+        const indexArgs = pipIndexArgs(settings);
+        // Upgrade pip first so the many-wheel install resolves cleanly.
+        try {
+            await runCommand(venvPython, ['-m', 'pip', 'install', '--upgrade', 'pip', ...indexArgs], {
+                cwd: comfySource,
+                timeoutMs: 300000,
+                onLog,
+                token
+            });
+        } catch (error) {
+            if (error.code === 'CANCELLED') throw error;
+            onLog(`[Install] pip 升级失败，继续安装 requirements：${firstLine(error.message)}`);
+        }
+        const requirements = path.join(comfySource, 'requirements.txt');
+        if (!isFile(fs, requirements))
+            fail('NO_REQUIREMENTS', '克隆的仓库缺少 requirements.txt，可能源不完整');
+        await runCommand(
+            venvPython,
+            [
+                '-m',
+                'pip',
+                'install',
+                '--disable-pip-version-check',
+                '--no-input',
+                '-r',
+                requirements,
+                ...indexArgs
+            ],
+            {
+                cwd: comfySource,
+                timeoutMs: 1800000,
+                idleTimeoutMs: 180000,
+                onLog: pipLog(report),
+                token
+            }
+        );
+
+        // ── finalize ─────────────────────────────────────────────────────────────
+        checkCancel();
+        report('finalize', PHASE.finalize);
+        for (const sub of ['input', 'output', 'user/default/workflows']) {
+            fs.mkdirSync(path.join(comfySource, ...sub.split('/')), { recursive: true });
+        }
+        report('finalize', 100);
+        return { ok: true, comfyDir: root, sourceDir: comfySource, pythonPath: venvPython };
+    } catch (error) {
+        // A failed/cancelled install must not leave a partial tree behind: it
+        // would make the target non-empty and block retrying the wizard.
+        try {
+            if (placedSource && fs.existsSync(comfySource)) await removeDirQuiet(comfySource);
+            else if (fs.existsSync(staging)) await removeDirQuiet(staging);
+        } catch (_cleanupError) {
+            /* best effort: the original failure is what the user needs */
+        }
+        throw error;
     }
-    report('finalize', 100);
-    return { ok: true, comfyDir: root, sourceDir: comfySource, pythonPath: venvPython };
 }
 
 /** Append an index-url to pip when the user enabled a PyPI mirror. */

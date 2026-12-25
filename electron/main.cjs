@@ -188,6 +188,19 @@ const windowState = createWindowState({
 const { readWindowConfig, readWindowBackground, rememberWindowBackground } = windowState;
 const { updateWindowConfig } = windowState;
 
+// Native window material (Win11 Mica/Acrylic). The choice lives in window.json
+// next to the remembered background — it is window cosmetics, not app settings —
+// and the resolver is the single source of truth shared with the renderer, so
+// the CSS glass layer and DWM always agree.
+const { createWindowMaterial } = require('./window-material.cjs');
+const windowMaterial = createWindowMaterial({
+    read: readWindowConfig,
+    persist: updateWindowConfig,
+    isSafeUi: () => Boolean(_bootModeInfo.safeUi),
+    setOn: (win, material) => win.setBackgroundMaterial(material),
+    baseColor: readWindowBackground
+});
+
 // The remembered close choice ('quit' | 'tray' | null). Kept in memory so it
 // works within a session even in development, and persisted when packaged.
 function writeCloseAction(action) {
@@ -232,6 +245,7 @@ function createWindow() {
     mainWindow = createMainWindow({
         app,
         readWindowBackground,
+        windowMaterial,
         getIsQuitting: () => isQuitting,
         getClosePreference: () => closeActionPreference,
         psBridgeService: psBridgeServiceRef,
@@ -399,9 +413,12 @@ function resolvePythonForSettings(settings) {
     });
 }
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
     if (_isUpdateWorker || _isCliMode) return;
     closeActionPreference = readWindowConfig().closeAction || null;
+    // One-shot registry probe (system transparency effects) before the window
+    // exists, so the very first paint already carries the right material.
+    await windowMaterial.probe();
     // Apply the saved HTTP proxy (if any) before the first window renders, so the
     // registry / GitHub API requests use it too.
     try {
@@ -488,6 +505,7 @@ const { psBridgeService } = bootstrapIpc({
     getMainWindow: () => mainWindow,
     applyGitSafeDir,
     rememberWindowBackground,
+    windowMaterial,
     resetComfyDirCache,
     invalidateSettingsCache,
     applyProxy: (settings) => proxyService.apply(settings, require('electron').session.defaultSession),

@@ -266,14 +266,14 @@ export const Dashboard: React.FC<DashboardProps> = ({
                     the theme strip; revealed on hero hover or keyboard focus. */}
                 <div className="dash-hero-media pointer-events-none absolute bottom-4 right-6 z-10 flex items-center gap-1.5 opacity-0 transition-opacity duration-150 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100">
                     {customBanner && (
-                        <span className="rounded-full border border-line bg-surface-card/75 px-2 py-1 text-[11px] font-medium text-ink-muted backdrop-blur-md">
+                        <span className="glass-panel rounded-full border border-line px-2 py-1 text-[11px] font-medium text-ink-muted">
                             {t('appearance.bannerCustomBadge')}
                         </span>
                     )}
                     <button
                         type="button"
                         onClick={() => void pickBanner()}
-                        className="flex items-center gap-1.5 rounded-full border border-line bg-surface-card/75 px-3 py-1.5 text-xs font-medium text-ink-soft backdrop-blur-md transition-colors hover:border-brand hover:text-ink-bright"
+                        className="glass-panel flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-xs font-medium text-ink-soft transition-colors hover:border-brand hover:text-ink-bright"
                     >
                         <ImageIcon size={13} />
                         {t('appearance.bannerQuickPick')}
@@ -284,7 +284,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                             onClick={() => void clearBanner()}
                             title={t('appearance.customBannerClear')}
                             aria-label={t('appearance.customBannerClear')}
-                            className="flex h-8 w-8 items-center justify-center rounded-full border border-line bg-surface-card/75 text-ink-muted backdrop-blur-md transition-colors hover:border-brand hover:text-ink-bright"
+                            className="glass-panel flex h-8 w-8 items-center justify-center rounded-full border border-line text-ink-muted transition-colors hover:border-brand hover:text-ink-bright"
                         >
                             <RotateCcw size={13} />
                         </button>

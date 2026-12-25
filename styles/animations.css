@@ -145,11 +145,12 @@
     border-radius: 0.5rem; /* same as .ui-panel */
 }
 
-/* The theme page renders the same banner artwork; it reuses the dashboard's
-   height AND is given the same box width (see the page's horizontal padding),
-   so object-cover crops to the identical region — same size, same crop. */
+/* The theme page previews the same banner artwork. One-screen budget wins over
+   pixel-identical mirroring here: the preview is capped shorter than the live
+   hero (same artwork, same horizontal box, a tighter vertical crop) so the
+   material + render-guard sections stay above the fold. */
 .theme-banner {
-    height: var(--banner-height);
+    height: min(var(--banner-height), 128px);
     border-radius: 0.5rem; /* same as .dash-hero */
 }
 

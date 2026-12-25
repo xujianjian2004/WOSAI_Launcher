@@ -169,7 +169,7 @@ export const TooltipLayer: React.FC = () => {
         <div
             ref={clampCenter}
             role="tooltip"
-            className="pointer-events-none fixed z-[80] max-w-[320px] whitespace-pre-line break-words rounded-md border border-line-strong bg-surface-card/90 backdrop-blur-md px-2 py-1 text-[11px] leading-4 text-ink shadow-lg animate-fade-in"
+            className="glass-panel pointer-events-none fixed z-[80] max-w-[320px] whitespace-pre-line break-words rounded-md border border-line-strong px-2 py-1 text-[11px] leading-4 text-ink animate-fade-in"
             style={{
                 left: tip.left,
                 top: tip.top,

@@ -354,7 +354,7 @@ export const Workflows: React.FC<Props> = ({ settings, onNotify }) => {
                                             className="fixed inset-0 z-20"
                                             onClick={() => setConfirmFile(null)}
                                         />
-                                        <div className="absolute right-2 top-full z-30 mt-1 w-60 rounded-lg border border-line-strong bg-surface-card/95 p-3 text-xs shadow-lg backdrop-blur-md animate-fade-in">
+                                        <div className="glass-panel absolute right-2 top-full z-30 mt-1 w-60 rounded-lg border border-line-strong p-3 text-xs animate-fade-in">
                                             <div className="leading-5 text-ink">
                                                 {t('workflows.deleteQuestion', { name: item.name })}
                                             </div>

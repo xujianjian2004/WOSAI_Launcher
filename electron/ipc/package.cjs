@@ -14,8 +14,17 @@ let activeTask = false;
 
 module.exports = function register(ctx) {
     const ipcMain = require('electron').ipcMain;
-    const { sendLog, getSettings, getComfyDir, getMainWindow, resolvePythonForSettings, isComfyRunning } =
-        ctx;
+    const {
+        sendLog,
+        getSettings,
+        getComfyDir,
+        getMainWindow,
+        resolvePythonForSettings,
+        isComfyRunning,
+        isKernelBusy,
+        isEnvBusy,
+        isExtensionBusy
+    } = ctx;
 
     function buildSnapshot() {
         const settings = getSettings();
@@ -112,6 +121,21 @@ module.exports = function register(ctx) {
         if (typeof isComfyRunning === 'function' && isComfyRunning()) {
             return { ok: false, code: 'COMFY_RUNNING', message: '请先停止 ComfyUI 再应用整合包更新' };
         }
+        if (typeof isExtensionBusy === 'function' && isExtensionBusy())
+            return { ok: false, code: 'BUSY', message: '插件任务进行中，请稍后再试' };
+        if (typeof isKernelBusy === 'function' && isKernelBusy())
+            return { ok: false, code: 'BUSY', message: '内核升级进行中，请稍后再试' };
+        if (typeof isEnvBusy === 'function' && isEnvBusy())
+            return { ok: false, code: 'BUSY', message: '环境任务进行中，请稍后再试' };
+        const settings = getSettings();
+        const comfyRoot = getComfyDir(settings);
+        // A snapshot restore rewrites the same custom_nodes and venv; the
+        // per-pack restoring lock is the shared gate both directions.
+        try {
+            require('../env-snapshot.cjs').assertIdle(comfyRoot);
+        } catch (error) {
+            return { ok: false, code: error.code || 'RESTORING', message: error.message };
+        }
         // Claim the single-flight lock synchronously, BEFORE the first await
         // (collectPackages can run for seconds): otherwise a concurrent apply passes
         // the guard and both mutate plugins/packages at the same time.
@@ -132,8 +156,6 @@ module.exports = function register(ctx) {
             const snapshot = buildSnapshot();
             const result = manifest.diffManifest(dict, snapshot);
 
-            const settings = getSettings();
-            const comfyRoot = getComfyDir(settings);
             const env = resolvePythonForSettings(settings);
             const gitExe = env.info.git.executable;
             const pythonExe = env.pythonExe;
@@ -234,6 +256,7 @@ module.exports = function register(ctx) {
                 if (!pythonExe) {
                     report.failed++;
                     report.items.push({ id: item.id, status: 'failed', message: 'Python 不可用' });
+                    done++;
                     continue;
                 }
                 try {
@@ -281,6 +304,7 @@ module.exports = function register(ctx) {
 
             emitProgress({ type: 'done', ...report });
             customNodes.invalidateList();
+            customNodes.forgetUpdates();
             return { ok: true, ...report };
         } catch (error) {
             return { ok: false, code: error.code || 'FAILED', message: error.message };
@@ -289,3 +313,7 @@ module.exports = function register(ctx) {
         }
     });
 };
+
+// Read-only busy flag so other mutating tasks (extension tasks, snapshot
+// restore) can refuse to start while a package apply is rewriting the install.
+module.exports.isBusy = () => activeTask;

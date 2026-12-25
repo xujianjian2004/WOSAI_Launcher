@@ -59,7 +59,8 @@ test('package-apply claims its single-flight lock before awaiting package collec
         delete require.cache[file];
     });
 
-    require(file)({
+    const register = require(file);
+    register({
         sendLog: () => {},
         getSettings: () => ({ usePypiMirror: false, pypiMirrorUrl: '' }),
         getComfyDir: () => path.join(dir, 'root'),
@@ -79,6 +80,7 @@ test('package-apply claims its single-flight lock before awaiting package collec
     const first = apply({}, payload);
     await new Promise((resolve) => setImmediate(resolve));
     assert.equal(pendingCollects.length, 1, 'first apply awaiting collectPackages');
+    assert.equal(register.isBusy(), true, 'the busy flag must be visible to other tasks');
 
     // A concurrent apply must be rejected immediately instead of racing the first.
     const second = await Promise.race([
@@ -93,10 +95,60 @@ test('package-apply claims its single-flight lock before awaiting package collec
     const firstResult = await first;
     assert.equal(firstResult.ok, true);
     assert.equal(firstResult.succeeded, 1);
+    assert.equal(register.isBusy(), false, 'the busy flag must clear after the run');
 
     const third = apply({}, payload);
     await new Promise((resolve) => setImmediate(resolve));
     assert.equal(pendingCollects.length, 2, 'lock released after first apply settled');
     pendingCollects[1].resolve({ ok: true, packages: [] });
     assert.equal((await third).ok, true);
+});
+
+test('package-apply refuses while a snapshot restore or another plugin task owns the install', async (t) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wosai-pkg-guard-'));
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+    const handlers = new Map();
+    const fakeElectron = { ipcMain: { handle: (ch, fn) => handlers.set(ch, fn) } };
+    const originalLoad = Module._load;
+    Module._load = function (request, parent, isMain) {
+        if (request === 'electron') return fakeElectron;
+        return originalLoad.call(this, request, parent, isMain);
+    };
+    const file = path.resolve(__dirname, '../electron/ipc/package.cjs');
+    delete require.cache[file];
+    t.after(() => {
+        Module._load = originalLoad;
+        delete require.cache[file];
+    });
+
+    const root = path.join(dir, 'root');
+    const envSnapshot = require('../electron/env-snapshot.cjs');
+    const release = envSnapshot.markRestoring(root);
+    t.after(release);
+    let extensionBusy = false;
+    const register = require(file);
+    register({
+        sendLog: () => {},
+        getSettings: () => ({}),
+        getComfyDir: () => root,
+        getMainWindow: () => null,
+        resolvePythonForSettings: () => ({ pythonExe: '', info: { git: { executable: '' } } }),
+        isComfyRunning: () => false,
+        isExtensionBusy: () => extensionBusy,
+        isKernelBusy: () => false,
+        isEnvBusy: () => false
+    });
+    const apply = handlers.get('package-apply');
+    const payload = JSON.stringify({ name: 'pack', version: 1 });
+
+    const restoring = await apply({}, payload);
+    assert.equal(restoring.ok, false);
+    assert.equal(restoring.code, 'RESTORING');
+
+    release();
+    extensionBusy = true;
+    const busy = await apply({}, payload);
+    assert.equal(busy.ok, false);
+    assert.equal(busy.code, 'BUSY');
 });

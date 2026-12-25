@@ -86,6 +86,12 @@ module.exports = function register(ctx) {
         }
         const guardFail = kernelGuardFailure({ rollback: { note: '' } });
         if (guardFail) return guardFail;
+        // NOTE: no pre-upgrade snapshot here on purpose. An in-place kernel
+        // upgrade already carries its own automatic rollback (it returns the old
+        // commit + a restore manifest and reverts on failure), and the
+        // guard→kernelBusy→upgradeInPlace path must stay synchronous to hold the
+        // single-flight contract. Logical snapshots cover the paths that have NO
+        // built-in rollback: custom-node updates.
         kernelBusy = true;
         // Reset the shared cancel flag only once we hold the single-flight lock,
         // so one upgrade can never clear a running upgrade's cancel token.

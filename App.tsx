@@ -16,6 +16,7 @@ import { useVersionSwitch } from './hooks/useVersionSwitch';
 import { useRenderGuard } from './hooks/useRenderGuard';
 import { AppStatus, type AppSettings, type Notice, type TabView } from './types';
 import { themeById, workspaceTokens, buildTokens } from './services/theme';
+import { refreshWindowMaterial } from './services/windowMaterial';
 import { useTheme } from './ThemeContext';
 
 // Route-level code splitting: the landing page (Dashboard) ships in the entry
@@ -81,6 +82,11 @@ const App: React.FC = () => {
     const [launcherVersion, setLauncherVersion] = useState<{ version: string; buildDate: string }>(buildInfo);
 
     const safeUi = useRenderGuard(setNotice, t);
+    // Mirror the resolved native material onto <html> (.native-material), once at
+    // boot and again if the render guard vetoes it mid-session.
+    useEffect(() => {
+        void refreshWindowMaterial({ safeUi });
+    }, [safeUi]);
 
     const { logs, addLogEntries, addLog, clearedSnapshot, handleClearLogs, handleUndoClear } = useLogs();
     const { bg, dismissTask } = useBackgroundTasks();
@@ -305,7 +311,7 @@ const App: React.FC = () => {
 
     return (
         <div
-            className={`h-screen w-screen flex flex-col bg-surface-page text-ink-bright overflow-hidden${safeUi ? ' render-safe' : ''}`}
+            className={`app-shell h-screen w-screen flex flex-col bg-surface-page text-ink-bright overflow-hidden${safeUi ? ' render-safe' : ''}`}
         >
             <AppTitleBar
                 version={launcherVersion.version}
@@ -335,7 +341,7 @@ const App: React.FC = () => {
                     {/* Not-installed nudge: reopen the wizard without waiting for startup. */}
                     {!installed && !showWizard && (
                         <div className="absolute top-3 left-1/2 z-40 -translate-x-1/2 animate-fade-up">
-                            <div className="flex items-center gap-3 rounded-lg border border-blue-600/40 bg-surface-card/90 backdrop-blur-md px-4 py-2 shadow-lg">
+                            <div className="glass-panel flex items-center gap-3 rounded-lg border border-blue-600/40 px-4 py-2">
                                 <HardDriveDownload size={16} className="text-blue-400" />
                                 <span className="text-sm text-ink">{t('install.notInstalledBanner')}</span>
                                 <button

@@ -118,6 +118,11 @@ async function fixture(t, overrides = {}) {
             res.end();
             return;
         }
+        if (req.url === '/bad-redirect') {
+            res.writeHead(302, { Location: 'http://[' });
+            res.end();
+            return;
+        }
         if (req.url === '/limited') {
             res.writeHead(403, { 'x-ratelimit-remaining': '0' });
             res.end('{}');
@@ -409,6 +414,11 @@ test('mirror and PyPI settings are respected, custom Python is passed without sh
 test('download handles relative redirect, rate limit, timeout, and interrupted body', async (t) => {
     const f = await fixture(t);
     await download(`${f.base}/redirect`, path.join(f.root, 'redirect.zip'), () => {}, { allowHttp: true });
+    // A malformed Location header must reject cleanly, not throw inside the
+    // response callback (which would crash the main process as uncaught).
+    await assert.rejects(readJson(`${f.base}/bad-redirect`, { allowHttp: true }), {
+        code: 'DOWNLOAD_FAILED'
+    });
     await assert.rejects(readJson(`${f.base}/limited`, { allowHttp: true }), { code: 'RATE_LIMITED' });
     await assert.rejects(readJson(`${f.base}/timeout`, { allowHttp: true, timeoutMs: 50 }), {
         code: 'DOWNLOAD_TIMEOUT'

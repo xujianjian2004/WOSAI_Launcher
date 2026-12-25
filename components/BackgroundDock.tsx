@@ -38,7 +38,7 @@ export const BackgroundDock: React.FC<BackgroundDockProps> = ({ tasks, onNavigat
                 return (
                     <div
                         key={task.id}
-                        className="group flex cursor-pointer flex-col gap-1.5 rounded-lg border border-line bg-surface-card/95 px-3 py-2.5 shadow-lg backdrop-blur transition-colors hover:border-brand"
+                        className="glass-panel group flex cursor-pointer flex-col gap-1.5 rounded-lg border border-line px-3 py-2.5 transition-colors hover:border-brand"
                         onClick={() => onNavigate(KIND_TAB[task.kind])}
                     >
                         <div className="flex items-center gap-2 text-sm">

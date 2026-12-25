@@ -436,7 +436,7 @@ export const Console: React.FC<ConsoleProps> = ({
             {!autoScroll && hiddenCount > 0 && (
                 <button
                     onClick={jumpToLatest}
-                    className="absolute bottom-6 left-1/2 -translate-x-1/2 z-40 flex items-center gap-1.5 rounded-full border border-line-strong bg-surface-card/90 backdrop-blur-md px-3 py-1.5 text-xs text-ink shadow-lg animate-fade-up hover:bg-wash transition-colors"
+                    className="glass-panel absolute bottom-6 left-1/2 -translate-x-1/2 z-40 flex items-center gap-1.5 rounded-full border border-line-strong px-3 py-1.5 text-xs text-ink animate-fade-up hover:bg-wash transition-colors"
                 >
                     <ArrowDown size={13} />
                     {t('console.newLogs', { count: hiddenCount })}

@@ -20,6 +20,7 @@ import {
     themeById
 } from './services/theme';
 import { runThemeReveal, themeFx } from './services/themeFx';
+import { applyMaterialAlpha } from './services/windowMaterial';
 
 interface ThemeContextType {
     themeId: ThemeId;
@@ -140,6 +141,15 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         }
         root.classList.remove('dark', 'light');
         root.classList.add(definition.base);
+        // The material opacity curve is polarity-aware, so a palette flip that
+        // crosses dark↔light re-paints --mat-chrome-alpha (owned by the
+        // windowMaterial service, never by buildTokens).
+        applyMaterialAlpha();
+        // And the native side follows the same polarity: mica's tint + native
+        // controls render dark on dark palettes even when Windows itself is light.
+        void window.electronAPI?.setWindowTheme?.(definition.base)?.catch(() => {
+            /* cosmetic */
+        });
 
         // Report the page colour so the next launch opens on the same one. The
         // main process only records it: repainting the frame now would cost a

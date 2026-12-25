@@ -31,12 +31,12 @@ const NoticeToast: React.FC<{ notice: Notice; onDismiss: () => void }> = ({ noti
     return (
         <div className="absolute top-20 right-6 z-50 animate-fade-up">
             <div
-                className={`flex items-start gap-2 rounded-lg border px-4 py-2 text-sm shadow-lg backdrop-blur-md ${
+                className={`glass-panel flex items-start gap-2 rounded-lg border px-4 py-2 text-sm ${
                     notice.tone === 'error'
-                        ? 'border-red-600/40 bg-surface-card/90 text-red-300'
+                        ? 'border-red-600/40 text-red-300'
                         : notice.tone === 'success'
-                          ? 'border-green-600/40 bg-surface-card/90 text-green-300'
-                          : 'border-line bg-surface-card/90 text-ink'
+                          ? 'border-green-600/40 text-green-300'
+                          : 'border-line text-ink'
                 }`}
             >
                 {notice.tone === 'error' ? (
@@ -131,7 +131,7 @@ export const AppOverlays: React.FC<AppOverlaysProps> = ({
           a crash, so offer the next action instead of silently going idle. */}
             {crashed && (
                 <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-50 animate-fade-up">
-                    <div className="flex items-center gap-3 rounded-lg border border-red-600/40 bg-surface-card/90 backdrop-blur-md px-4 py-3 shadow-xl">
+                    <div className="glass-panel flex items-center gap-3 rounded-lg border border-red-600/40 px-4 py-3">
                         <AlertCircle size={18} className="text-red-400" />
                         <span className="text-sm text-ink">{t('app.comfyCrashed')}</span>
                         <button onClick={onRestart} className="ui-btn-primary px-3 py-1.5">
@@ -147,7 +147,7 @@ export const AppOverlays: React.FC<AppOverlaysProps> = ({
             {/* Undo for the destructive "clear console" action */}
             {clearedSnapshot && (
                 <div className="absolute bottom-6 left-6 z-50 animate-fade-up">
-                    <div className="flex items-center gap-3 rounded-lg border border-line bg-surface-card/90 backdrop-blur-md px-4 py-2.5 shadow-lg">
+                    <div className="glass-panel flex items-center gap-3 rounded-lg border border-line px-4 py-2.5">
                         <span className="text-sm text-ink-soft">{t('console.cleared')}</span>
                         <button onClick={onUndoClear} className="ui-btn-secondary px-3 py-1.5">
                             <Undo2 size={13} />

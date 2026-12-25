@@ -102,7 +102,7 @@ export const AppSidebar: React.FC<{
     return (
         <div
             ref={railRef}
-            className="w-[88px] bg-surface-inset text-ink flex flex-col items-center pt-2 gap-1 relative"
+            className="mat-chrome mat-rail w-[88px] text-ink flex flex-col items-center pt-2 gap-1 relative"
             style={chromeTokens}
         >
             {/* Hover highlight — follows the cursor between items. */}

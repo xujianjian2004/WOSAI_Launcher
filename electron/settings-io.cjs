@@ -24,6 +24,8 @@ const SCHEMA = {
     hfMirrorUrl: 'string',
     useProxy: 'bool',
     proxyUrl: 'string',
+    snapshotBeforeUpdate: 'bool',
+    restoreSafetyBackup: 'bool',
     hotkeyToggleWindow: 'accel',
     hotkeyStartStop: 'accel'
 };
@@ -74,7 +76,15 @@ function buildExport(settings) {
 const CONTROL_CHARS = /[\u0000-\u001F\u007F\u2028\u2029]/g;
 const PATH_FIELDS = ['comfyDir', 'pythonPath', 'gitPath', 'modelsPath', 'psPluginPath'];
 const URL_FIELDS = ['githubMirrorUrl', 'pypiMirrorUrl', 'hfMirrorUrl', 'proxyUrl'];
-const BOOL_FIELDS = ['useGithubMirror', 'useGitHubProxy', 'usePypiMirror', 'useHfMirror', 'useProxy'];
+const BOOL_FIELDS = [
+    'useGithubMirror',
+    'useGitHubProxy',
+    'usePypiMirror',
+    'useHfMirror',
+    'useProxy',
+    'snapshotBeforeUpdate',
+    'restoreSafetyBackup'
+];
 // updateChannel is a GitHub release TAG, not a fixed enum (apiUrls encodes it), so
 // accept a safe tag identifier rather than a hard {stable,dev} list.
 const UPDATE_CHANNEL_RE = /^[A-Za-z0-9._\-]{1,40}$/;

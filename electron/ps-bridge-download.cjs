@@ -69,7 +69,16 @@ function responseFor(url, { allowHttp = false, timeoutMs = 30000, redirects = 5 
                     reject(new BridgeError('DOWNLOAD_FAILED', 'Invalid or excessive download redirects.'));
                     return;
                 }
-                responseFor(new URL(response.headers.location, parsed).href, {
+                let next;
+                try {
+                    next = new URL(response.headers.location, parsed).href;
+                } catch (_error) {
+                    // A malformed Location header must reject, not throw inside the
+                    // response callback (which would surface as an uncaught exception).
+                    reject(new BridgeError('DOWNLOAD_FAILED', 'Invalid download redirect URL.'));
+                    return;
+                }
+                responseFor(next, {
                     allowHttp,
                     timeoutMs,
                     redirects: redirects - 1

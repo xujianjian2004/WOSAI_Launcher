@@ -63,8 +63,7 @@ module.exports = function register(ctx) {
     ipcMain.handle('workflow-delete', async (event, settings, file) => {
         try {
             const target = workflow.resolveForDelete(dirOf(settings), file);
-            const result = await shell.trashItem(target);
-            if (result && result.partial) return { ok: false, message: '部分删除失败，请到系统回收站确认' };
+            await shell.trashItem(target);
             return { ok: true, trashed: true };
         } catch (error) {
             return { ok: false, message: error.message };

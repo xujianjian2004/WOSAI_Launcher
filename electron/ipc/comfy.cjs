@@ -158,6 +158,10 @@ function registerComfyIpc(ctx) {
             }
             const effectiveSettings = mergeWithSavedSettings(settings);
             const comfyDir = getComfyDir(effectiveSettings);
+            // A snapshot restore rewrites the working tree and pip set; booting
+            // ComfyUI into the middle of one yields a corrupt first run (Kano
+            // gates launch with the same idle assert).
+            require('../env-snapshot.cjs').assertIdle(comfyDir);
             const envInfo = describeEnvironment(comfyDir, effectiveSettings);
             const pythonPath = envInfo.python.executable;
             const gitExePath = envInfo.git.executable;

@@ -170,7 +170,7 @@ export const About: React.FC<AboutProps> = ({ version }) => {
                                 also opens full-size on click (lightbox below). */}
                             {card.qr && qr === card.id && (
                                 <div
-                                    className={`pointer-events-none absolute bottom-full z-20 mb-2 rounded-xl border border-line-strong bg-surface-card/75 p-2 shadow-2xl backdrop-blur-lg ${card.lightbox ? 'right-0 w-auto max-w-[80vw]' : 'left-1/2 w-[160px] -translate-x-1/2'}`}
+                                    className={`glass-panel pointer-events-none absolute bottom-full z-20 mb-2 rounded-xl border border-line-strong p-2 ${card.lightbox ? 'right-0 w-auto max-w-[80vw]' : 'left-1/2 w-[160px] -translate-x-1/2'}`}
                                 >
                                     <img
                                         src={card.qr}

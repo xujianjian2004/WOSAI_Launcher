@@ -23,6 +23,7 @@ const registerPortIpc = require('./ipc/port.cjs');
 const registerWorkflowIpc = require('./ipc/workflow.cjs');
 const registerModelToolsIpc = require('./ipc/modeltools.cjs');
 const registerKernelUpgradeIpc = require('./ipc/kernel-upgrade.cjs');
+const registerSnapshotIpc = require('./ipc/snapshot.cjs');
 
 function bootstrapIpc(base) {
     const {
@@ -39,6 +40,7 @@ function bootstrapIpc(base) {
         getMainWindow,
         applyGitSafeDir,
         rememberWindowBackground,
+        windowMaterial,
         resetComfyDirCache,
         invalidateSettingsCache,
         applyProxy,
@@ -74,8 +76,10 @@ function bootstrapIpc(base) {
         isEnvBusy: () => registerEnvIpc.isRunning(),
         isBackupBusy: () => registerBackupIpc.isRunning(),
         isKernelBusy: () => registerKernelUpgradeIpc.isBusy(),
+        isExtensionBusy: () => registerCustomNodesIpc.isBusy() || registerPackageIpc.isBusy(),
         getMainWindow,
         rememberWindowBackground,
+        windowMaterial,
         resetComfyDirCache,
         invalidateSettingsCache,
         applyProxy,
@@ -100,7 +104,8 @@ function bootstrapIpc(base) {
         registerPortIpc,
         registerWorkflowIpc,
         registerModelToolsIpc,
-        registerKernelUpgradeIpc
+        registerKernelUpgradeIpc,
+        registerSnapshotIpc
     ];
     for (const register of registrars) register(ipcContext);
 

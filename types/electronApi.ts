@@ -11,6 +11,10 @@ import type {
     QuickDirectory,
     RegistryResult,
     RunMode,
+    SnapshotEntry,
+    SnapshotRestoreReport,
+    WindowMaterialChoice,
+    WindowMaterialInfo,
     WorkflowItem
 } from './app';
 import type {
@@ -70,6 +74,13 @@ declare global {
             loadSettings: () => Promise<AppSettings | null>;
             /** Mirror the palette's page colour into the window chrome. */
             setWindowBackground: (background: string) => Promise<boolean>;
+            /** Resolved native window material (choice × OS gates × render guard). */
+            getWindowMaterial: () => Promise<WindowMaterialInfo>;
+            setWindowMaterial: (
+                payload: { choice?: WindowMaterialChoice; strength?: number } | WindowMaterialChoice
+            ) => Promise<WindowMaterialInfo | null>;
+            /** Sync the window's native dark-mode attribute with the palette polarity. */
+            setWindowTheme: (mode: 'dark' | 'light' | 'system') => Promise<boolean>;
             /** Copy plain text through Electron, which also works from file://. */
             copyText: (text: string) => Promise<boolean>;
             saveSettings: (settings: AppSettings) => Promise<boolean>;
@@ -110,6 +121,42 @@ declare global {
             ) => Promise<BackupRunResult>;
             cancelBackup: () => Promise<{ ok: boolean; code?: string }>;
             onBackupTask: (callback: (event: BackupTaskEvent) => void) => () => void;
+            listSnapshots: (settings: AppSettings) => Promise<{
+                ok: boolean;
+                code?: string;
+                dir?: string;
+                restoring?: boolean;
+                entries?: SnapshotEntry[];
+            }>;
+            createSnapshot: (
+                settings: AppSettings,
+                payload: { note?: string }
+            ) => Promise<{ ok: boolean; code?: string; message?: string; file?: string }>;
+            restoreSnapshot: (
+                settings: AppSettings,
+                payload: { file: string }
+            ) => Promise<{
+                ok: boolean;
+                code?: string;
+                message?: string;
+                report?: SnapshotRestoreReport;
+            }>;
+            deleteSnapshot: (
+                settings: AppSettings,
+                payload: { file: string }
+            ) => Promise<{ ok: boolean; code?: string; message?: string }>;
+            onSnapshotTask: (
+                callback: (event: {
+                    type: 'restore-start' | 'restore-progress' | 'restore-done' | 'restore-error';
+                    file?: string;
+                    percent?: number;
+                    label?: string;
+                    phase?: 'backup' | 'restore';
+                    message?: string;
+                    safetyPath?: string;
+                    report?: SnapshotRestoreReport;
+                }) => void
+            ) => () => void;
             testMirrors: (
                 urls: string[]
             ) => Promise<{ ok: boolean; message?: string; latency: Record<string, number | null> }>;
