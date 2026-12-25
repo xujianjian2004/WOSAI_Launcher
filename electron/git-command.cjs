@@ -37,6 +37,18 @@ const GIT_DENY_TOKENS =
 const GIT_EXT_TRANSPORT = /(^|\s)ext::|\S::/;
 const GITHUB_ORIGIN = 'https://github.com/';
 
+// `config` is only allowed in read mode; writing config could plant
+// core.pager etc. for a later invocation. `--get-all` / `--get-regexp` are
+// read modes too — `originTracksBranches` needs `--get-all` to read the
+// origin refspec, and rejecting it silently degraded every fetch to the
+// explicit-refspec fallback.
+const GIT_CONFIG_READ_MODES = /^(?:--get|--get-all|--get-regexp|-l|--list|list)$/i;
+// Write modes are refused wherever they appear, not just in args[1]: git
+// rejects "read mode + write mode" itself, but the boundary must not depend
+// on the installed git version's argument parsing.
+const GIT_CONFIG_WRITE_MODES =
+    /^(--add|--unset|--unset-all|--replace-all|--append|--edit|--rename-section|--remove-section)$/i;
+
 /** Return a validated argv array, or throw with a stable message. */
 function validateGitArgs(command) {
     if (typeof command !== 'string' || !command.trim()) {
@@ -46,10 +58,13 @@ function validateGitArgs(command) {
     if (!GIT_ALLOWED_SUBCOMMANDS.has(args[0])) {
         throw new Error(`git-command: 不支持的子命令 ${args[0]}`);
     }
-    // `config` is only allowed in read mode (get/list); writing config could
-    // plant core.pager etc. for a later invocation.
-    if (args[0] === 'config' && !/^(?:--?get|-l|--list|list)$/i.test(args[1] || '')) {
-        throw new Error('git-command: config 仅允许读取');
+    if (args[0] === 'config') {
+        if (!GIT_CONFIG_READ_MODES.test(args[1] || '')) {
+            throw new Error('git-command: config 仅允许读取');
+        }
+        if (args.some((a) => GIT_CONFIG_WRITE_MODES.test(a))) {
+            throw new Error('git-command: config 仅允许读取');
+        }
     }
     // `remote` is read-only too: set-url/add/remove would repoint the checkout's
     // origin, and the next fetch/update would pull (and pip-install) foreign code.

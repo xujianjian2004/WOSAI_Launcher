@@ -14,6 +14,38 @@ test('validateGitArgs accepts whitelisted read-ish verbs', () => {
     assert.deepEqual(gitCommand.validateGitArgs('remote get-url origin'), ['remote', 'get-url', 'origin']);
 });
 
+// Regression: `config --get-all` is a read mode and originTracksBranches needs
+// it to read the origin refspec. It used to be rejected, which silently
+// degraded every fetch to the explicit-refspec fallback.
+test('validateGitArgs accepts every git config read mode', () => {
+    for (const ok of [
+        'config --get remote.origin.url',
+        'config --get-all remote.origin.fetch',
+        'config --get-regexp ^remote\\.origin',
+        'config -l',
+        'config --list',
+        'config list'
+    ]) {
+        assert.doesNotThrow(() => gitCommand.validateGitArgs(ok), `should accept: ${ok}`);
+    }
+});
+
+// A read mode in args[1] must not smuggle a write mode in a later position.
+test('validateGitArgs rejects config write modes in any position', () => {
+    for (const bad of [
+        'config --get-all --unset core.pager',
+        'config --get --add core.pager evil',
+        'config --get-all --replace-all core.pager evil',
+        'config --list --append core.pager evil',
+        'config --get-all --edit',
+        'config --get --unset-all core.pager',
+        'config --get --rename-section a b',
+        'config --get --remove-section a'
+    ]) {
+        assert.throws(() => gitCommand.validateGitArgs(bad), /config 仅允许读取/, `should reject: ${bad}`);
+    }
+});
+
 test('validateGitArgs rejects arbitrary verbs, dangerous options and ext:: transports', () => {
     for (const bad of [
         '',
