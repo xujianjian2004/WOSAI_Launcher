@@ -167,7 +167,7 @@ export const AppearancePage: React.FC = () => {
     };
 
     return (
-        <div className="flex h-full flex-col overflow-y-auto scrollbar-default px-8 pt-3 pb-2.5">
+        <div className="flex h-full flex-col gap-3 overflow-y-auto scrollbar-default px-8 pt-3 pb-6">
             {/* The preview mirrors the dashboard hero exactly: the custom banner
                 override wins over the theme artwork, otherwise the one that
                 ships with the current pick. Same box (32px page padding,
@@ -200,10 +200,10 @@ export const AppearancePage: React.FC = () => {
                 </div>
             </section>
 
-            <section className="mt-3 shrink-0">
-                <h2 className="ui-section-title">{t('appearance.themes')}</h2>
+            <section className="flex grow flex-col">
+                <h2 className="ui-section-title shrink-0">{t('appearance.themes')}</h2>
                 <div
-                    className="mt-1.5 grid grid-cols-6 gap-2.5"
+                    className="mt-1.5 grid flex-1 grid-cols-6 gap-2.5"
                     role="group"
                     aria-label={t('appearance.themes')}
                 >
@@ -229,7 +229,7 @@ export const AppearancePage: React.FC = () => {
                                 }
                             >
                                 <span
-                                    className="relative block h-10 w-full rounded-lg"
+                                    className="relative block min-h-10 w-full flex-1 rounded-lg"
                                     style={{
                                         background: tile.swatch,
                                         border: '1px solid var(--border-subtle)'
@@ -260,7 +260,7 @@ export const AppearancePage: React.FC = () => {
             </section>
 
             {/* Custom hero banner override, one slim row under the picker. */}
-            <section className="mt-3 shrink-0">
+            <section className="shrink-0">
                 <h2 className="ui-section-title">{t('appearance.customBanner')}</h2>
                 <div className="ui-panel px-5 py-2 flex items-center gap-3">
                     <div className="min-w-0 flex-1 text-xs text-ink-muted">
@@ -315,9 +315,9 @@ export const AppearancePage: React.FC = () => {
             {/* Native window material (Win11): the title bar and rail can let the
                 system backdrop (mica / acrylic) show through. Main decides; this
                 picker only asks, and gates that fail show why it stays solid. */}
-            <section className="mt-3 shrink-0">
+            <section className="flex grow flex-col">
                 {/* One-screen budget: the hint rides the title row, not a panel line. */}
-                <div className="flex items-baseline gap-3">
+                <div className="flex shrink-0 items-baseline gap-3">
                     <h2 className="ui-section-title shrink-0">{t('appearance.material')}</h2>
                     <span className="min-w-0 truncate text-[11px] text-ink-faint">
                         {t('appearance.materialHint')}
@@ -339,7 +339,7 @@ export const AppearancePage: React.FC = () => {
                     </div>
                 )}
                 <div
-                    className="mt-1.5 grid grid-cols-4 gap-2.5"
+                    className="mt-1.5 grid flex-1 grid-cols-4 gap-2.5"
                     role="group"
                     aria-label={t('appearance.material')}
                 >
@@ -365,7 +365,7 @@ export const AppearancePage: React.FC = () => {
                                 }
                             >
                                 <span
-                                    className="relative flex h-10 w-full items-center justify-center overflow-hidden rounded-lg"
+                                    className="relative flex min-h-10 w-full flex-1 items-center justify-center overflow-hidden rounded-lg"
                                     style={{
                                         background: materialPreviews[choice.id],
                                         border: '1px solid var(--border-subtle)',
@@ -406,7 +406,7 @@ export const AppearancePage: React.FC = () => {
                 </div>
                 {/* Opacity of the chrome veil over the live backdrop — the
                     single knob that decides how loud the glass reads. */}
-                <div className="mt-2 flex items-center gap-3 rounded-xl border border-line bg-surface-card px-4 py-2">
+                <div className="mt-2 flex shrink-0 items-center gap-3 rounded-xl border border-line bg-surface-card px-4 py-2">
                     <span className="shrink-0 text-[11px] text-ink-faint">
                         {t('appearance.materialOpacity')}
                     </span>
@@ -430,14 +430,14 @@ export const AppearancePage: React.FC = () => {
             {/* Render guard: the launcher recovers itself from GPU/driver crashes.
                 Escalating auto→compat→safe is automatic; the user can also pin a
                 mode here, and a restart applies a GPU-mode change. */}
-            <section className="mt-3 shrink-0">
-                <div className="flex items-baseline gap-3">
+            <section className="flex grow flex-col">
+                <div className="flex shrink-0 items-baseline gap-3">
                     <h2 className="ui-section-title shrink-0">{t('appearance.renderGuard')}</h2>
                     <span className="min-w-0 truncate text-[11px] text-ink-faint">
                         {t('appearance.renderGuardHint')}
                     </span>
                 </div>
-                <div className="ui-panel">
+                <div className="ui-panel flex grow flex-col">
                     {guard?.escalated && (
                         <div
                             className={`mx-5 mt-3 mb-3 rounded-lg border px-3 py-2 text-xs ${
@@ -454,7 +454,7 @@ export const AppearancePage: React.FC = () => {
                                   })}
                         </div>
                     )}
-                    <div className="grid grid-cols-3 gap-3 px-5 pt-2.5 pb-2.5">
+                    <div className="grid flex-1 grid-cols-3 gap-3 px-5 pt-2.5 pb-2.5">
                         {modes.map((mode) => {
                             const Icon = mode.icon;
                             const active = guard?.mode === mode.id;
@@ -463,7 +463,7 @@ export const AppearancePage: React.FC = () => {
                                     key={mode.id}
                                     onClick={() => chooseMode(mode.id)}
                                     aria-pressed={active}
-                                    className={`flex flex-col gap-0.5 rounded-lg border px-3 py-2 text-left transition-colors duration-150 ${active ? 'border-brand bg-brandSoft' : 'border-line hover:bg-surface-card/60'}`}
+                                    className={`flex flex-col justify-center gap-0.5 rounded-lg border px-3 py-2 text-left transition-colors duration-150 ${active ? 'border-brand bg-brandSoft' : 'border-line hover:bg-surface-card/60'}`}
                                 >
                                     <span className="flex items-center gap-2 text-[13px] font-medium text-ink">
                                         <Icon
@@ -479,7 +479,7 @@ export const AppearancePage: React.FC = () => {
                         })}
                     </div>
                     {needsRestart && (
-                        <div className="flex items-center gap-2 border-t border-line px-5 py-3">
+                        <div className="flex shrink-0 items-center gap-2 border-t border-line px-5 py-3">
                             <span className="text-xs text-ink-muted">
                                 {t('appearance.renderRestartHint')}
                             </span>

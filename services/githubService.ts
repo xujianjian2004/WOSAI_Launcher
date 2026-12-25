@@ -150,22 +150,43 @@ function githubStatusError(status: number, settings: AppSettings): string {
 
 let git: (command: string, settings: AppSettings) => Promise<string> = defaultGit;
 
+let lastFetch: { at: number; promise: Promise<void> } | null = null;
+
 /** Test seam: lets unit tests swap the git transport without a DOM. */
 export const __setGitRunner = (
     runner: ((command: string, settings: AppSettings) => Promise<string>) | null
 ) => {
     git = runner || defaultGit;
+    lastFetch = null;
 };
 
 /**
  * Fetch the remote once and share the result between callers.
  *
  * The stable list and the dev list are built in parallel; without this guard
- * each one issued its own `git fetch origin --tags`, which doubled the wait
- * (~30s on mirrors) and could contend on the git index lock.
+ * each one issued its own fetch, which doubled the wait (~30s on mirrors) and
+ * could contend on the git index lock.
+ *
+ * Branch refspec is spelled out explicitly: checkouts cloned from a single tag
+ * (or whose origin refspec was narrowed that way) carry no branch mapping, so
+ * `fetch --all --tags` only moves tags and `origin/master` stays frozen at the
+ * installed release — hiding every new dev commit from the version list.
  */
-let lastFetch: { at: number; promise: Promise<void> } | null = null;
 const FETCH_TTL_MS = 15000;
+const ORIGIN_BRANCH_REFSPEC = '+refs/heads/master:refs/remotes/origin/master';
+
+/** True when origin's configured refspec maps at least one branch. */
+async function originTracksBranches(settings: AppSettings): Promise<boolean> {
+    try {
+        const specs = await git('config --get-all remote.origin.fetch', settings);
+        return String(specs || '')
+            .split(/\r?\n/)
+            .some((line) => line.includes('refs/heads/'));
+    } catch (_error) {
+        // Missing key or unreadable config: fall back to the explicit refspec.
+        return false;
+    }
+}
 
 function fetchRemoteOnce(settings: AppSettings): Promise<void> {
     const now = Date.now();
@@ -179,7 +200,15 @@ function fetchRemoteOnce(settings: AppSettings): Promise<void> {
             } catch (_error) {
                 /* older git may not support this flag */
             }
-            await git(isShallow ? 'fetch --all --unshallow --tags' : 'fetch --all --tags', settings);
+            const tracksBranches = await originTracksBranches(settings);
+            const command = tracksBranches
+                ? isShallow
+                    ? 'fetch --all --unshallow --tags'
+                    : 'fetch --all --tags'
+                : isShallow
+                  ? `fetch origin --unshallow --tags ${ORIGIN_BRANCH_REFSPEC}`
+                  : `fetch origin --tags ${ORIGIN_BRANCH_REFSPEC}`;
+            await git(command, settings);
         } catch (error) {
             console.warn('[fetchRemoteOnce] fetch failed, using local history:', error);
         }

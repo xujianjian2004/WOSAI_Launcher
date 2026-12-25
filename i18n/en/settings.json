@@ -241,7 +241,7 @@
         "metaLocal": "Local commit",
         "metaArchived": "Upstream archived",
         "update": "Update",
-        "switchVersion": "Version",
+        "switchVersion": "Switch",
         "uninstall": "Uninstall",
         "loading": "Loading…",
         "noMatch": "No matching extensions",

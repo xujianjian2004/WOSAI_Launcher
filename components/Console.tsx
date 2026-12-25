@@ -424,7 +424,7 @@ export const Console: React.FC<ConsoleProps> = ({
             <div
                 ref={scrollRef}
                 onScroll={handleScroll}
-                className="flex-1 p-4 overflow-y-auto scrollbar-default font-mono text-sm"
+                className="flex-1 px-4 pt-4 pb-6 overflow-y-auto scrollbar-default font-mono text-sm"
             >
                 {logs.length === 0 && (
                     <div className="text-ink-muted italic select-none mt-4 text-center">

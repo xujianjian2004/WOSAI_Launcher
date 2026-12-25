@@ -53,7 +53,6 @@ function sanitizeTasks(raw) {
 
 function createFloatWindowController({
     app,
-    getLauncherDir,
     getMainWindow,
     readWindowConfig,
     updateWindowConfig,
@@ -194,7 +193,9 @@ function createFloatWindowController({
                 console.error('[FloatWindow] Failed to load dev page:', error?.message || error);
             });
         } else {
-            const indexPath = path.join(getLauncherDir(), 'dist', 'index.html');
+            // Same packaged location as the main window: the built renderer lives
+            // inside the app package (app.asar/dist), not next to the portable exe.
+            const indexPath = path.join(__dirname, '../dist/index.html');
             win.loadFile(indexPath, { query: { float: '1' } }).catch((error) => {
                 console.error('[FloatWindow] Failed to load page:', error?.message || error);
             });

@@ -294,7 +294,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
             </div>
 
             {/* Body: shortcuts and hardware */}
-            <div className="flex-1 flex flex-col gap-3 px-8 py-4 overflow-hidden min-h-0">
+            <div className="flex-1 flex flex-col gap-3 px-8 pt-3 pb-3 overflow-hidden min-h-0">
                 <AnnouncementBanner />
 
                 {/* Folders */}
@@ -329,7 +329,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
             {/* Bottom bar: version info on the left, run controls on the right.
                 Shares the page surface (no divider, no lighter fill) so the
                 whole window reads as one flat plane. */}
-            <div className="shrink-0 bg-surface-page px-8 py-3 flex items-center gap-8 flex-wrap">
+            <div className="shrink-0 bg-surface-page px-8 pt-2 pb-6 flex items-center gap-8 flex-wrap">
                 <div className="flex-1 min-w-[280px] flex flex-col gap-1.5 text-xs text-ink-muted">
                     <div className="flex items-center gap-2">
                         <span className="w-24 shrink-0">{t('dashboard.launcherVersion')}</span>

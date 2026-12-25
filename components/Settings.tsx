@@ -245,7 +245,7 @@ export const Settings: React.FC<SettingsProps> = ({ settings, onSave, onEnvChang
                     </span>
                 </div>
 
-                <div className="px-6 pb-4 ui-compact">
+                <div className="px-6 pb-6 ui-compact">
                     {/* Tab rail */}
                     <div className="mt-1 ui-tabs" role="tablist" aria-label={t('settings.title')}>
                         <span

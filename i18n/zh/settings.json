@@ -241,7 +241,7 @@
         "metaLocal": "本地提交",
         "metaArchived": "上游已归档",
         "update": "更新",
-        "switchVersion": "版本",
+        "switchVersion": "切换",
         "uninstall": "卸载",
         "loading": "加载中…",
         "noMatch": "没有匹配的插件",

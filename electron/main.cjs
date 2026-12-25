@@ -193,7 +193,6 @@ const { updateWindowConfig } = windowState;
 // outlives main-window minimize-to-tray; a real quit tears it down.
 const floatWindow = createFloatWindowController({
     app,
-    getLauncherDir,
     getMainWindow: () => mainWindow,
     readWindowConfig,
     updateWindowConfig,

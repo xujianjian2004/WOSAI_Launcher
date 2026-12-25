@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const Module = require('node:module');
 const path = require('node:path');
 
-function loadController() {
+function loadController(options = {}) {
     const instances = [];
     const sentToMain = [];
     const restored = { flag: false };
@@ -109,8 +109,7 @@ function loadController() {
             }
         };
         controller = createFloatWindowController({
-            app: { isPackaged: false },
-            getLauncherDir: () => '/launcher',
+            app: { isPackaged: options.packaged === true },
             getMainWindow: () => mainWindow,
             readWindowConfig: () => config,
             updateWindowConfig: (patch) => Object.assign(config, patch),
@@ -180,6 +179,14 @@ test('float window opens by default, sanitizes task sync and persists close', ()
 
     controller.setEnabled(true);
     assert.equal(instances.length, 2);
+});
+
+test('packaged float window loads the renderer bundled inside the app package', () => {
+    const { controller, instances } = loadController({ packaged: true });
+    controller.init();
+    const win = instances[0];
+    assert.equal(path.resolve(win.loaded.file), path.resolve(__dirname, '../dist/index.html'));
+    assert.deepEqual(win.loaded.options, { query: { float: '1' } });
 });
 
 test('float window resize keeps bottom edge and focusMain restores a minimized main window', () => {

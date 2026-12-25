@@ -190,7 +190,7 @@ export const ModelToolsPage: React.FC<{
 
     return (
         <div
-            className={`flex h-full flex-col overflow-hidden px-6 ${compactTop ? 'pt-2' : 'pt-4'} pb-3 gap-3`}
+            className={`flex h-full flex-col overflow-hidden px-6 ${compactTop ? 'pt-2' : 'pt-4'} pb-6 gap-3`}
         >
             {/* ── duplicate models ── */}
             <section className="ui-panel flex min-h-0 flex-[3] flex-col">

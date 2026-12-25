@@ -178,7 +178,7 @@ export const Workflows: React.FC<Props> = ({ settings, onNotify }) => {
     };
 
     return (
-        <div className="flex h-full flex-col overflow-hidden px-8 pt-4 pb-3">
+        <div className="flex h-full flex-col overflow-hidden px-8 pt-4 pb-6">
             <div className="flex shrink-0 items-center gap-2">
                 <WorkflowIcon size={18} className="text-brandInk" />
                 <h1 className="text-base font-semibold text-ink">{t('workflows.title')}</h1>

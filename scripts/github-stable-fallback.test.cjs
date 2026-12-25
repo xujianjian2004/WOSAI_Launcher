@@ -12,6 +12,8 @@ const fakeGit = async (cmd) => {
     if (cmd.startsWith('remote get-url')) return 'https://github.com/comfyanonymous/ComfyUI';
     if (cmd.startsWith('rev-parse --abbrev-ref')) return 'master';
     if (cmd.startsWith('rev-parse --is-shallow')) return 'false';
+    if (cmd.startsWith('config --get-all remote.origin.fetch'))
+        return '+refs/heads/*:refs/remotes/origin/*\n';
     if (cmd.startsWith('fetch')) return '';
     if (cmd.startsWith('for-each-ref')) return `v0.3.40|${TAG_SHA}|${TAG_SHA}|2026-12-01\n`;
     if (cmd.startsWith('log')) return `${HEAD_SHA}|fix: something|2026-12-02 +0800\n`;
@@ -60,6 +62,8 @@ test('dev list includes commits that only exist on origin/<branch>', async () =>
         if (cmd.startsWith('remote get-url')) return 'https://github.com/comfyanonymous/ComfyUI';
         if (cmd.startsWith('rev-parse --abbrev-ref')) return 'master';
         if (cmd.startsWith('rev-parse --is-shallow')) return 'false';
+        if (cmd.startsWith('config --get-all remote.origin.fetch'))
+            return '+refs/heads/*:refs/remotes/origin/*\n';
         if (cmd.startsWith('fetch')) return '';
         if (cmd.startsWith('for-each-ref')) return '';
         if (cmd.startsWith('log origin/master master'))
@@ -76,6 +80,44 @@ test('dev list includes commits that only exist on origin/<branch>', async () =>
         assert.equal(dev[1].fullId, LOCAL);
     } finally {
         globalThis.fetch = realFetch;
+        delete globalThis.window;
+    }
+});
+
+test('remote refresh adds branch refspec for tag-only origin checkouts', async () => {
+    // Regression: a checkout cloned from a single tag has
+    // `remote.origin.fetch = +refs/tags/<tag>:refs/tags/<tag>`. `fetch --all --tags`
+    // then only moves tags, origin/master stays frozen at the installed release and
+    // the dev list never shows newer upstream commits.
+    const commands = [];
+    const UPSTREAM = 'f'.repeat(39) + '6';
+    const runner = async (cmd) => {
+        commands.push(cmd);
+        if (cmd.startsWith('remote get-url')) return 'https://github.com/Comfy-Org/ComfyUI.git';
+        if (cmd.startsWith('rev-parse --abbrev-ref')) return 'HEAD'; // detached checkout
+        if (cmd.startsWith('rev-parse --is-shallow')) return 'false';
+        if (cmd.startsWith('config --get-all remote.origin.fetch'))
+            return '+refs/tags/v0.42.1:refs/tags/v0.42.1\n';
+        if (cmd.startsWith('fetch')) return '';
+        if (cmd.startsWith('for-each-ref')) return '';
+        if (cmd.startsWith('log origin/master'))
+            return `${UPSTREAM}|feat: fresh upstream|2026-12-25 07:59:19 +0000\n`;
+        throw new Error('unexpected git command: ' + cmd);
+    };
+    globalThis.window = { electronAPI: { gitCommand: runner } };
+    svc.__setGitRunner(null);
+    try {
+        const { dev } = await svc.fetchAllVersions(true, {});
+        const fetchCmds = commands.filter((c) => c.startsWith('fetch'));
+        assert.equal(fetchCmds.length, 1, 'stable + dev must share one remote fetch');
+        assert.match(fetchCmds[0], /^fetch origin\b/);
+        assert.ok(fetchCmds[0].includes('--tags'));
+        assert.ok(
+            fetchCmds[0].includes('+refs/heads/master:refs/remotes/origin/master'),
+            'branch refspec must not depend on origin config'
+        );
+        assert.equal(dev[0].fullId, UPSTREAM);
+    } finally {
         delete globalThis.window;
     }
 });

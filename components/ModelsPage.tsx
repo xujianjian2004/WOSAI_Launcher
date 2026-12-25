@@ -156,7 +156,7 @@ export const ModelsPage: React.FC<ModelsPageProps> = ({
     const enabledCount = libraries.filter((l) => l.enabled).length;
 
     return (
-        <div className="h-full flex flex-col overflow-y-auto scrollbar-default px-6 pb-8">
+        <div className="h-full flex flex-col overflow-y-auto scrollbar-default px-6 pb-6">
             <div className={compactTop ? 'pt-3' : 'pt-6'}>
                 <div className="flex items-center gap-2 text-sm text-ink-muted">
                     <Boxes size={16} />
