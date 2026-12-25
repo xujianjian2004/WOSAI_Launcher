@@ -11,7 +11,7 @@ import {
     Check
 } from 'lucide-react';
 import { useTranslation } from '../i18n';
-import { AppSettings } from '../types';
+import { AppSettings, WorkflowItem } from '../types';
 import { errorMessage } from '../services/errorText';
 
 /**
@@ -19,15 +19,6 @@ import { errorMessage } from '../services/errorText';
  * categories, api-format export and a missing-node scan. One screen: the list
  * scrolls inside its panel, the toolbar stays visible.
  */
-interface WorkflowItem {
-    name: string;
-    file: string;
-    category: string;
-    kind: 'json' | 'png';
-    size: number;
-    mtime: number;
-}
-
 interface Props {
     settings: AppSettings;
     onNotify?: (text: string, tone?: 'info' | 'error' | 'success') => void;

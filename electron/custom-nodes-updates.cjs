@@ -6,6 +6,7 @@
  * cheap enough for the whole list (a few hundred ms per repo, six at a time).
  */
 const { run, readRemoteUrl, mapLimit } = require('./child-run.cjs');
+const { ACCELERATOR_HOSTS } = require('./shared-util.cjs');
 
 const UPDATE_TTL = 10 * 60 * 1000;
 // Long sessions across several environments can accumulate per-repo entries;
@@ -25,7 +26,7 @@ function setBounded(map, key, value) {
 // blocked source throws, so we walk the candidates and only give up
 // (→ 'unreachable') when every one of them fails. This is what stops a dead
 // network from being reported as "everything up to date".
-const LS_REMOTE_HOSTS = ['https://ghfast.top/', 'https://gh-proxy.com/'];
+// The host list is shared with the installer paths (see shared-util.cjs).
 
 function lsRemoteTargets(repo, settings) {
     const isGithub = /^https?:\/\/github\.com\//i.test(repo);
@@ -37,7 +38,7 @@ function lsRemoteTargets(repo, settings) {
     const ordered = [];
     if (configured) ordered.push(configured);
     ordered.push('origin');
-    if (isGithub) for (const host of LS_REMOTE_HOSTS) ordered.push(`${host.replace(/\/$/, '')}/${repo}`);
+    if (isGithub) for (const host of ACCELERATOR_HOSTS) ordered.push(`${host.replace(/\/$/, '')}/${repo}`);
     return [...new Set(ordered.filter(Boolean))];
 }
 

@@ -19,16 +19,11 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const crypto = require('node:crypto');
+// Signing and verification must serialise identically, so both sides load the
+// same definition rather than keeping a copy each.
+const { canonicalJson } = require('../electron/canonical-json.cjs');
 
 const root = path.resolve(__dirname, '..');
-
-/** Deterministic JSON so a manifest always signs to the same bytes. */
-function canonicalJson(value) {
-    if (value === null || typeof value !== 'object') return JSON.stringify(value);
-    if (Array.isArray(value)) return '[' + value.map(canonicalJson).join(',') + ']';
-    const keys = Object.keys(value).sort();
-    return '{' + keys.map((k) => JSON.stringify(k) + ':' + canonicalJson(value[k])).join(',') + '}';
-}
 
 /** Canonical manifest bytes; the signature covers exactly these bytes. */
 function buildUpdateManifest(manifest) {

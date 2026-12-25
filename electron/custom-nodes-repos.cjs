@@ -5,8 +5,8 @@
  * validation, folder-name derivation, mirror candidate ordering and the
  * throttled clone helper.
  */
-const fs = require('fs');
 const { fail, run } = require('./child-run.cjs');
+const { ACCELERATOR_HOSTS, firstLine, removeDirQuiet } = require('./shared-util.cjs');
 
 function normalizeRepoUrl(url) {
     const value = (url || '')
@@ -36,15 +36,7 @@ function withMirror(url, settings) {
 
 // GitHub is unreachable from some networks and a single accelerator can be
 // stale or flaky, so a clone walks through several of them before giving up.
-const ACCELERATOR_HOSTS = ['https://ghfast.top/', 'https://gh-proxy.com/'];
-
-function firstLine(text) {
-    return (
-        String(text || '')
-            .split(/\r?\n/)
-            .find((line) => line.trim()) || ''
-    );
-}
+// The host list is shared with the ComfyUI installer (see shared-util.cjs).
 
 /** Ordered list of URLs to try for a clone: user preference first, direct last. */
 function cloneCandidates(repo, settings) {
@@ -60,19 +52,6 @@ function cloneCandidates(repo, settings) {
     }
     const useMirror = settings && (settings.useGithubMirror || settings.useGitHubProxy);
     return useMirror ? [...accelerated, repo] : [repo, ...accelerated];
-}
-
-async function removeDirQuiet(dir) {
-    for (let attempt = 0; attempt < 10; attempt += 1) {
-        try {
-            fs.rmSync(dir, { recursive: true, force: true });
-        } catch (_error) {
-            /* still locked, retry below */
-        }
-        if (!fs.existsSync(dir)) return true;
-        await new Promise((resolve) => setTimeout(resolve, 400));
-    }
-    return !fs.existsSync(dir);
 }
 
 async function clone(gitExe, url, target, onLog, idleTimeoutMs = 90000) {

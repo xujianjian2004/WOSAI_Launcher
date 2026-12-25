@@ -14,6 +14,16 @@ export type AddLog = (message: string, type?: LogTone) => void;
 const MAX_LOGS = 5000;
 const UNDO_CLEAR_MS = 2000;
 
+const pad2 = (n: number): string => (n < 10 ? `0${n}` : String(n));
+
+// toLocaleTimeString performs an ICU locale lookup per log line (~30us/entry),
+// which saturates the renderer during ComfyUI startup log bursts. Numeric
+// formatting keeps the exact zh-CN 24-hour HH:mm:ss output at ~0.08us.
+export const formatLogTime = (ts: number): string => {
+    const d = new Date(ts);
+    return `${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
+};
+
 /**
  * Console log buffer: batches from the main process coalesce into one state
  * update, the buffer stays bounded, and clearing is undoable for a short while.
@@ -29,7 +39,7 @@ export function useLogs() {
         // (StrictMode double-invokes updaters and would otherwise skip id numbers).
         const mapped = entries.map((e) => ({
             id: ++logSeq.current,
-            timestamp: new Date(e.ts || Date.now()).toLocaleTimeString('zh-CN', { hour12: false }),
+            timestamp: formatLogTime(e.ts || Date.now()),
             message: e.message,
             type: e.type
         }));

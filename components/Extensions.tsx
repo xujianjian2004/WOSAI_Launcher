@@ -13,17 +13,12 @@ import { AppSettings, CustomNodeInfo, DependencyReport, ExtensionAction } from '
 import { useTranslation } from '../i18n';
 import { resolveError } from '../services/errorText';
 import { RepoMeta, loadRepoMeta, parseRepoSlug, readMirror } from '../services/repoMetaService';
-import {
-    Notify,
-    COLUMN_WIDTHS_KEY,
-    COLUMN_DEFAULTS,
-    COLUMN_MIN,
-    COLUMN_MAX,
-    COLUMN_LABELS,
-    readColumnWidths
-} from './ExtensionsShared';
+import { Notify } from './ExtensionsShared';
 import { ExtensionDialogs } from './ExtensionDialogs';
 import { ExtensionRow } from './ExtensionRow';
+import { ExtensionColumnHeader } from './ExtensionColumnHeader';
+import { ExtensionListStates } from './ExtensionListStates';
+import { useColumnResize } from '../hooks/useColumnResize';
 
 export const InstalledExtensions: React.FC<{
     settings: AppSettings;
@@ -56,72 +51,10 @@ export const InstalledExtensions: React.FC<{
     // after node B's dialog opened and leave A's tag list applied to B on checkout.
     const versionReqRef = useRef(0);
 
-    // Column widths are user-controlled: drag a header border to rebalance the
-    // table when a column is mostly whitespace.
-    const [colWidths, setColWidths] = useState<number[]>(readColumnWidths);
     // P1-6 GitHub metadata mirror: cache paints instantly, refresh streams in.
     const [repoMeta, setRepoMeta] = useState<Record<string, RepoMeta>>(readMirror);
-    const dragRef = useRef<{ target: number; sign: number; startX: number; startWidth: number } | null>(null);
-    // The name column absorbs the leftover width, so the table always fills the
-    // panel; every other column keeps the exact px width the user dragged to.
-    const gridColumns = useMemo(
-        () =>
-            colWidths
-                .map((width, index) => (index === 1 ? `minmax(${width}px, 1fr)` : `${width}px`))
-                .join(' '),
-        [colWidths]
-    );
 
-    useEffect(() => {
-        try {
-            localStorage.setItem(COLUMN_WIDTHS_KEY, JSON.stringify(colWidths));
-        } catch (_error) {
-            // Storage may be unavailable; the widths then only live for this run.
-        }
-    }, [colWidths]);
-
-    const startColumnDrag = (index: number, event: React.MouseEvent) => {
-        event.preventDefault();
-        // The name column is flexible, so dragging its right border resizes the
-        // next column in the opposite direction: the border still tracks the
-        // pointer one-to-one.
-        const target = index === 1 ? 2 : index;
-        dragRef.current = {
-            target,
-            sign: index === 1 ? -1 : 1,
-            startX: event.clientX,
-            startWidth: colWidths[target]
-        };
-        document.body.style.cursor = 'col-resize';
-    };
-
-    useEffect(() => {
-        const onMove = (event: MouseEvent) => {
-            const drag = dragRef.current;
-            if (!drag) return;
-            const width = Math.min(
-                COLUMN_MAX,
-                Math.max(COLUMN_MIN[drag.target], drag.startWidth + drag.sign * (event.clientX - drag.startX))
-            );
-            setColWidths((prev) =>
-                prev[drag.target] === width
-                    ? prev
-                    : prev.map((value, index) => (index === drag.target ? width : value))
-            );
-        };
-        const onUp = () => {
-            if (!dragRef.current) return;
-            dragRef.current = null;
-            document.body.style.cursor = '';
-        };
-        window.addEventListener('mousemove', onMove);
-        window.addEventListener('mouseup', onUp);
-        return () => {
-            window.removeEventListener('mousemove', onMove);
-            window.removeEventListener('mouseup', onUp);
-            document.body.style.cursor = '';
-        };
-    }, []);
+    const { gridColumns, startColumnDrag, resetColumn } = useColumnResize();
 
     const describe = useCallback(
         (result: ExtensionAction) => {
@@ -474,78 +407,20 @@ export const InstalledExtensions: React.FC<{
 
             <div className="flex-1 min-h-0 rounded-lg border border-line bg-surface-card overflow-hidden flex flex-col">
                 <div className="flex-1 overflow-auto scrollbar-default">
-                    <div
-                        className="sticky top-0 z-20 grid items-center gap-3 bg-surface-page px-3 py-2.5 text-[12px] font-bold text-ink-muted border-b border-line"
-                        style={{ gridTemplateColumns: gridColumns }}
-                    >
-                        {COLUMN_LABELS.map((label, index) => (
-                            <div
-                                key={label}
-                                className={`relative min-w-0 ${index === 0 ? 'pl-1' : ''} ${index === COLUMN_LABELS.length - 1 ? 'text-right pr-1' : ''}`}
-                            >
-                                <span className="block truncate">{t(label)}</span>
-                                {index < COLUMN_LABELS.length - 1 && (
-                                    <span
-                                        role="separator"
-                                        aria-orientation="vertical"
-                                        aria-label={t('extensions.resizeColumn')}
-                                        onMouseDown={(event) => startColumnDrag(index, event)}
-                                        onDoubleClick={() =>
-                                            setColWidths((prev) =>
-                                                prev.map((width, i) => {
-                                                    const target = index === 1 ? 2 : index;
-                                                    return i === target ? COLUMN_DEFAULTS[target] : width;
-                                                })
-                                            )
-                                        }
-                                        className="absolute -right-[7px] top-0 z-10 h-full w-[7px] cursor-col-resize transition-colors duration-120 hover:bg-brand/60"
-                                    />
-                                )}
-                            </div>
-                        ))}
-                    </div>
+                    <ExtensionColumnHeader
+                        gridColumns={gridColumns}
+                        onDrag={startColumnDrag}
+                        onReset={resetColumn}
+                    />
 
-                    {loading && nodes.length === 0 && (
-                        <div className="flex items-center justify-center gap-2 py-16 text-sm text-ink-muted">
-                            <Loader2 size={15} className="animate-spin" /> {t('extensions.loading')}
-                        </div>
-                    )}
-
-                    {!loading &&
-                        error &&
-                        (() => {
-                            const text = resolveError(
-                                'extensions.errors',
-                                error.code,
-                                error.message || error.code,
-                                t
-                            );
-                            return (
-                                <div className="flex flex-col items-center justify-center gap-3 py-16 text-ink-muted">
-                                    <AlertTriangle size={20} className="text-statusWarning" />
-                                    <p className="text-sm">{t('extensions.listFailed')}</p>
-                                    <p className="text-xs text-ink-faint max-w-[520px] text-center break-words">
-                                        {text}
-                                    </p>
-                                    <button onClick={onRefresh} className="ui-btn-secondary px-4 py-1.5">
-                                        {t('versions.retry')}
-                                    </button>
-                                </div>
-                            );
-                        })()}
-
-                    {!error && !(loading && nodes.length === 0) && filtered.length === 0 && (
-                        <div className="flex items-center justify-center py-16 text-sm text-ink-faint">
-                            {nodes.length ? t('extensions.noMatch') : t('extensions.emptyInstalled')}
-                        </div>
-                    )}
-
-                    {pinnedCount > 0 && (
-                        <div className="flex items-center gap-1.5 border-b border-line/60 bg-statusWarningSoft px-3 py-1.5 text-[11px] font-semibold text-statusWarning">
-                            <ArrowUpCircle size={11} />
-                            {t('extensions.groupUpdates', { count: pinnedCount })}
-                        </div>
-                    )}
+                    <ExtensionListStates
+                        loading={loading}
+                        error={error}
+                        nodeCount={nodes.length}
+                        filteredCount={filtered.length}
+                        pinnedCount={pinnedCount}
+                        onRefresh={onRefresh}
+                    />
                     {ordered.map((node) => (
                         <ExtensionRow
                             key={node.dirName}

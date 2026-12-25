@@ -4,11 +4,18 @@ const { createTrayController } = require('./tray.cjs');
 const { createMainWindow } = require('./window-factory.cjs');
 const { createFloatWindowController } = require('./float-window.cjs');
 const path = require('path');
-const environment = require('./environment.cjs');
-const envModel = require('./environments.cjs');
 const { sanitizeLogText } = require('./encoding.cjs');
 const proxyService = require('./proxy-service.cjs');
 const hotkeyService = require('./hotkey-service.cjs');
+const { createLauncherDir } = require('./launcher-dir.cjs');
+const getLauncherDir = createLauncherDir({ app, dirname: __dirname, env: process.env });
+const { createSettingsStore } = require('./main-settings.cjs');
+const { configPath, getSettings, mergeWithSavedSettings, invalidateSettingsCache } = createSettingsStore({
+    getLauncherDir
+});
+const { createPathResolver } = require('./main-paths.cjs');
+const { resetComfyDirCache, getComfyDir, describeEnvironment, applyGitSafeDir, resolvePythonForSettings } =
+    createPathResolver({ getLauncherDir, getSettings, mergeWithSavedSettings });
 
 // ── Boot-time update worker ───────────────────────────────────────────────────
 // If this process was launched to apply a staged update, run the swap and exit
@@ -54,32 +61,6 @@ let _isCliMode = false;
     }
 }
 
-/**
- * Get the launcher directory path
- * - Development: launcher/electron -> launcher
- * - Packaged NSIS: win-unpacked/resources -> win-unpacked (use process.resourcesPath)
- * - Packaged Portable: uses PORTABLE_EXECUTABLE_DIR environment variable
- */
-function getLauncherDir() {
-    if (app.isPackaged) {
-        // For portable exe, Electron sets PORTABLE_EXECUTABLE_DIR to the actual exe location
-        // This is more reliable than app.getPath('exe') which can return the temp extraction path
-        const portableDir = process.env.PORTABLE_EXECUTABLE_DIR;
-        if (portableDir) {
-            console.log('[Path] Using PORTABLE_EXECUTABLE_DIR:', portableDir);
-            return portableDir;
-        }
-
-        // Fallback for NSIS installer or if PORTABLE_EXECUTABLE_DIR is not set
-        const exePath = app.getPath('exe');
-        console.log('[Path] Using exe path:', path.dirname(exePath));
-        return path.dirname(exePath);
-    } else {
-        // In development, __dirname is launcher/electron
-        return path.join(__dirname, '..');
-    }
-}
-
 // ── Console capture ─────────────────────────────────────────────────────────
 // The portable build has no attached console; without this, every [Scope]
 // diagnostic would be silently lost. Attach before anything logs (the render
@@ -107,70 +88,54 @@ try {
     console.error('[render_guard] prepare failed:', error);
 }
 
-// 缓存 ComfyUI 目录路径，避免重复检测和日志输出（仅用于自动检测）
-let _cachedComfyDir = null;
-function resetComfyDirCache() {
-    _cachedComfyDir = null;
-}
-
-/**
- * Get the ComfyUI install root (the directory that contains `ComfyUI/`).
- *
- * - Explicit `comfyDir` setting wins, so a Desktop install can be targeted
- *   from any launcher location.
- * - Otherwise auto-detect the launcher root / launcher subdirectory layout.
- *   Detection looks for `ComfyUI/main.py`, not just a folder named "ComfyUI",
- *   because Desktop installs are themselves often named "ComfyUI".
- */
-function getComfyDir(settings) {
-    const fs = require('fs');
-    const launcherDir = getLauncherDir();
-    // Fall back through the (cached) settings so a fresh call never re-reads the
-    // file from disk; only the multi-environment model decides the active install.
-    const configured =
-        settings && typeof settings.comfyDir === 'string' && settings.comfyDir.trim()
-            ? settings.comfyDir.trim()
-            : String(getSettings().comfyDir || '').trim();
-
-    if (configured) {
-        const configuredPath = path.resolve(configured);
-        const usable =
-            environment.looksLikeComfyRoot(configuredPath, fs) ||
-            environment.isDir(fs, path.join(configuredPath, 'ComfyUI'));
-        if (usable) {
-            // Also accepts the ComfyUI source folder and normalizes it to its parent.
-            return environment.resolveComfyDir(launcherDir, configured, fs);
-        }
-    }
-
-    if (_cachedComfyDir) {
-        return _cachedComfyDir;
-    }
-
-    console.log('[Path] Detecting ComfyUI location...');
-    console.log('[Path] Launcher dir:', launcherDir);
-    console.log('[Path] Parent dir:', path.dirname(launcherDir));
-    if (configured) {
-        console.warn('[Path] Configured comfyDir is not a valid install root, ignoring:', configured);
-    }
-
-    _cachedComfyDir = environment.resolveComfyDir(launcherDir, '', fs);
-    console.log('[Path] Using ComfyUI root:', _cachedComfyDir);
-    return _cachedComfyDir;
-}
-
-/**
- * Resolved interpreter / git information for the current environment.
- */
-function describeEnvironment(comfyDir, settings) {
-    return environment.describe(comfyDir, settings || {}, require('fs'), process.env);
-}
-
 // Keep a global reference of the window object. The live ComfyUI child handle
 // is owned by electron/ipc/comfy.cjs, not by this module.
 let mainWindow;
 // Assigned during IPC bootstrap; the window factory reads it lazily via the proxy below.
 let wosaiServiceRef = null;
+
+// Deferred quit. A WOSAI node transaction must not be cut in half by an exit, so
+// the intent is recorded before any window is destroyed and retried once the lock
+// clears. Without this, blocking only at before-quit could leave a windowless,
+// still-running app (quitApp closes the window before app.quit() reaches the gate).
+const QUIT_RETRY_MS = 1000;
+const QUIT_DEFER_LIMIT_MS = 60_000;
+let quitRequested = false;
+let quitRequestedAt = 0;
+let quitRetryTimer = null;
+
+function isWosaiBusy() {
+    return Boolean(wosaiServiceRef && wosaiServiceRef.isBusy());
+}
+
+function isQuitDeferExpired() {
+    return quitRequested && Date.now() - quitRequestedAt >= QUIT_DEFER_LIMIT_MS;
+}
+
+function cancelQuitRetry() {
+    if (quitRetryTimer) {
+        clearInterval(quitRetryTimer);
+        quitRetryTimer = null;
+    }
+}
+
+function requestDeferredQuit() {
+    if (!quitRequested) {
+        quitRequested = true;
+        quitRequestedAt = Date.now();
+    }
+    if (quitRetryTimer) return;
+    quitRetryTimer = setInterval(() => {
+        if (!quitRequested) return cancelQuitRetry();
+        if (isWosaiBusy() && !isQuitDeferExpired()) return;
+        if (isQuitDeferExpired()) {
+            console.warn('[Main] Quit deferred beyond 60000ms while WOSAI nodes are busy; forcing exit.');
+        }
+        cancelQuitRetry();
+        app.quit();
+    }, QUIT_RETRY_MS);
+    quitRetryTimer.unref?.();
+}
 
 // Close-to-tray / quit prompt. `isQuitting` marks a real quit in progress so the
 // window close handler stops intercepting it; `tray` is created lazily the first
@@ -229,8 +194,14 @@ const trayController = createTrayController({
 const hideToTray = trayController.hideToTray;
 
 // A real quit: stop intercepting the close, then close the window so the normal
-// teardown (kill ComfyUI, window-all-closed) runs.
+// teardown (kill ComfyUI, window-all-closed) runs. When a node transaction is
+// busy, keep the window alive and defer the exit until the transaction finishes.
 function quitApp() {
+    if (isWosaiBusy() && !isQuitDeferExpired()) {
+        requestDeferredQuit();
+        sendLog('WOSAI-ComfyUI 正在安装或更新，完成后将自动退出启动器。', 'system');
+        return;
+    }
     isQuitting = true;
     floatWindow.destroy();
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.close();
@@ -301,117 +272,6 @@ function sendStatus(phase, detail = {}) {
     floatWindow.sendComfyStatus(payload);
 }
 
-// Open external URL
-
-// Config persistence
-const configPath = path.join(getLauncherDir(), 'launcher-settings.json');
-
-// Default settings — single source shared with the renderer (electron/defaults.json).
-const defaultSettings = require('./defaults.json');
-
-// Merge settings coming from the UI with the saved configuration. Empty path
-// fields in the UI must not erase a saved override (e.g. comfyDir) during a
-// race with the initial settings load.
-function mergeWithSavedSettings(settings) {
-    const merged = getSettings();
-    for (const [key, value] of Object.entries(settings || {})) {
-        if (value === undefined || value === null) continue;
-        if (
-            typeof value === 'string' &&
-            value.trim() === '' &&
-            typeof merged[key] === 'string' &&
-            merged[key].trim() !== ''
-        ) {
-            continue;
-        }
-        merged[key] = value;
-    }
-    return merged;
-}
-
-// getSettings is on the hot path (hardware poll every 5s, and every IPC handler
-// that resolves the environment). Reading + parsing the JSON synchronously on the
-// main thread costs ~0.15ms on a fast disk but can spike to tens of ms on a slow
-// / portable / antivirus-scanned drive. Memoize by file mtime+size so repeated
-// calls in a burst (or between saves) are free, and invalidate explicitly on our
-// own writes so a same-millisecond save is never missed.
-let _settingsCache = { mtimeMs: -1, size: -1, value: null };
-function invalidateSettingsCache() {
-    _settingsCache = { mtimeMs: -1, size: -1, value: null };
-}
-
-// Helper: Get settings with defaults
-function getSettings() {
-    const fs = require('fs');
-    let stat = null;
-    try {
-        stat = fs.statSync(configPath);
-    } catch (_e) {
-        stat = null;
-    }
-
-    // No settings file yet: cheap defaults, no read.
-    if (!stat) {
-        return envModel.expandActive({ ...defaultSettings });
-    }
-
-    let parsed;
-    if (
-        _settingsCache.value &&
-        _settingsCache.mtimeMs === stat.mtimeMs &&
-        _settingsCache.size === stat.size
-    ) {
-        parsed = _settingsCache.value;
-    } else {
-        try {
-            parsed = { ...defaultSettings, ...JSON.parse(fs.readFileSync(configPath, 'utf-8')) };
-            _settingsCache = { mtimeMs: stat.mtimeMs, size: stat.size, value: parsed };
-        } catch (e) {
-            console.error('Failed to load settings:', e);
-            // Don't poison the cache with defaults on a transient parse error: fall back
-            // for this call only, so the next correct read is picked up.
-            return envModel.expandActive({ ...defaultSettings });
-        }
-    }
-    // expandActive is ~0.0001ms and returns a fresh object, so callers (merge…) may
-    // mutate the result without touching the cached parsed value.
-    return envModel.expandActive(parsed);
-}
-
-/**
- * Neutralize git "detected dubious ownership" for every child we spawn, scoped
- * to the active pack directory via GIT_CONFIG_* env vars (never the user's
- * global gitconfig, never the `*` wildcard). Must re-run whenever settings or
- * the active environment change; all service run() helpers copy process.env.
- */
-function applyGitSafeDir() {
-    try {
-        require('./git-safe-dir.cjs').applySafeDirEnv(process.env, getComfyDir(getSettings()));
-    } catch (error) {
-        console.error('[git-safe-dir] apply failed:', error);
-    }
-}
-
-// Python environment inspection (environment page, P0 of the env/backup work).
-
-function resolvePythonForSettings(settings) {
-    const effectiveSettings = mergeWithSavedSettings(settings);
-    const comfyDir = getComfyDir(effectiveSettings);
-    const fs = require('fs');
-    const info = describeEnvironment(comfyDir, effectiveSettings);
-    return {
-        effectiveSettings,
-        comfyDir,
-        info,
-        pythonExe: info.python.executable,
-        pythonReady: Boolean(info.python.executable) && fs.existsSync(info.python.executable)
-    };
-}
-
-// ── Backup / restore / migrate (P2) ─────────────────────────────────────────
-
-// ── Requirements health (P3) ────────────────────────────────────────────────
-
 // App lifecycle
 // ── Headless CLI branch ───────────────────────────────────────────────────────
 // `--wosai-cli <command>` prints JSON and exits without starting the GUI.
@@ -472,10 +332,15 @@ let quitFallbackTimer = null;
 function scheduleQuitFallback() {
     if (quitFallbackTimer) return;
     // Only a last-resort guard for detached grandchildren (concurrently, vite):
-    // a short timer used to call process.exit(0) unconditionally and cut off
-    // will-quit's log flush, render-guard bookkeeping and tray teardown.
+    // cut off will-quit's log flush, render-guard bookkeeping and tray teardown
+    // if cleanup stalls, but never while a WOSAI node transaction is still busy.
     quitFallbackTimer = setTimeout(() => {
         quitFallbackTimer = null;
+        // Never cut a busy node transaction short with an unconditional exit.
+        if (isWosaiBusy()) {
+            scheduleQuitFallback();
+            return;
+        }
         console.warn('[Main] Quit cleanup exceeded 5000ms; forcing exit.');
         process.exit(0);
     }, 5000);
@@ -492,10 +357,7 @@ app.on('window-all-closed', () => {
     // ComfyUI is a child process; it must not outlive the launcher window.
     void comfyIpc.stopForQuit();
 
-    if (process.platform !== 'darwin') {
-        app.quit();
-        scheduleQuitFallback();
-    }
+    if (process.platform !== 'darwin') app.quit();
 });
 
 // Get launcher version from package.json and build-info.json
@@ -552,6 +414,9 @@ ipcMain.handle('window-close-action', (_event, payload) => {
 
 // Tear the tray down on quit so no stale icon lingers in the notification area.
 app.on('will-quit', () => {
+    cancelQuitRetry();
+    quitRequested = false;
+    quitRequestedAt = 0;
     clearQuitFallback();
     trayController.destroy();
     hotkeyService.unregisterAll();
@@ -582,12 +447,19 @@ app.on('child-process-gone', (event, details) => {
 
 // Handle app quit
 app.on('before-quit', (event) => {
-    if (wosaiService.isBusy()) {
+    if (isWosaiBusy() && !isQuitDeferExpired()) {
         event.preventDefault();
+        requestDeferredQuit();
         return;
     }
+    cancelQuitRetry();
+    quitRequested = false;
+    quitRequestedAt = 0;
     // app.quit() 不只来自 quitApp()（如自更新安装后重启），这里统一标记真实退出，
     // 让主窗口与浮窗的关闭拦截放行，否则浮窗会取消整个退出流程。
     isQuitting = true;
+    // Start the fallback only once the exit is actually allowed, so a deferred
+    // quit never gets killed by the 5s cleanup timer while the lock is held.
+    scheduleQuitFallback();
     void comfyIpc.stopForQuit();
 });

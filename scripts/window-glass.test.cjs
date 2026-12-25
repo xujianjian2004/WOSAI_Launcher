@@ -113,7 +113,7 @@ test('the sheen band sweeps without hard edge cuts', () => {
 test('the crash banner tells restored apart from downgraded', () => {
     // After the user pins the pre-crash mode back, escalatedFrom === mode and
     // "downgraded from auto to auto" is a lie — it must read as restored.
-    const page = read('components/AppearancePage.tsx');
+    const page = read('components/RenderGuardSection.tsx');
     assert.ok(page.includes('renderRestored'), 'restored branch must exist');
     assert.ok(
         page.includes('guard.escalatedFrom === guard.mode'),

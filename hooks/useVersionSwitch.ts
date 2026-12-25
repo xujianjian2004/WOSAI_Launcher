@@ -143,12 +143,11 @@ export function useVersionSwitch({
                         addLog(t('app.depsFailed', { message: errorMessage(depError) }), 'error');
                     }
                 } else {
-                    setTimeout(() => {
-                        addLog(t('app.demoSwitched'), 'system');
-                        setCurrentVersionId(version.id);
-                        setIsUpdating(false);
-                    }, 2000);
-                    return;
+                    // Let the shared finally release updatingRef only after the demo
+                    // switch completes, so a second click cannot re-enter mid-flight.
+                    await new Promise((resolve) => setTimeout(resolve, 2000));
+                    addLog(t('app.demoSwitched'), 'system');
+                    setCurrentVersionId(version.id);
                 }
             } catch (e) {
                 const message = errorMessage(e);

@@ -176,7 +176,7 @@ async function execute({ command, comfyDir, gitExe, env, settings = {} }) {
         throw new Error(errMsg);
     }
     const useGitMirror = settings.useGithubMirror || settings.useGitHubProxy;
-    const needsProxy = useGitMirror && (args[0] === 'fetch' || args[0] === 'pull' || args[0] === 'clone');
+    const needsProxy = useGitMirror && (args[0] === 'fetch' || args[0] === 'pull');
     const finalArgs = needsProxy
         ? buildProxyArgs(args, settings.githubMirrorUrl || 'https://ghproxy.net/')
         : args;

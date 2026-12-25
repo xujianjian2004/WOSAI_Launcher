@@ -13,6 +13,7 @@
  */
 
 const path = require('path');
+const { isDir, isFile } = require('./shared-util.cjs');
 
 const LAYOUT = Object.freeze({
     DESKTOP: 'desktop',
@@ -20,22 +21,6 @@ const LAYOUT = Object.freeze({
     HUISHI: 'huishi',
     UNKNOWN: 'unknown'
 });
-
-function isDir(fs, target) {
-    try {
-        return Boolean(target) && fs.statSync(target).isDirectory();
-    } catch (_error) {
-        return false;
-    }
-}
-
-function isFile(fs, target) {
-    try {
-        return Boolean(target) && fs.statSync(target).isFile();
-    } catch (_error) {
-        return false;
-    }
-}
 
 /**
  * True when `root` is the install root (the directory that *contains*

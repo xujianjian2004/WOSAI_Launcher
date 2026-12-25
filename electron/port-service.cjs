@@ -124,7 +124,10 @@ async function listOwners(port) {
  */
 async function findFreePort(preferred = DEFAULT_PORT, span = PORT_SPAN) {
     const busy = [];
-    for (let port = preferred; port <= preferred + span; port += 1) {
+    // --port may legitimately be near 65535; probing past it would throw
+    // ERR_SOCKET_BAD_PORT instead of reporting the span as exhausted.
+    const last = Math.min(65535, preferred + span);
+    for (let port = preferred; port <= last; port += 1) {
         if (!(await portInUse(port))) return { port, busy, preferred };
         busy.push({ port, owners: await listOwners(port).catch(() => []) });
     }

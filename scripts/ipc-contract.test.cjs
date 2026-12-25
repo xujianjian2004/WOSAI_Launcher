@@ -41,9 +41,9 @@ test('types/electronApi.ts Window.electronAPI stays in sync with the IPC contrac
 });
 
 test('main and renderer consume one shared defaults file', () => {
-    const main = read('electron/main.cjs');
+    const mainSettings = read('electron/main-settings.cjs');
     const app = read('App.tsx');
-    assert.match(main, /require\('\.\/defaults\.json'\)/);
+    assert.match(mainSettings, /require\('\.\/defaults\.json'\)/);
     assert.match(app, /import electronDefaults from '\.\/electron\/defaults\.json'/);
     assert.ok(
         !/ghproxy\.net|pypi\.tuna\.tsinghua\.edu\.cn|hf-mirror\.com/.test(app),

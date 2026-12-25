@@ -18,6 +18,8 @@
  */
 
 const crypto = require('node:crypto');
+const { canonicalJson } = require('./canonical-json.cjs');
+const { normalizePackageName } = require('./shared-util.cjs');
 
 const SUPPORTED_MANIFEST_VERSION = 1;
 const VALID_KINDS = ['core', 'plugin', 'model', 'dependency'];
@@ -67,14 +69,8 @@ function compareVersions(a, b) {
 }
 
 // ── canonical JSON + sha256 ────────────────────────────────────────────────
-// 规则须与 UP 主生成命令一致：key 字典序、无多余空白、UTF-8 不转义中文。
-function canonicalJson(obj) {
-    if (obj === null || typeof obj !== 'object') return JSON.stringify(obj);
-    if (Array.isArray(obj)) return `[${obj.map(canonicalJson).join(',')}]`;
-    const keys = Object.keys(obj).sort();
-    const body = keys.map((k) => `${JSON.stringify(k)}:${canonicalJson(obj[k])}`).join(',');
-    return `{${body}}`;
-}
+// 序列化规则由 canonical-json.cjs 统一提供，签发侧（scripts/update-signing.cjs）
+// 与校验侧共用同一份实现，避免两边规则漂移导致全量验签失败。
 
 function canonicalSha256(manifest) {
     const copy = { ...manifest };
@@ -118,12 +114,6 @@ function matchesPackageTarget(packageTarget, activeEnvName) {
           };
 }
 
-function normalizePackageName(name) {
-    return String(name || '')
-        .trim()
-        .toLowerCase()
-        .replace(/[-_.]+/g, '-');
-}
 function isFrozen(spec) {
     const base = normalizePackageName(String(spec).split(/[=<>!~\[\s@]/)[0]);
     return FROZEN_PKGS.includes(base);

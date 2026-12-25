@@ -7,16 +7,10 @@
  */
 const path = require('path');
 const fs = require('fs');
+const { normalizePackageName } = require('./shared-util.cjs');
 
 const SKIP_REQUIREMENT =
     /^(-r|--requirement|-c|--constraint|-e|--editable|--index-url|--extra-index-url|--find-links|--trusted-host|--no-binary|--only-binary)\b/i;
-
-function normalizePackageName(name) {
-    return String(name || '')
-        .trim()
-        .toLowerCase()
-        .replace(/[-_.]+/g, '-');
-}
 
 /** Turn a requirements.txt into `{ name, spec }` pairs; direct URLs and options are skipped. */
 function parseRequirements(text) {

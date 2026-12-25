@@ -1,18 +1,7 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
-import {
-    Terminal,
-    Trash2,
-    Play,
-    Square,
-    Download,
-    FileArchive,
-    X,
-    ArrowDown,
-    Loader2,
-    Network,
-    RefreshCw
-} from 'lucide-react';
+import { Terminal, Trash2, Play, Square, Download, ArrowDown, Network, RefreshCw } from 'lucide-react';
 import { LogEntry, AppStatus } from '../types';
+import { ConsoleDialogs } from './ConsoleDialogs';
 import { useTranslation } from '../i18n';
 import { computeWindow, estimateRowHeight } from '../services/virtualWindow';
 import { errorMessage } from '../services/errorText';
@@ -188,7 +177,10 @@ export const Console: React.FC<ConsoleProps> = ({
         const delta = logs.length - lastLenRef.current;
         lastLenRef.current = logs.length;
         if (autoScroll) {
-            logsEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+            // Direct scroll avoids restarting a smooth animation on every 60ms
+            // log batch; jumpToLatest keeps the smooth transition for user clicks.
+            const el = scrollRef.current;
+            if (el) el.scrollTop = el.scrollHeight;
         } else if (delta > 0) {
             setHiddenCount((count) => count + delta);
         }
@@ -450,133 +442,20 @@ export const Console: React.FC<ConsoleProps> = ({
                 </button>
             )}
 
-            {/* Export confirmation dialog */}
-            {showExport && (
-                <div
-                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-md animate-backdrop-in"
-                    onClick={() => !exporting && !bundling && setShowExport(false)}
-                >
-                    <div
-                        role="dialog"
-                        aria-modal="true"
-                        aria-label={t('console.exportTitle')}
-                        className="w-[460px] rounded-xl border border-line bg-surface-card shadow-2xl animate-modal-in"
-                        onClick={(event) => event.stopPropagation()}
-                    >
-                        <div className="flex items-center justify-between px-5 py-3 border-b border-line">
-                            <div className="flex items-center gap-2 text-ink-bright font-semibold">
-                                <Download size={16} className="text-blue-500" />
-                                {t('console.exportTitle')}
-                            </div>
-                            <button
-                                onClick={() => !exporting && !bundling && setShowExport(false)}
-                                className="text-ink-faint hover:text-ink-soft transition-colors"
-                                title={t('common.cancel')}
-                                data-tip-placement="top"
-                                aria-label={t('common.cancel')}
-                            >
-                                <X size={16} />
-                            </button>
-                        </div>
-
-                        <div className="px-5 py-4 space-y-3 text-sm">
-                            <p className="text-ink-soft">{t('console.exportDesc', { count: logs.length })}</p>
-                            {/* Two outputs from one entry point: the raw text, or a full report. */}
-                            <div className="space-y-2">
-                                <div className="rounded-lg border border-line bg-surface-inset px-3.5 py-2.5">
-                                    <div className="text-[13px] font-medium text-ink">
-                                        {t('console.bundleZipTitle')}
-                                    </div>
-                                    <div className="mt-0.5 text-xs text-ink-muted leading-relaxed">
-                                        {t('console.bundleZipDesc')}
-                                    </div>
-                                </div>
-                            </div>
-                            <p className="text-ink-faint text-xs leading-relaxed">
-                                {t('console.exportPathHint')}
-                            </p>
-                        </div>
-
-                        <div className="flex items-center gap-2 px-5 py-3 border-t border-line">
-                            <button
-                                onClick={() => setShowExport(false)}
-                                disabled={exporting || bundling}
-                                className="ui-btn-ghost px-3 py-1.5"
-                            >
-                                {t('common.cancel')}
-                            </button>
-                            <div className="flex-1" />
-                            <button
-                                onClick={handleExport}
-                                disabled={exporting || bundling}
-                                className="ui-btn-secondary px-4 py-1.5"
-                            >
-                                {exporting ? t('console.exporting') : t('console.exportConfirm')}
-                            </button>
-                            <button
-                                onClick={handleBundle}
-                                disabled={exporting || bundling}
-                                autoFocus
-                                className="ui-btn-primary px-4 py-1.5"
-                            >
-                                {bundling ? (
-                                    <Loader2 size={13} className="animate-spin" />
-                                ) : (
-                                    <FileArchive size={13} />
-                                )}
-                                {bundling ? t('console.bundling') : t('console.bundleConfirm')}
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
-
-            {/* Clear confirmation dialog */}
-            {showClearConfirm && (
-                <div
-                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-md animate-backdrop-in"
-                    onClick={() => setShowClearConfirm(false)}
-                >
-                    <div
-                        role="dialog"
-                        aria-modal="true"
-                        aria-label={t('console.clearTitle')}
-                        className="w-[400px] rounded-xl border border-line bg-surface-card shadow-2xl animate-modal-in"
-                        onClick={(event) => event.stopPropagation()}
-                    >
-                        <div className="flex items-center justify-between px-5 py-3 border-b border-line">
-                            <div className="flex items-center gap-2 text-ink-bright font-semibold">
-                                <Trash2 size={16} className="text-red-400" />
-                                {t('console.clearTitle')}
-                            </div>
-                            <button
-                                onClick={() => setShowClearConfirm(false)}
-                                className="text-ink-faint hover:text-ink-soft transition-colors"
-                                aria-label={t('common.cancel')}
-                            >
-                                <X size={16} />
-                            </button>
-                        </div>
-
-                        <div className="px-5 py-4 space-y-2 text-sm">
-                            <p className="text-ink-soft">{t('console.clearDesc', { count: logs.length })}</p>
-                            <p className="text-ink-faint text-xs">{t('console.clearUndoHint')}</p>
-                        </div>
-
-                        <div className="flex justify-end gap-2 px-5 py-3 border-t border-line">
-                            <button
-                                onClick={() => setShowClearConfirm(false)}
-                                className="ui-btn-secondary px-4 py-1.5"
-                            >
-                                {t('common.cancel')}
-                            </button>
-                            <button onClick={confirmClear} autoFocus className="ui-btn-danger px-4 py-1.5">
-                                {t('console.clearConfirm')}
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
+            <ConsoleDialogs
+                showExport={showExport}
+                showClearConfirm={showClearConfirm}
+                exporting={exporting}
+                bundling={bundling}
+                logCount={logs.length}
+                onCloseExport={() => {
+                    if (!exporting && !bundling) setShowExport(false);
+                }}
+                onCloseClear={() => setShowClearConfirm(false)}
+                onExport={handleExport}
+                onBundle={handleBundle}
+                onConfirmClear={confirmClear}
+            />
         </div>
     );
 };

@@ -218,16 +218,19 @@ test('open-terminal uses a distinct staging folder per invocation', async (t) =>
     const originalLoad = Module._load;
     Module._load = function (request, parent, isMain) {
         if (request === 'electron') return fakeElectron;
-        if (request === 'child_process' && parent && parent.filename.endsWith('ipc\\comfy.cjs')) {
+        if (request === 'child_process' && parent && /ipc[\\/]comfy(-utils)?\.cjs$/.test(parent.filename)) {
             return { ...realChildProcess, spawn: fakeSpawn };
         }
         return originalLoad.call(this, request, parent, isMain);
     };
     const comfyFile = path.resolve(__dirname, '../electron/ipc/comfy.cjs');
+    const comfyUtilsFile = path.resolve(__dirname, '../electron/ipc/comfy-utils.cjs');
     delete require.cache[comfyFile];
+    delete require.cache[comfyUtilsFile];
     t.after(() => {
         Module._load = originalLoad;
         delete require.cache[comfyFile];
+        delete require.cache[comfyUtilsFile];
     });
 
     require(comfyFile)({

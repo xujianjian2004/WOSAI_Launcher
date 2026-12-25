@@ -24,6 +24,7 @@
  */
 
 const crypto = require('node:crypto');
+const { fail } = require('./shared-util.cjs');
 
 // Two trusted Ed25519 public keys (SPKI DER, base64). Primary is used for routine
 // releases; backup exists so the primary can be rotated without bricking updates
@@ -46,10 +47,6 @@ const ENFORCE_UPDATE_SIGNATURE = false;
 const MANIFEST_KIND = 'wosai-update-manifest';
 const MANIFEST_ASSET = 'update-manifest.json';
 const MANIFEST_SIG_ASSET = 'update-manifest.json.sig';
-
-function fail(code, message) {
-    throw Object.assign(new Error(message), { code });
-}
 
 /** Parse one embedded key; a malformed constant is a build bug, not runtime noise. */
 function loadPublicKey(base64) {

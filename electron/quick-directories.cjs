@@ -37,6 +37,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const environment = require('./environment.cjs');
+const { isDir: isDirectory, isFile } = require('./shared-util.cjs');
 
 const DESKTOP_APP_DIR = 'Comfy Desktop';
 const SHARED_DIR = 'ComfyUI-Shared';
@@ -52,22 +53,6 @@ function defaultAppDataDir(env = process.env) {
     if (env && env.APPDATA) return env.APPDATA;
     if (process.platform === 'win32') return path.join(os.homedir(), 'AppData', 'Roaming');
     return '';
-}
-
-function isDirectory(fsImpl, target) {
-    try {
-        return Boolean(target) && fsImpl.statSync(target).isDirectory();
-    } catch (_error) {
-        return false;
-    }
-}
-
-function isFile(fsImpl, target) {
-    try {
-        return Boolean(target) && fsImpl.statSync(target).isFile();
-    } catch (_error) {
-        return false;
-    }
 }
 
 /**

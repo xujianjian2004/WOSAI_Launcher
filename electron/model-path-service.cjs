@@ -19,6 +19,7 @@
 
 const path = require('path');
 const fs = require('fs');
+const { isDir: isDirWith } = require('./shared-util.cjs');
 
 const MANAGED_HEADER =
     '# Managed by WOSAI Launcher (extra model libraries).\n' +
@@ -74,12 +75,9 @@ const ALIASES = {
     vae_approx: ['vae_approx']
 };
 
+/** Directory check bound to this module's own fs, for the single call site below. */
 function isDir(target) {
-    try {
-        return Boolean(target) && fs.statSync(target).isDirectory();
-    } catch (_error) {
-        return false;
-    }
+    return isDirWith(fs, target);
 }
 
 /** Case-insensitive lookup of a directory by candidate names inside `parent`. */

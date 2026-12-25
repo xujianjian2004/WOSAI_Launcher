@@ -14,16 +14,17 @@
 
 const path = require('path');
 const fs = require('fs');
-const { fail, renameWithRetry, run, readRemoteUrl, formatDate, mapLimit } = require('./child-run.cjs');
-const { readGitMeta } = require('./git-meta.cjs');
+const { fail, renameWithRetry, run, readRemoteUrl, mapLimit } = require('./child-run.cjs');
 const {
-    normalizeRepoUrl,
-    dirNameFromUrl,
-    firstLine,
-    cloneCandidates,
-    removeDirQuiet,
-    clone
-} = require('./custom-nodes-repos.cjs');
+    readGitInfo,
+    gitLines,
+    rebuildMissingIndex,
+    checkoutPaths,
+    splitDiffStatus,
+    hasLocalBranch,
+    resolveRemoteDefaultBranch
+} = require('./custom-nodes-git.cjs');
+const { firstLine, cloneCandidates } = require('./custom-nodes-repos.cjs');
 const { searchRegistry } = require('./extension-registry.cjs');
 
 const DISABLED_SUFFIX = '.disabled';
@@ -62,34 +63,6 @@ function migrateLegacyTrash(comfyRoot) {
     } catch (_error) {
         // Leave the rest for the next attempt; the legacy folder is skipped by the
         // listing and by ComfyUI (it has no __init__.py at its root).
-    }
-}
-
-/**
- * HEAD metadata for a node. Fast path reads .git files directly (no spawn);
- * only repos with layouts we cannot parse fall back to one `git log` call.
- */
-async function readGitInfo(dir, gitExe) {
-    const meta = await readGitMeta(dir);
-    if (meta)
-        return { hash: meta.hash, date: formatDate(meta.iso), message: meta.message, branch: meta.branch };
-    if (!gitExe) return null;
-    try {
-        const out = await run(gitExe, ['-C', dir, 'log', '-1', '--format=%h%x1f%cI%x1f%s%x1f%D'], {
-            timeoutMs: 15000
-        });
-        const line = out.trim();
-        if (!line) return null;
-        const [hash = '', iso = '', message = '', refs = ''] = line.split('\x1f');
-        const head = refs.match(/HEAD -> ([^,\s]+)/);
-        return {
-            hash,
-            date: formatDate(iso),
-            message: message.trim(),
-            branch: head ? head[1] : 'HEAD'
-        };
-    } catch (_error) {
-        return null;
     }
 }
 
@@ -165,59 +138,6 @@ async function list({ comfyRoot, gitExe }) {
     return result;
 }
 
-/** Split git output into real entries, dropping advisory noise. */
-function gitLines(text) {
-    return String(text || '')
-        .split(/\r?\n/)
-        .map((line) => line.trim())
-        .filter((line) => line && !/^warning:/i.test(line) && !/^hint:/i.test(line));
-}
-
-/**
- * An interrupted clone/checkout can leave a repo without `.git/index`. Every
- * tracked file then looks deleted, and content-based diffs on partial clones
- * (blob:none) try to lazy-fetch every blob. Rebuild the index from HEAD
- * without touching the working tree; returns true when a rebuild happened.
- */
-async function rebuildMissingIndex({ gitExe, target }) {
-    const gitDir = path.join(target, '.git');
-    try {
-        if (!fs.statSync(gitDir).isDirectory()) return false;
-    } catch (_error) {
-        return false;
-    }
-    if (fs.existsSync(path.join(gitDir, 'index'))) return false;
-    await run(gitExe, ['-C', target, 'read-tree', 'HEAD'], { timeoutMs: 60000 });
-    return true;
-}
-
-/** Restore paths from the index in argv-sized chunks. */
-async function checkoutPaths({ gitExe, target, files, timeoutMs = 120000 }) {
-    for (let i = 0; i < files.length; i += 100) {
-        await run(
-            gitExe,
-            ['--literal-pathspecs', '-C', target, 'checkout', '--', ...files.slice(i, i + 100)],
-            { timeoutMs }
-        );
-    }
-}
-
-/** Split `git diff --name-status` output into deleted and modified paths. */
-function splitDiffStatus(text) {
-    const deleted = [];
-    const modified = [];
-    for (const line of gitLines(text)) {
-        const tab = line.indexOf('\t');
-        if (tab < 0) continue;
-        const status = line.slice(0, tab).trim();
-        const file = line.slice(tab + 1);
-        if (!file) continue;
-        if (status.startsWith('D')) deleted.push(file);
-        else modified.push(file);
-    }
-    return { deleted, modified };
-}
-
 /** Resolve a node directory from an untrusted name without escaping custom_nodes. */
 function resolveNode(root, dirName) {
     if (
@@ -261,251 +181,8 @@ function uninstall({ comfyRoot, dirName }) {
     return { ok: true, trashPath: target };
 }
 
-// Windows keeps every loaded .pyd/.dll open, so a pip install that replaces one
-// while ComfyUI is running dies with WinError 5 after having already uninstalled
-// whatever it replaced — a half-mutated venv, not a clean no-op. Surface that
-// specific failure with the locked file so the UI can say "stop ComfyUI first"
-// instead of dumping 60 lines of pip log.
-const PIP_LOCK_RE = /WinError\s*5|Access is denied|拒绝访问|being used by another process|正由另一进程使用/i;
-
-/** Map pip output to a DEPENDENCY_LOCKED error when a file was busy, else null. */
-function lockedDependencyError(output) {
-    const text = String(output || '');
-    if (!PIP_LOCK_RE.test(text)) return null;
-    const file = (text.match(/['"]([^\s'"]*?(?:\.pyd|\.dll))['"]/i) || [])[1];
-    const hint = file ? ` (${file.split(/[\\/]/).pop()})` : '';
-    return Object.assign(
-        new Error(
-            `Dependency install failed: a file in the Python environment is locked by a running process${hint}. Stop ComfyUI and update this extension again.`
-        ),
-        { code: 'DEPENDENCY_LOCKED' }
-    );
-}
-
-async function installDependencies({ dir, pythonExe, settings, onLog }) {
-    const requirements = path.join(dir, 'requirements.txt');
-    if (!fs.existsSync(requirements)) return { installed: false };
-    if (!pythonExe) fail('MISSING_PYTHON', 'Python interpreter not found');
-    const args = [
-        '-s',
-        '-m',
-        'pip',
-        'install',
-        '--disable-pip-version-check',
-        '--no-input',
-        '-r',
-        requirements
-    ];
-    const mirror =
-        settings && settings.usePypiMirror
-            ? settings.pypiMirrorUrl || 'https://pypi.tuna.tsinghua.edu.cn/simple'
-            : '';
-    if (mirror) args.push('--index-url', mirror);
-    try {
-        await run(pythonExe, args, { cwd: dir, timeoutMs: 900000, onLog });
-    } catch (error) {
-        const locked = lockedDependencyError(error.message);
-        if (locked) {
-            // Keep the pip tail for the console log (onLog already streamed it), but
-            // report the short actionable sentence through the error channel.
-            locked.pipOutput = error.message;
-            throw locked;
-        }
-        // Mirror-lag defense (shared rule with the env page): "no matching
-        // distribution" against a mirror is usually a sync delay, not a bad
-        // requirement — retry once against the official index.
-        if (!require('./env-service.cjs').needsOfficialFallback(error.message, mirror)) throw error;
-        const OFFICIAL = require('./env-service.cjs').OFFICIAL_PYPI_INDEX;
-        if (onLog) onLog(`[pip] 镜像源缺少目标版本（疑似同步滞后），回退官方 PyPI 重试：${OFFICIAL}`);
-        await run(
-            pythonExe,
-            [
-                '-s',
-                '-m',
-                'pip',
-                'install',
-                '--disable-pip-version-check',
-                '--no-input',
-                '-r',
-                requirements,
-                '--index-url',
-                OFFICIAL
-            ],
-            { cwd: dir, timeoutMs: 900000, onLog }
-        );
-    }
-    return { installed: true };
-}
-
-async function install({
-    comfyRoot,
-    gitExe,
-    pythonExe,
-    settings,
-    url,
-    onLog = () => {},
-    onProgress = () => {}
-}) {
-    if (!gitExe) fail('MISSING_GIT', 'Git is required to install extensions');
-    const repo = normalizeRepoUrl(url);
-    const dirName = dirNameFromUrl(repo);
-    const root = nodesDir(comfyRoot);
-    fs.mkdirSync(root, { recursive: true });
-    const target = path.join(root, dirName);
-    if (fs.existsSync(target)) fail('ALREADY_EXISTS', `${dirName} is already installed`);
-
-    // Work in a staging folder and rename once, at the very end. Installing is
-    // then all-or-nothing: no half-cloned node under the real name, and a
-    // leftover from an interrupted run is simply cleared.
-    const staging = path.join(root, `.vlauncher-installing-${dirName}`);
-    if (fs.existsSync(staging)) await removeDirQuiet(staging);
-
-    const candidates = cloneCandidates(repo, settings);
-
-    // Clone owns 3..55%, dependency installation 55..95%, and the final stretch
-    // is the post-checkout bookkeeping. Git prints its own percentages for the
-    // heavy steps, but the number is also nudged forward on every output line and
-    // on a timer so it keeps moving while a candidate silently times out.
-    let percent = 3;
-    let stage = 'clone';
-    let lastReported = 0;
-    const report = (nextStage, next, force = false) => {
-        const ceiling = nextStage === 'clone' ? 50 : 92;
-        stage = nextStage;
-        percent = Math.max(percent, Math.min(next, ceiling));
-        if (!force && Date.now() - lastReported < 900 && percent < ceiling) return;
-        lastReported = Date.now();
-        onProgress({ stage, percent });
-    };
-    onProgress({ stage, percent });
-    const creep = setInterval(() => report(stage, percent + 1, true), 1500);
-
-    const progressNoise =
-        /^(remote:\s*)?(Enumerating|Counting|Compressing|Receiving|Resolving|Updating files|Checking out files|Total)/;
-    const cloneLog = (line) => {
-        if (!progressNoise.test(String(line).trim())) onLog(line.slice(0, 500));
-        const hits = [
-            ...String(line).matchAll(
-                /(?:Receiving objects|Resolving deltas|Updating files|Checking out files):\s+(\d+)%/g
-            )
-        ];
-        if (hits.length) {
-            const gitPercent = Math.max(...hits.map((hit) => Number(hit[1])));
-            report('clone', 5 + Math.round(gitPercent * 0.5));
-        } else if (String(line).trim()) {
-            report('clone', percent + 1);
-        }
-    };
-
-    try {
-        let lastError = null;
-        let cloned = false;
-        for (let index = 0; index < candidates.length && !cloned; index += 1) {
-            const candidate = candidates[index];
-            const label = index === 0 ? 'Cloning' : 'Retrying clone';
-            onLog(`[Extensions] ${label} (${index + 1}/${candidates.length}): ${candidate}`);
-            try {
-                // A blocked direct connection stays silent, a healthy one streams
-                // progress; the idle timeout tells them apart in about a minute.
-                const idleTimeout = /^https?:\/\/(www\.)?github\.com\//i.test(candidate) ? 60000 : 90000;
-                await clone(gitExe, candidate, staging, cloneLog, idleTimeout);
-                cloned = true;
-            } catch (error) {
-                lastError = error;
-                onLog(`[Extensions] Attempt failed: ${firstLine(error.message)}`);
-                if (fs.existsSync(staging) && !(await removeDirQuiet(staging))) {
-                    fail(
-                        'TARGET_LOCKED',
-                        `Could not clear the partial download of ${dirName}; close any program using it and try again`
-                    );
-                }
-            }
-        }
-        if (!cloned) {
-            fail('CLONE_FAILED', lastError ? firstLine(lastError.message) : 'clone failed');
-        }
-
-        report('deps', 55, true);
-        const depsLog = (line) => {
-            onLog(line);
-            if (
-                /^(Collecting|Downloading|Installing collected packages|Building wheel)/.test(
-                    String(line).trim()
-                )
-            ) {
-                report('deps', percent + 2, true);
-            }
-        };
-        const deps = await installDependencies({ dir: staging, pythonExe, settings, onLog: depsLog });
-        if (fs.existsSync(target)) fail('ALREADY_EXISTS', `${dirName} is already installed`);
-        // The clone may have come through an accelerator; keep origin canonical so
-        // the mirror path never ends up in .git/config or in the UI.
-        try {
-            await run(gitExe, ['-C', staging, 'remote', 'set-url', 'origin', repo], {
-                timeoutMs: 30000,
-                onLog
-            });
-        } catch (error) {
-            onLog(`[Extensions] Could not reset origin: ${firstLine(error.message)}`);
-        }
-        try {
-            fs.renameSync(staging, target);
-        } catch (error) {
-            fail('TARGET_LOCKED', `Could not move ${dirName} into custom_nodes: ${firstLine(error.message)}`);
-        }
-        onProgress({ stage: 'done', percent: 100 });
-        return { ok: true, name: dirName, dirName, dependenciesInstalled: deps.installed };
-    } catch (error) {
-        // Nothing is installed unless the whole chain succeeded.
-        await removeDirQuiet(staging);
-        throw error;
-    } finally {
-        clearInterval(creep);
-    }
-}
-
-/** True when `refs/heads/<name>` exists locally. */
-async function hasLocalBranch(gitExe, dir, name) {
-    try {
-        await run(gitExe, ['-C', dir, 'rev-parse', '--verify', '--quiet', `refs/heads/${name}`], {
-            timeoutMs: 30000
-        });
-        return true;
-    } catch (_error) {
-        return false;
-    }
-}
-
-/**
- * Default branch of `origin`, cheap first: the clone-time symbolic ref
- * (`refs/remotes/origin/HEAD`) is exact for every normal clone; only when it
- * is missing (older clones, remotes renamed) does this fall back to one
- * `ls-remote --symref` round-trip. Returns '' when neither answers — the
- * caller then reports DETACHED_HEAD instead of running a pull that must fail.
- */
-async function resolveRemoteDefaultBranch(gitExe, dir) {
-    try {
-        const out = await run(gitExe, ['-C', dir, 'symbolic-ref', '--quiet', 'refs/remotes/origin/HEAD'], {
-            timeoutMs: 30000
-        });
-        const match = String(out || '')
-            .trim()
-            .match(/refs\/remotes\/origin\/(.+)$/);
-        if (match) return match[1].trim();
-    } catch (_error) {
-        /* no cached remote HEAD — try the network below */
-    }
-    try {
-        const out = await run(gitExe, ['-C', dir, 'ls-remote', '--symref', 'origin', 'HEAD'], {
-            timeoutMs: 60000
-        });
-        const match = String(out || '').match(/ref:\s+refs\/heads\/(.+?)\s+HEAD/);
-        if (match) return match[1].trim();
-    } catch (_error) {
-        /* unreachable remote or no HEAD symref */
-    }
-    return '';
-}
+const { createInstallService } = require('./custom-nodes-install.cjs');
+const { install, installDependencies, lockedDependencyError } = createInstallService({ nodesDir });
 
 async function update({
     comfyRoot,

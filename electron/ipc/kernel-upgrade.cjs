@@ -172,7 +172,14 @@ module.exports = function register(ctx) {
                 for await (const chunk of raced.response.body) {
                     if (streamError) throw streamError;
                     if (!stream.write(Buffer.from(chunk))) {
-                        await new Promise((resolveDrain) => stream.once('drain', resolveDrain));
+                        // Wait for 'error' too: on a disk-full / AV lock the drain
+                        // event never arrives, which would hang this IPC forever and
+                        // leave kernelBusy stuck true until a restart.
+                        await new Promise((resolveDrain) => {
+                            stream.once('drain', resolveDrain);
+                            stream.once('error', resolveDrain);
+                        });
+                        if (streamError) throw streamError;
                     }
                 }
                 stream.end();

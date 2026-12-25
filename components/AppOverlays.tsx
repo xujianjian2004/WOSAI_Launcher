@@ -18,12 +18,20 @@ const NoticeToast: React.FC<{ notice: Notice; onDismiss: () => void }> = ({ noti
     useEffect(() => {
         setNoticeSeconds(NOTICE_SECONDS);
         const deadline = Date.now() + NOTICE_SECONDS * 1000;
-        const timer = window.setInterval(() => {
-            const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+        let timer = 0;
+        const tick = () => {
+            const remaining = deadline - Date.now();
+            const left = Math.max(0, Math.ceil(remaining / 1000));
             setNoticeSeconds(left);
-            if (left === 0) onDismiss();
-        }, 200);
-        return () => window.clearInterval(timer);
+            if (left === 0) {
+                onDismiss();
+                return;
+            }
+            // Wake only on the next whole-second boundary instead of polling 5x/s.
+            timer = window.setTimeout(tick, ((remaining - 1) % 1000) + 1);
+        };
+        timer = window.setTimeout(tick, ((NOTICE_SECONDS * 1000 - 1) % 1000) + 1);
+        return () => window.clearTimeout(timer);
         // A new toast replaces the old one; the countdown restarts for it only.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [notice]);

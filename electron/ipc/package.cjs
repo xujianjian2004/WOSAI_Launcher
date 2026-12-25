@@ -89,8 +89,9 @@ module.exports = function register(ctx) {
     ipcMain.handle('package-preview', async (event, rawJson) => {
         try {
             const text = typeof rawJson === 'string' ? rawJson : JSON.stringify(rawJson);
-            const dict = manifest.parseManifest(JSON.parse(text.replace(/^\uFEFF/, '')));
-            const integrity = manifest.verifyIntegrity(JSON.parse(text.replace(/^\uFEFF/, '')));
+            const parsed = JSON.parse(text.replace(/^\uFEFF/, ''));
+            const dict = manifest.parseManifest(parsed);
+            const integrity = manifest.verifyIntegrity(parsed);
             if (!integrity.ok)
                 return {
                     ok: false,

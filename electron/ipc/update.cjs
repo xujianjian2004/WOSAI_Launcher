@@ -58,7 +58,11 @@ module.exports = function register(ctx) {
     });
 
     ipcMain.handle('update-download', async () => {
+        // Claim synchronously, BEFORE the first await: resolveRelease() performs
+        // network I/O, so two concurrent calls would otherwise both pass this
+        // guard and stream into the same staged exe / .part file at once.
         if (activeDownload) return { ok: false, code: 'BUSY' };
+        activeDownload = true;
         try {
             const s0 = getSettings();
             const mirrorPrefix = s0.useGithubMirror ? s0.githubMirrorUrl || '' : '';
@@ -91,7 +95,6 @@ module.exports = function register(ctx) {
             }
             const launcherDir = getLauncherDir();
             const stagedExe = path.join(launcherDir, update.STAGING_DIR, asset.name);
-            activeDownload = true;
             sendLog(`[Update] 下载 ${asset.name}…${release.signed ? '（已验签）' : ''}`, 'system');
             const receipt = await update.downloadAsset({
                 url: asset.url,
@@ -101,7 +104,6 @@ module.exports = function register(ctx) {
                 expectedSize: asset.size || 0,
                 onProgress: (p) => emit({ type: 'download', ...p })
             });
-            activeDownload = false;
             emit({ type: 'download', percent: 100 });
             lastStaged = stagedExe;
             lastReceipt = {
@@ -111,10 +113,11 @@ module.exports = function register(ctx) {
             };
             return { ok: true, stagedExe, receipt, version: release.version };
         } catch (error) {
-            activeDownload = false;
             lastReceipt = null;
             sendLog(`[Update] 下载失败：${error.message}`, 'error');
             return { ok: false, code: error.code || 'DOWNLOAD_FAILED', message: error.message };
+        } finally {
+            activeDownload = false;
         }
     });
 

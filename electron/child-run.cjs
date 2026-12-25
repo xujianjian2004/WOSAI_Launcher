@@ -9,12 +9,7 @@ const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
 const { createLineDecoder } = require('./encoding.cjs');
-
-function fail(code, message) {
-    const error = new Error(message);
-    error.code = code;
-    throw error;
-}
+const { fail } = require('./shared-util.cjs');
 
 /**
  * Windows keeps a directory busy for a few milliseconds after a process wrote
