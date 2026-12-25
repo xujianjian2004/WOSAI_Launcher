@@ -28,7 +28,7 @@ export interface LocalVersionState {
 export function useLocalVersion({ addLog, t }: { addLog: AddLog; t: Translate }): LocalVersionState {
     const [currentVersionId, setCurrentVersionId] = useState('Unknown');
     const [localComfyVersion, setLocalComfyVersion] = useState<LocalComfyVersion>({
-        hash: 'Loading...',
+        hash: t('common.loading'),
         fullHash: '',
         date: ''
     });
@@ -44,10 +44,14 @@ export function useLocalVersion({ addLog, t }: { addLog: AddLog; t: Translate })
         async (targetSettings: AppSettings) => {
             const seq = ++requestSeq.current;
             if (!window.electronAPI) {
-                setLocalComfyVersion({ hash: 'Demo-Mode', fullHash: '', date: '2025-01-01' });
+                setLocalComfyVersion({
+                    hash: t('dashboard.demoVersion'),
+                    fullHash: '',
+                    date: '2025-01-01'
+                });
                 return;
             }
-            setLocalComfyVersion({ hash: 'Loading...', fullHash: '', date: '' });
+            setLocalComfyVersion({ hash: t('common.loading'), fullHash: '', date: '' });
             try {
                 const hash = await window.electronAPI.gitCommand('rev-parse --short HEAD', targetSettings);
                 if (seq !== requestSeq.current) return;

@@ -8,7 +8,11 @@
  * passed through unchecked. Keeping validation, proxy rewriting and execution
  * here makes the security boundary directly unit-testable.
  */
-const { execFile } = require('child_process');
+const { spawn } = require('child_process');
+const { gitProcessEnv } = require('./child-run.cjs');
+
+const MAX_STDOUT_BYTES = 4 * 1024 * 1024;
+const MAX_STDERR_BYTES = 256 * 1024;
 
 const GIT_ALLOWED_SUBCOMMANDS = new Set([
     'status',
@@ -81,32 +85,77 @@ function buildProxyArgs(args, gitMirrorUrl = '') {
 }
 
 function runGitCommand({ gitExe, cwd, env, args, timeoutMs = 30000 }) {
-    return new Promise((res, rej) => {
-        execFile(
-            gitExe,
-            args,
-            {
+    return new Promise((resolve, reject) => {
+        let child;
+        try {
+            child = spawn(gitExe, args, {
                 cwd,
-                env,
-                maxBuffer: 1024 * 1024 * 10,
-                timeout: timeoutMs,
-                windowsHide: true
-            },
-            (error, stdout, stderr) => {
-                if (error) {
-                    const tag = error.killed ? 'TIMEOUT' : `exit code ${error.code}`;
-                    const errorMsg = `Command failed (${tag}): ${stderr || stdout || error.message}`;
-                    console.error(`[Git Command] Error: ${errorMsg}`);
-                    rej(
-                        Object.assign(new Error(errorMsg), {
-                            code: error.killed ? 'GIT_TIMEOUT' : error.code
-                        })
-                    );
-                } else {
-                    res(stdout.trim());
-                }
+                env: gitProcessEnv(env || {}),
+                windowsHide: true,
+                stdio: ['ignore', 'pipe', 'pipe']
+            });
+        } catch (error) {
+            reject(
+                Object.assign(new Error(`Command failed (spawn): ${error.message}`), { code: 'GIT_SPAWN' })
+            );
+            return;
+        }
+        let stdout = '';
+        let stdoutBytes = 0;
+        let stderr = '';
+        let settled = false;
+        let overflow = false;
+
+        const finish = (error, value) => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            if (error) {
+                console.error(`[Git Command] Error: ${error.message}`);
+                reject(error);
+            } else resolve(value);
+        };
+        const abort = (tag, code) => {
+            if (settled) return;
+            child.kill();
+            const errorMsg = `Command failed (${tag}): ${stderr || stdout || tag}`;
+            finish(Object.assign(new Error(errorMsg), { code }));
+        };
+        const timer = setTimeout(() => abort('TIMEOUT', 'GIT_TIMEOUT'), timeoutMs);
+
+        child.stdout.setEncoding('utf8');
+        child.stderr.setEncoding('utf8');
+        child.stdout.on('data', (chunk) => {
+            if (overflow) return;
+            const nextBytes = Buffer.byteLength(chunk, 'utf8');
+            if (stdoutBytes + nextBytes > MAX_STDOUT_BYTES) {
+                overflow = true;
+                abort('OUTPUT_LIMIT', 'GIT_OUTPUT_LIMIT');
+                return;
             }
-        );
+            stdoutBytes += nextBytes;
+            stdout += chunk;
+        });
+        child.stderr.on('data', (chunk) => {
+            // Errors only need the tail; progress output from large fetches stays bounded.
+            stderr = (stderr + chunk).slice(-MAX_STDERR_BYTES);
+        });
+        child.on('error', (error) => {
+            finish(
+                Object.assign(new Error(`Command failed (spawn): ${error.message}`), {
+                    code: error.code || 'GIT_SPAWN'
+                })
+            );
+        });
+        child.on('close', (code) => {
+            if (settled) return;
+            if (code === 0) {
+                finish(null, stdout.trim());
+                return;
+            }
+            const errorMsg = `Command failed (exit code ${code}): ${stderr || stdout || `exit code ${code}`}`;
+            finish(Object.assign(new Error(errorMsg), { code }));
+        });
     });
 }
 

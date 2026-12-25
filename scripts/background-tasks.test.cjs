@@ -84,15 +84,102 @@ test('extension install per-url tasks with indeterminate->done', () => {
     assert.equal(activeCount(s), 0);
 });
 
+test('extension update progress tracks single and batch tasks through failure/done', () => {
+    let s = reduce(
+        emptyState,
+        {
+            source: 'extension-update',
+            event: {
+                taskId: 'single:Plug:1',
+                mode: 'single',
+                dirName: 'Plug',
+                stage: 'prepare',
+                percent: 5
+            }
+        },
+        1000
+    );
+    assert.equal(activeCount(s), 1);
+    assert.equal(s.tasks[0].labelKey, 'tasks.updatePlugin');
+    assert.deepEqual(s.tasks[0].labelVars, { name: 'Plug' });
+
+    s = reduce(
+        s,
+        {
+            source: 'extension-update',
+            event: {
+                taskId: 'single:Plug:1',
+                mode: 'single',
+                dirName: 'Plug',
+                stage: 'failed',
+                percent: 58,
+                ok: false,
+                message: 'fetch failed'
+            }
+        },
+        1200
+    );
+    assert.equal(s.tasks[0].state, 'failed');
+    assert.equal(s.tasks[0].detail, 'fetch failed');
+
+    s = reduce(
+        s,
+        {
+            source: 'extension-update',
+            event: {
+                taskId: 'batch:2',
+                mode: 'batch',
+                dirName: 'B',
+                stage: 'deps',
+                percent: 75,
+                index: 2,
+                total: 2
+            }
+        },
+        1300
+    );
+    const batch = s.tasks.find((t) => t.id === 'ext:batch:2');
+    assert.equal(batch.labelKey, 'tasks.updatePlugins');
+    assert.deepEqual(batch.labelVars, { index: 2, total: 2 });
+    assert.equal(batch.percent, 75);
+    assert.equal(batch.detail, 'B');
+
+    s = reduce(
+        s,
+        {
+            source: 'extension-update',
+            event: {
+                taskId: 'batch:2',
+                mode: 'batch',
+                dirName: '',
+                stage: 'done',
+                percent: 100,
+                index: 2,
+                total: 2,
+                ok: true
+            }
+        },
+        1400
+    );
+    assert.equal(s.tasks.find((t) => t.id === 'ext:batch:2').state, 'done');
+    assert.equal(s.tasks.find((t) => t.id === 'ext:batch:2').percent, 100);
+});
+
 test('multiple concurrent tasks coexist and are keyed independently', () => {
     let s = reduce(emptyState, { source: 'install', event: { phase: 'clone', percent: 10 } }, 1000);
     s = reduce(s, { source: 'extension', event: { url: 'u1', stage: 'deps', percent: 60 } }, 1100);
     assert.equal(activeCount(s), 2);
 });
 
-test('a completed task is pruned after the grace window', () => {
+test('a completed task is pruned after the 5s feedback window', () => {
     let s = reduce(emptyState, { source: 'install', event: { phase: 'finalize', percent: 100 } }, 1000);
-    // A later, unrelated action ticks time forward past the 6s grace.
-    s = reduce(s, { source: 'env', event: { taskId: 'e9', type: 'start', label: 'x' } }, 10000);
+    // A later action just before the window keeps the finished task around…
+    s = reduce(s, { source: 'env', event: { taskId: 'e9', type: 'start', label: 'x' } }, 5999);
+    assert.ok(
+        s.tasks.find((t) => t.id === INSTALL),
+        'install should still be inside the window'
+    );
+    // …and once past it the finished task is pruned.
+    s = reduce(s, { source: 'env', event: { taskId: 'e9', type: 'log', line: 'tick' } }, 6001);
     assert.ok(!s.tasks.find((t) => t.id === INSTALL), 'install should be pruned');
 });

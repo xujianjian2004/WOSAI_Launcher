@@ -2,6 +2,9 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 
 const rg = require('../electron/render-guard.cjs');
 
@@ -61,4 +64,21 @@ test('decideBootMode survives a missing/corrupt prior state', () => {
     assert.equal(rg.decideBootMode(undefined).mode, 'auto');
     assert.equal(rg.decideBootMode({}).mode, 'auto');
     assert.equal(rg.decideBootMode({ mode: 123 }).mode, 'auto');
+});
+
+test('a manual mode reset clears the crash phase so the next boot honours it', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wosai-render-guard-'));
+    try {
+        rg.prepare(dir, null, { version: '1.0.0' });
+        rg.recordGraphicsCrash(dir, 'gpu process gone');
+        assert.equal(rg.readState(dir).phase, 'crashed');
+        rg.setMode(dir, 'auto');
+        rg.finish(dir);
+        const state = rg.readState(dir);
+        assert.equal(state.lastReason, rg.REASON.clean);
+        assert.equal(rg.decideBootMode(state).mode, 'auto');
+        assert.equal(rg.decideBootMode(state).escalated, false);
+    } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+    }
 });

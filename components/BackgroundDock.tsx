@@ -1,6 +1,7 @@
 import React from 'react';
 import { Download, Package, Boxes, Archive, Puzzle, Check, X, Loader2 } from 'lucide-react';
 import { BackgroundTask, TaskKind } from '../services/backgroundTasks';
+import { useTranslation } from '../i18n';
 
 const KIND_ICON: Record<TaskKind, typeof Download> = {
     install: Download,
@@ -29,9 +30,10 @@ interface BackgroundDockProps {
  * browses other pages. Progress-only; clicking a task jumps to its home page.
  */
 export const BackgroundDock: React.FC<BackgroundDockProps> = ({ tasks, onNavigate, onDismiss }) => {
+    const { t } = useTranslation();
     if (!tasks.length) return null;
     return (
-        <div className="absolute bottom-6 right-6 z-40 flex w-72 flex-col gap-1.5">
+        <div className="pointer-events-auto flex w-72 flex-col gap-1.5">
             {tasks.map((task) => {
                 const Icon = KIND_ICON[task.kind];
                 const pct = task.percent;
@@ -60,7 +62,9 @@ export const BackgroundDock: React.FC<BackgroundDockProps> = ({ tasks, onNavigat
                                 )}
                             </span>
                             <Icon size={13} className="shrink-0 text-ink-faint" />
-                            <span className="min-w-0 flex-1 truncate text-ink">{task.label}</span>
+                            <span className="min-w-0 flex-1 truncate text-ink">
+                                {task.labelKey ? t(task.labelKey, task.labelVars) : task.label}
+                            </span>
                             {typeof pct === 'number' && (
                                 <span className="shrink-0 tabular-nums text-xs text-ink-faint">{pct}%</span>
                             )}

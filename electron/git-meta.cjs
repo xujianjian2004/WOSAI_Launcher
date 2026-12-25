@@ -13,11 +13,25 @@
  * Output mirrors readGitInfo's `%h %cI %s %D` fields: { hash, branch, iso, message }.
  */
 
+const fs = require('node:fs');
 const fsp = require('node:fs/promises');
 const path = require('node:path');
+const readline = require('node:readline');
 const zlib = require('node:zlib');
 
 const TYPE_NAMES = { 1: 'commit', 2: 'tree', 3: 'blob', 4: 'tag' };
+
+// Pack indexes are read with small positional reads instead of loading the
+// whole .idx into memory: a big repo's index can be hundreds of MB, and
+// listing many nodes used to carry one full buffer per pack at a time.
+const FANOUT_OFFSET = 8;
+const FANOUT_BYTES = 256 * 4;
+const SHA_BYTES = 20;
+const TRAILER_BYTES = 40;
+// Upper bound for a single object/delta (loose or packed); commit metadata is
+// tiny, so oversized or corrupt entries fall back to the git spawn path.
+const MAX_OBJECT_BYTES = 4 * 1024 * 1024;
+const MAX_INFLATE_WINDOW = 1024 * 1024;
 
 async function readText(p) {
     try {
@@ -57,6 +71,36 @@ async function readHead(gitDir) {
     return null;
 }
 
+/**
+ * Search packed-refs line by line: big repos can have megabytes of tags and we
+ * only need one exact ref. Streaming keeps per-repo memory to a read buffer.
+ */
+async function resolvePackedRef(file, ref) {
+    let stream;
+    try {
+        stream = fs.createReadStream(file, { encoding: 'utf8' });
+        const rl = readline.createInterface({ input: stream, crlfDelay: Infinity });
+        try {
+            for await (const line of rl) {
+                const t = line.trim();
+                if (!t || t.startsWith('#') || t.startsWith('^')) continue;
+                const sp = t.indexOf(' ');
+                if (sp === -1) continue;
+                if (t.slice(sp + 1) === ref && /^[0-9a-f]{40}$/.test(t.slice(0, sp))) {
+                    return t.slice(0, sp);
+                }
+            }
+        } finally {
+            rl.close();
+        }
+    } catch (_e) {
+        /* missing or unreadable packed-refs */
+    } finally {
+        if (stream) stream.destroy();
+    }
+    return null;
+}
+
 async function resolveRef(dirs, ref) {
     for (const base of [dirs.commonDir, dirs.gitDir]) {
         const loose = await readText(path.join(base, ref));
@@ -66,15 +110,8 @@ async function resolveRef(dirs, ref) {
         }
     }
     for (const base of [dirs.commonDir, dirs.gitDir]) {
-        const packed = await readText(path.join(base, 'packed-refs'));
-        if (!packed) continue;
-        for (const line of packed.split('\n')) {
-            const t = line.trim();
-            if (!t || t.startsWith('#') || t.startsWith('^')) continue;
-            const sp = t.indexOf(' ');
-            if (sp === -1) continue;
-            if (t.slice(sp + 1) === ref && /^[0-9a-f]{40}$/.test(t.slice(0, sp))) return t.slice(0, sp);
-        }
+        const found = await resolvePackedRef(path.join(base, 'packed-refs'), ref);
+        if (found) return found;
     }
     return null;
 }
@@ -82,11 +119,19 @@ async function resolveRef(dirs, ref) {
 async function readLooseObject(commonDir, sha) {
     let buf;
     try {
-        buf = await fsp.readFile(path.join(commonDir, 'objects', sha.slice(0, 2), sha.slice(2)));
+        const file = path.join(commonDir, 'objects', sha.slice(0, 2), sha.slice(2));
+        const stat = await fsp.stat(file);
+        if (stat.size > MAX_OBJECT_BYTES) return null;
+        buf = await fsp.readFile(file);
     } catch (_e) {
         return null;
     }
-    const inflated = zlib.inflateSync(buf);
+    let inflated;
+    try {
+        inflated = zlib.inflateSync(buf, { maxOutputLength: MAX_OBJECT_BYTES });
+    } catch (_e) {
+        return null;
+    }
     const nul = inflated.indexOf(0);
     if (nul === -1) return null;
     const header = inflated.subarray(0, nul).toString('latin1');
@@ -107,55 +152,9 @@ async function listPacks(commonDir) {
         .map((n) => ({
             idxPath: path.join(commonDir, 'objects', 'pack', n),
             packPath: path.join(commonDir, 'objects', 'pack', n.replace(/\.idx$/, '.pack')),
-            idx: null, // lazily parsed buffer
-            fh: null, // lazily opened pack handle
+            fh: null, // lazily opened pack handle, closed with ctx
             packSize: null
         }));
-}
-
-/** Binary-search an idx v2 for a sha; returns the pack offset or null. */
-async function findInPack(pack, shaBuf) {
-    if (!pack.idx) {
-        try {
-            pack.idx = await fsp.readFile(pack.idxPath);
-        } catch (_e) {
-            return null;
-        }
-        const i = pack.idx;
-        if (
-            i.length < 8 + 256 * 4 ||
-            i[0] !== 0xff ||
-            i[1] !== 0x74 ||
-            i[2] !== 0x4f ||
-            i[3] !== 0x63 ||
-            i.readUInt32BE(4) !== 2
-        ) {
-            pack.idx = false; // v1 or malformed — never retry
-        }
-    }
-    if (pack.idx === false) return null;
-    const idx = pack.idx;
-    const first = shaBuf[0];
-    let lo = first === 0 ? 0 : idx.readUInt32BE(8 + (first - 1) * 4);
-    let hi = idx.readUInt32BE(8 + first * 4) - 1;
-    const count = idx.readUInt32BE(8 + 255 * 4);
-    const shaStart = 8 + 256 * 4;
-    const offStart = shaStart + count * 20 + count * 4;
-    while (lo <= hi) {
-        const mid = (lo + hi) >> 1;
-        const cmp = Buffer.compare(shaBuf, idx.subarray(shaStart + mid * 20, shaStart + mid * 20 + 20));
-        if (cmp === 0) {
-            let off = idx.readUInt32BE(offStart + mid * 4);
-            if (off & 0x80000000) {
-                const bigStart = offStart + count * 4;
-                off = Number(idx.readBigUInt64BE(bigStart + (off & 0x7fffffff) * 8));
-            }
-            return off;
-        }
-        if (cmp < 0) hi = mid - 1;
-        else lo = mid + 1;
-    }
-    return null;
 }
 
 async function readSlice(fh, position, length) {
@@ -164,14 +163,98 @@ async function readSlice(fh, position, length) {
     return buf.subarray(0, bytesRead);
 }
 
+/**
+ * Open a pack idx, validate its v2 header and return only the small fanout
+ * header plus layout metadata. The handle is closed before returning: binary
+ * search does bounded positional reads, so no full-index buffer is cached and
+ * no repository handle outlives the lookup.
+ */
+async function openPackIndex(pack) {
+    let fh;
+    try {
+        fh = await fsp.open(pack.idxPath, 'r');
+        const stat = await fh.stat();
+        if (stat.size < FANOUT_OFFSET + FANOUT_BYTES + TRAILER_BYTES) return null;
+        const header = await readSlice(fh, 0, FANOUT_OFFSET + FANOUT_BYTES);
+        if (
+            header.length < FANOUT_OFFSET + FANOUT_BYTES ||
+            header[0] !== 0xff ||
+            header[1] !== 0x74 ||
+            header[2] !== 0x4f ||
+            header[3] !== 0x63 ||
+            header.readUInt32BE(4) !== 2
+        ) {
+            return null;
+        }
+        const count = header.readUInt32BE(FANOUT_OFFSET + 255 * 4);
+        const shaStart = FANOUT_OFFSET + FANOUT_BYTES;
+        const offStart = shaStart + count * SHA_BYTES + count * 4;
+        const largeStart = offStart + count * 4;
+        if (largeStart + TRAILER_BYTES > stat.size) return null;
+        return {
+            fh,
+            count,
+            shaStart,
+            offStart,
+            largeStart,
+            size: stat.size,
+            fanout: header
+        };
+    } catch (_e) {
+        if (fh) await fh.close().catch(() => {});
+        return null;
+    }
+}
+
+/** Binary-search an idx v2 for a sha; returns the pack offset or null. */
+async function findInPack(pack, shaBuf) {
+    const index = await openPackIndex(pack);
+    if (!index) return null;
+    const { fh, count, shaStart, offStart, largeStart, size, fanout } = index;
+    try {
+        const first = shaBuf[0];
+        const start = first === 0 ? 0 : fanout.readUInt32BE(FANOUT_OFFSET + (first - 1) * 4);
+        const end = fanout.readUInt32BE(FANOUT_OFFSET + first * 4);
+        if (start > end || end > count) return null;
+        let lo = start;
+        let hi = end - 1;
+        while (lo <= hi) {
+            const mid = (lo + hi) >> 1;
+            const entry = await readSlice(fh, shaStart + mid * SHA_BYTES, SHA_BYTES);
+            if (entry.length < SHA_BYTES) return null;
+            const cmp = Buffer.compare(shaBuf, entry);
+            if (cmp === 0) {
+                const raw = await readSlice(fh, offStart + mid * 4, 4);
+                if (raw.length < 4) return null;
+                let off = raw.readUInt32BE(0);
+                if (off & 0x80000000) {
+                    const bigPos = largeStart + (off & 0x7fffffff) * 8;
+                    if (bigPos + 8 > size - TRAILER_BYTES) return null;
+                    const big = await readSlice(fh, bigPos, 8);
+                    if (big.length < 8) return null;
+                    off = Number(big.readBigUInt64BE(0));
+                }
+                return off;
+            }
+            if (cmp < 0) hi = mid - 1;
+            else lo = mid + 1;
+        }
+        return null;
+    } catch (_e) {
+        return null;
+    } finally {
+        await fh.close().catch(() => {});
+    }
+}
+
 /** Inflate the zlib stream starting at position, growing the read window as needed. */
 async function inflateFrom(fh, position) {
     let length = 4096;
-    for (let attempt = 0; attempt < 8; attempt++) {
+    while (length <= MAX_INFLATE_WINDOW) {
         const raw = await readSlice(fh, position, length);
         if (!raw.length) return null;
         try {
-            return zlib.inflateSync(raw);
+            return zlib.inflateSync(raw, { maxOutputLength: MAX_OBJECT_BYTES });
         } catch (_e) {
             if (raw.length < length) return null; // hit EOF: genuinely corrupt, not truncated
             length *= 4;
@@ -221,11 +304,14 @@ function applyDelta(base, delta) {
 async function readPackEntry(pack, offset, ctx, depth) {
     if (depth > 16 || offset < 0) return null;
     if (!pack.fh) {
+        let fh;
         try {
-            pack.fh = await fsp.open(pack.packPath, 'r');
-            pack.packSize = (await pack.fh.stat()).size;
-            ctx.openHandles.push(pack.fh);
+            fh = await fsp.open(pack.packPath, 'r');
+            ctx.openHandles.push(fh);
+            pack.packSize = (await fh.stat()).size;
+            pack.fh = fh;
         } catch (_e) {
+            // The handle was registered before stat(), so finally still closes it.
             return null;
         }
     }
@@ -355,7 +441,7 @@ async function readGitMeta(repoDir) {
     } catch (_e) {
         return null;
     } finally {
-        if (ctx)
+        if (ctx) {
             for (const h of ctx.openHandles) {
                 try {
                     await h.close();
@@ -363,6 +449,8 @@ async function readGitMeta(repoDir) {
                     /* ignore */
                 }
             }
+            ctx.openHandles.length = 0;
+        }
     }
 }
 

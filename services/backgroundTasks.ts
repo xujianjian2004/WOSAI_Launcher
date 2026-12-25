@@ -1,4 +1,4 @@
-import type { EnvTaskEvent, BackupTaskEvent, InstallProgress } from '../types.ts';
+import type { EnvTaskEvent, BackupTaskEvent, ExtensionUpdateProgress, InstallProgress } from '../types.ts';
 
 /**
  * Pure reducer normalizing the launcher's heterogeneous long-task event streams
@@ -14,7 +14,10 @@ export type TaskKind = 'install' | 'package' | 'env' | 'backup' | 'extension';
 export interface BackgroundTask {
     id: string;
     kind: TaskKind;
+    /** Event-provided label; empty when the dock should localise labelKey instead. */
     label: string;
+    labelKey?: string;
+    labelVars?: Record<string, string | number>;
     /** 0-100, or null for indeterminate. */
     percent: number | null;
     detail?: string;
@@ -46,7 +49,8 @@ export type TaskAction =
       }
     | { source: 'env'; event: EnvTaskEvent }
     | { source: 'backup'; event: BackupTaskEvent }
-    | { source: 'extension'; event: { url: string; stage: string; percent: number } };
+    | { source: 'extension'; event: { url: string; stage: string; percent: number } }
+    | { source: 'extension-update'; event: ExtensionUpdateProgress };
 
 const INSTALL_ID = 'install';
 const PACKAGE_ID = 'package';
@@ -60,7 +64,16 @@ function upsert(tasks: BackgroundTask[], task: BackgroundTask): BackgroundTask[]
     return next;
 }
 
-const DONE_GRACE_MS = 6000;
+/** Finished tasks and transient feedback bubbles share one disappearance time. */
+export const FEEDBACK_TTL_MS = 5000;
+
+/** Drop completed tasks whose grace window has elapsed; running tasks stay. */
+export function pruneFinished(state: BackgroundTaskState, now = Date.now()): BackgroundTaskState {
+    const tasks = state.tasks.filter(
+        (task) => task.state === 'running' || now - (task._endedAt ?? now) < FEEDBACK_TTL_MS
+    );
+    return tasks.length === state.tasks.length ? state : { tasks };
+}
 
 export function reduce(
     state: BackgroundTaskState,
@@ -75,7 +88,8 @@ export function reduce(
         tasks = upsert(tasks, {
             id: INSTALL_ID,
             kind: 'install',
-            label: '安装 ComfyUI',
+            label: '',
+            labelKey: 'install.title',
             percent: e.percent,
             detail: e.phase,
             state: done ? 'done' : 'running',
@@ -86,9 +100,10 @@ export function reduce(
         tasks = upsert(tasks, {
             id: INSTALL_ID,
             kind: 'install',
-            label: '安装 ComfyUI',
+            label: '',
+            labelKey: 'install.title',
             percent: action.ok ? 100 : (existing?.percent ?? 0),
-            detail: action.ok ? action.message || '完成' : action.message,
+            detail: action.message,
             state: action.ok ? 'done' : 'failed',
             startedAt: startedAtOf(tasks, INSTALL_ID, now)
         });
@@ -98,7 +113,8 @@ export function reduce(
             tasks = upsert(tasks, {
                 id: PACKAGE_ID,
                 kind: 'package',
-                label: '整合包更新',
+                label: '',
+                labelKey: 'tasks.packageUpdate',
                 percent: 100,
                 state: 'done',
                 startedAt: startedAtOf(tasks, PACKAGE_ID, now)
@@ -108,7 +124,8 @@ export function reduce(
             tasks = upsert(tasks, {
                 id: PACKAGE_ID,
                 kind: 'package',
-                label: '整合包更新',
+                label: '',
+                labelKey: 'tasks.packageUpdate',
                 percent,
                 detail: e.message,
                 state: 'running',
@@ -118,11 +135,14 @@ export function reduce(
     } else if (action.source === 'env') {
         const e = action.event;
         const id = `env:${e.taskId}`;
+        const label = e.label || '';
+        const labelKey = label ? undefined : 'tasks.env';
         if (e.type === 'done') {
             tasks = upsert(tasks, {
                 id,
                 kind: 'env',
-                label: e.label || '环境任务',
+                label,
+                labelKey,
                 percent: 100,
                 state: e.ok ? 'done' : 'failed',
                 startedAt: startedAtOf(tasks, id, now)
@@ -131,7 +151,8 @@ export function reduce(
             tasks = upsert(tasks, {
                 id,
                 kind: 'env',
-                label: e.label || '环境任务',
+                label,
+                labelKey,
                 percent: null,
                 state: 'running',
                 startedAt: now
@@ -145,26 +166,32 @@ export function reduce(
         if (e.type === 'scan-start' || e.type === 'scan' || e.type === 'scan-done' || e.type === 'log')
             return state;
         const id = 'backup';
+        const existing = tasks.find((t) => t.id === id);
         if (e.type === 'done') {
+            const label = existing?.label || '';
             tasks = upsert(tasks, {
                 id,
                 kind: 'backup',
-                label: tasks.find((t) => t.id === id)?.label || '备份/恢复',
+                label,
+                labelKey: label ? undefined : existing?.labelKey || 'tasks.backupRestore',
                 percent: 100,
                 state: e.ok ? 'done' : 'failed',
                 startedAt: startedAtOf(tasks, id, now)
             });
         } else {
             const percent = e.totalFiles ? Math.round(((e.copied || 0) / e.totalFiles) * 100) : null;
-            const existing = tasks.find((t) => t.id === id);
-            const label =
-                e.label ||
-                existing?.label ||
-                (e.stage === 'restore' ? '恢复' : e.stage === 'migrate' ? '迁移' : '备份');
+            const label = e.label || existing?.label || '';
+            const stageKey =
+                e.stage === 'restore'
+                    ? 'backup.modeRestore'
+                    : e.stage === 'migrate'
+                      ? 'backup.modeMigrate'
+                      : 'backup.modeBackup';
             tasks = upsert(tasks, {
                 id,
                 kind: 'backup',
                 label,
+                labelKey: label ? undefined : existing?.labelKey || stageKey,
                 percent,
                 state: 'running',
                 startedAt: startedAtOf(tasks, id, now)
@@ -176,10 +203,29 @@ export function reduce(
         tasks = upsert(tasks, {
             id,
             kind: 'extension',
-            label: `安装插件 ${shortName(e.url)}`,
+            label: '',
+            labelKey: 'tasks.installPlugin',
+            labelVars: { name: shortName(e.url) },
             percent: e.stage === 'done' ? 100 : e.percent,
             detail: e.stage,
             state: e.stage === 'done' ? 'done' : 'running',
+            startedAt: startedAtOf(tasks, id, now)
+        });
+    } else if (action.source === 'extension-update') {
+        const e = action.event;
+        const id = `${EXTENSION_PREFIX}${e.taskId}`;
+        const failed = e.stage === 'failed';
+        const done = e.stage === 'done';
+        const batch = e.mode === 'batch';
+        tasks = upsert(tasks, {
+            id,
+            kind: 'extension',
+            label: '',
+            labelKey: batch ? 'tasks.updatePlugins' : 'tasks.updatePlugin',
+            labelVars: batch ? { index: e.index ?? 1, total: e.total ?? 1 } : { name: e.dirName || '' },
+            percent: done ? 100 : e.percent,
+            detail: failed || done ? e.message || '' : batch ? e.dirName || e.stage : e.stage,
+            state: failed ? 'failed' : done ? 'done' : 'running',
             startedAt: startedAtOf(tasks, id, now)
         });
     }
@@ -190,9 +236,8 @@ export function reduce(
         if (task._endedAt) return task;
         return { ...task, _endedAt: now };
     });
-    tasks = tasks.filter((task) => task.state === 'running' || now - (task._endedAt || now) < DONE_GRACE_MS);
 
-    return { tasks };
+    return pruneFinished({ tasks }, now);
 }
 
 function startedAtOf(tasks: BackgroundTask[], id: string, fallback: number): number {

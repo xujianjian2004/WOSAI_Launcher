@@ -195,6 +195,11 @@ export const Versions: React.FC<VersionsProps> = ({
     };
 
     const listFailed = versions.length === 1 && versions[0].id === 'Error';
+    const currentHash = localVersion?.hash || currentVersionId;
+    const displayHash =
+        !currentHash || currentHash === 'Error' || currentHash === 'Unknown'
+            ? t('dashboard.versionUnknown')
+            : currentHash;
 
     return (
         <div className="h-full flex flex-col bg-surface-page text-ink-bright overflow-hidden">
@@ -298,7 +303,7 @@ export const Versions: React.FC<VersionsProps> = ({
                                         className={`tabular-nums text-sm transition-colors duration-150 ${isUpdating ? 'text-yellow-400' : 'text-statusSuccessInk'}`}
                                         title={`${t('versions.tipFullHash')}: ${localVersion?.fullHash || currentVersionId}`}
                                     >
-                                        {localVersion?.hash || currentVersionId}
+                                        {displayHash}
                                     </span>
                                     {localVersion?.date && (
                                         <span
@@ -333,6 +338,7 @@ export const Versions: React.FC<VersionsProps> = ({
                                             : 'bg-surface-card hover:bg-wash border-line-strong text-ink-muted'
                                     }`}
                                     title={useProxy ? t('versions.proxyOnTip') : t('versions.proxyOffTip')}
+                                    data-tip-placement="top"
                                     aria-pressed={useProxy}
                                 >
                                     {useProxy ? t('versions.proxyOn') : t('versions.proxyOff')}

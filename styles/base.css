@@ -62,6 +62,18 @@
         -webkit-font-smoothing: antialiased;
     }
 
+    /* Desktop float window: let the frameless window be transparent around the
+       rounded card; the card itself paints the themed surface. */
+    html.float-window,
+    html.float-window body,
+    html.float-window #root {
+        background: transparent !important;
+    }
+
+    html.float-window body {
+        overflow: hidden;
+    }
+
     /* One focus ring for the whole app.
      Form fields carry their own focus treatment (border + soft ring), so
      they are excluded here —otherwise a focused field renders two rings. */

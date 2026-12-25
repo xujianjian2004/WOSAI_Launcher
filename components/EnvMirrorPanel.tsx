@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { AlertTriangle, CheckCircle2 } from 'lucide-react';
 import type { AppSettings } from '../types';
 import { useTranslation } from '../i18n';
-import { PYPI_MIRRORS, DEFAULT_MIRROR, mirrorLabel } from '../services/mirrorSources';
+import { PYPI_MIRRORS, DEFAULT_MIRROR, mirrorLabelKey } from '../services/mirrorSources';
 
 /**
  * PyPI mirror picker with latency test: picking a source applies it directly
@@ -41,7 +41,7 @@ export const EnvMirrorPanel: React.FC<{
         setMirror(value);
         if (value === settings.pypiMirrorUrl && settings.usePypiMirror) return;
         onSaveSettings({ ...settings, usePypiMirror: true, pypiMirrorUrl: value });
-        onNotify?.(t('environment.mirrorApplied', { mirror: mirrorLabel(value) }), 'success');
+        onNotify?.(t('environment.mirrorApplied', { mirror: t(mirrorLabelKey(value)) }), 'success');
     };
 
     const activeMirror = mirror === settings.pypiMirrorUrl && Boolean(settings.usePypiMirror);
@@ -68,7 +68,7 @@ export const EnvMirrorPanel: React.FC<{
                 >
                     {PYPI_MIRRORS.map((source) => (
                         <option key={source.value} value={source.value}>
-                            {source.label}
+                            {t(source.labelKey)}
                         </option>
                     ))}
                 </select>
@@ -99,9 +99,9 @@ export const EnvMirrorPanel: React.FC<{
                                     />
                                     <span
                                         className={`min-w-0 flex-1 truncate ${current ? 'text-ink' : 'text-ink-muted'}`}
-                                        title={source.label}
+                                        title={t(source.labelKey)}
                                     >
-                                        {source.label}
+                                        {t(source.labelKey)}
                                     </span>
                                     <span
                                         className={`shrink-0 tabular-nums ${reachable ? 'text-ink-soft' : 'text-statusDanger'}`}

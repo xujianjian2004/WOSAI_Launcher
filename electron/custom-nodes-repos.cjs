@@ -76,7 +76,8 @@ async function removeDirQuiet(dir) {
 }
 
 async function clone(gitExe, url, target, onLog, idleTimeoutMs = 90000) {
-    await run(gitExe, ['clone', '--progress', '--depth', '1', url, target], {
+    // Shallow single-branch, no tags: large plugin repos fetch fewer objects.
+    await run(gitExe, ['clone', '--progress', '--depth', '1', '--no-tags', '--single-branch', url, target], {
         timeoutMs: 900000,
         idleTimeoutMs,
         onLog

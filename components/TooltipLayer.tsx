@@ -23,7 +23,6 @@ type Tip = TipBody | null;
 const DELAY_MS = 80;
 const OFFSET = 7;
 const EDGE = 8;
-const MAX_WIDTH = 320;
 /** How long the bubble re-anchors after it appears: enough for a layout
     transition underneath the pointer (the palette strip unfolds ~240ms) to
     finish, so the bubble never stays glued to a mid-animation rect. */
@@ -46,9 +45,10 @@ const place = (element: HTMLElement, text: string): TipBody => {
             top: fitsAbove ? rect.top - OFFSET : rect.bottom + OFFSET
         };
     }
-    // Clamp against the widest the bubble can get, so it never
-    // hangs off the right edge whatever the text length turns out.
-    const left = Math.max(EDGE, Math.min(rect.left, document.documentElement.clientWidth - MAX_WIDTH - EDGE));
+    // The bubble is clamped with its measured width after paint. Clamping here
+    // against MAX_WIDTH would reserve 320px even for a short label, shoving
+    // tooltips on near-edge buttons (start/stop, row actions) far to the left.
+    const left = rect.left;
     const above = rect.bottom + OFFSET + 40 > window.innerHeight && rect.top > 48;
     return { text, left, top: above ? rect.top - OFFSET : rect.bottom + OFFSET, above };
 };
@@ -153,23 +153,29 @@ export const TooltipLayer: React.FC = () => {
 
     if (!tip) return null;
 
-    // Centered bubbles clamp with their real width once painted (icons sit at
-    // the list's right edge, where a naive center would overflow).
-    const clampCenter = (el: HTMLDivElement | null) => {
+    // Clamp against the bubble's real painted width so right-edge anchors never
+    // jump, whether the bubble is centered on its anchor or left-aligned.
+    const clampBubble = (el: HTMLDivElement | null) => {
         bubbleRef.current = el;
-        if (!el || !tip.center) return;
-        const half = el.offsetWidth / 2;
-        const max = document.documentElement.clientWidth - EDGE - half;
-        const min = EDGE + half;
-        const left = Math.max(min, Math.min(max, tip.left));
+        if (!el) return;
+        const width = el.offsetWidth;
+        const viewport = document.documentElement.clientWidth;
+        let left = tip.left;
+        if (tip.center) {
+            const half = width / 2;
+            left = Math.max(EDGE + half, Math.min(viewport - EDGE - half, tip.left));
+        } else {
+            left = Math.max(EDGE, Math.min(viewport - EDGE - width, tip.left));
+        }
         if (left !== tip.left) el.style.left = `${left}px`;
+        else if (el.style.left && el.style.left !== `${tip.left}px`) el.style.left = `${tip.left}px`;
     };
 
     return (
         <div
-            ref={clampCenter}
+            ref={clampBubble}
             role="tooltip"
-            className="glass-panel pointer-events-none fixed z-[80] max-w-[320px] whitespace-pre-line break-words rounded-md border border-line-strong px-2 py-1 text-[11px] leading-4 text-ink animate-fade-in"
+            className="glass-panel pointer-events-none fixed z-[80] w-max max-w-[320px] whitespace-pre-line break-words rounded-md border border-line-strong px-2 py-1 text-[11px] leading-4 text-ink animate-fade-in"
             style={{
                 left: tip.left,
                 top: tip.top,

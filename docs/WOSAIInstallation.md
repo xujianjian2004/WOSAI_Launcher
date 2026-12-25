@@ -50,15 +50,15 @@ ComfyUI/custom_nodes/WOSAI-ComfyUI
 ## 验证命令
 
 ```text
-npm run test:ps-bridge
+npm run test:wosai
 npx tsc --noEmit
 node --check electron/main.cjs
-node --check electron/ps-bridge-service.cjs
+node --check electron/wosai-service.cjs
 ```
 
-测试在 `.cache/ps-bridge-tests` 下使用独立目录和本地 HTTP 模拟服务，不操作真实节点，结束后自动清理临时目录（清理失败只告警）。覆盖首次安装、相同提交、同版本新提交、数据保留、冲突、旧节点、进程互斥、失败恢复、网络错误和 ZIP 路径校验。
+测试在 `.cache/wosai-tests` 下使用独立目录和本地 HTTP 模拟服务，不操作真实节点，结束后自动清理临时目录（清理失败只告警）。覆盖首次安装、相同提交、同版本新提交、数据保留、冲突、旧节点、进程互斥、失败恢复、网络错误和 ZIP 路径校验。
 
-打包时 `electron/ps-bridge-probe.py` 必须通过 `asarUnpack` 放到 `app.asar.unpacked`，因为外部 Python 无法读取 Electron 的 ASAR 虚拟路径。
+打包时 `electron/wosai-probe.py` 必须通过 `asarUnpack` 放到 `app.asar.unpacked`，因为外部 Python 无法读取 Electron 的 ASAR 虚拟路径。
 
 ## English quick guide
 
@@ -66,4 +66,4 @@ Open **Resources → Recommended plugin**. It adds front-end enhancements to Com
 
 The installer follows the public repository's `main` branch and pins each download to a commit. It uses the configured ComfyUI Python, GitHub download mirror and PyPI mirror. It does not install ComfyUI itself.
 
-A copy that was installed by hand at the target path is adopted: installing replaces it with the official build and keeps the old folder as a backup. Modified source and conflicting user files require manual handling. Staging files and backups remain under `.vlauncher-ps-bridge`, outside `custom_nodes`. Review `pending.json` if a directory switch was interrupted. Node rollback does not roll back shared Python dependencies. No directory is recursively deleted.
+A copy that was installed by hand at the target path is adopted: installing replaces it with the official build and keeps the old folder as a backup. Modified source and conflicting user files require manual handling. Staging files and backups remain under `.vlauncher-wosai`, outside `custom_nodes`. Review `pending.json` if a directory switch was interrupted. Node rollback does not roll back shared Python dependencies. No directory is recursively deleted.

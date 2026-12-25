@@ -169,7 +169,7 @@ npm run build        # tsc 类型检查 + vite 产物构建
 ### 测试
 
 ```bash
-npm test                       # 全部测试：489 项
+npm test                       # 全部测试：499 项
 node --test scripts/*.test.cjs  # 同上
 ```
 
@@ -182,7 +182,7 @@ node --test scripts/*.test.cjs  # 同上
 | `custom-nodes-updates.test.cjs`                       | 多源 ls-remote 兜底与不可达判定、游离 HEAD 更新自动归队默认分支                     |
 | `pip-queue.test.cjs`、`maintenance-guards.test.cjs`   | 依赖环境互斥队列（FIFO / 排队 / 释放）、核心依赖同步与插件更新互斥、内核升级单飞    |
 | `git-meta.test.cjs`                                   | git 元数据直读（loose / packed / delta / 段落折叠）                                 |
-| `ps-bridge-service.test.cjs`                          | WOSAI-ComfyUI 安装、接管、校验与 ZIP 解包                                           |
+| `wosai-service.test.cjs`                              | WOSAI-ComfyUI 安装、接管、校验与 ZIP 解包                                           |
 | `env-service.test.cjs`                                | pip 操作、版本查询、清单解析                                                        |
 | `backup-service.test.cjs`                             | 备份 / 还原 / 迁移与预检                                                            |
 | `hardware-stats.test.cjs`                             | 硬件采样与降级                                                                      |
@@ -301,7 +301,7 @@ electron/            主进程（CommonJS）
   cli.cjs              无头 CLI（--wosai-cli，JSON + 退出码）
   net-fetch.cjs        主进程 fetch（遵守 session 代理）
   hardware-stats.cjs   CPU / 显存 / 内存 / 磁盘 / GPU
-  ps-bridge-service.cjs     WOSAI 节点安装与更新
+  wosai-service.cjs     WOSAI 节点安装与更新
   encoding.cjs         日志解码与字符清洗
   comfy-launch.cjs     启动参数与环境构建
   comfy-probe.cjs      就绪探测（/system_stats + 端口归属）

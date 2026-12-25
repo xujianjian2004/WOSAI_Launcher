@@ -42,6 +42,30 @@ test('pip freeze parsing keeps plain, pinned and url installs', () => {
     );
 });
 
+test('exported requirements drop local file:// wheel suffixes', () => {
+    const output = [
+        'absl-py==2.5.1',
+        'sageattention @ file:///D:/%E7%8E%AF%E5%A2%83/sageattention-2.2.0-cp310-abi3-win_amd64.whl#sha256=abc',
+        'llama_cpp_python @ file:///C:/wheels/llama_cpp_python-0.3.4-cp310-cp310-win_amd64.whl',
+        'flash_attn @ file:///D:/wheels/flash_attn-2.7.4.post1-cp310-cp310-win_amd64.whl#sha256=def',
+        'marker_pkg @ file:///D:/wheels/marker_pkg-1.0-py3-none-any.whl ; python_version >= "3.10"',
+        '-e file:///D:/src/local_pkg#egg=local_pkg',
+        'torch @ https://example.invalid/torch-2.8.0%2Bcu128-cp310-cp310-win_amd64.whl'
+    ].join('\r\n');
+    assert.equal(
+        env.exportRequirements(output),
+        [
+            'absl-py==2.5.1',
+            'sageattention',
+            'llama_cpp_python',
+            'flash_attn',
+            'marker_pkg',
+            'local_pkg',
+            'torch @ https://example.invalid/torch-2.8.0%2Bcu128-cp310-cp310-win_amd64.whl'
+        ].join('\n')
+    );
+});
+
 test('version extraction understands wheel and sdist file names', () => {
     assert.equal(env.versionFromUrl('https://x/y/requests-2.33.1-py3-none-any.whl'), '2.33.1');
     assert.equal(env.versionFromUrl('file:///C:/a/numpy-2.1.0.tar.gz'), '2.1.0');

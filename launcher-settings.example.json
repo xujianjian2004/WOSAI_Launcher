@@ -4,7 +4,7 @@
     "gitPath": "",
     "customArgs": "",
     "useGitHubProxy": false,
-    "psPluginPath": "",
+    "wosaiPluginPath": "",
     "useGithubMirror": false,
     "githubMirrorUrl": "https://ghproxy.net/",
     "usePypiMirror": false,

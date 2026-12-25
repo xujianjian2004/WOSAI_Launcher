@@ -12,28 +12,21 @@ let extensionInstallProgress = null;
 
 module.exports = function register(ctx) {
     const ipcMain = require('electron').ipcMain;
-    const {
-        sendLog,
-        getSettings,
-        getComfyDir,
-        psBridgeService,
-        isComfyRunning,
-        isKernelBusy,
-        isExtensionBusy
-    } = ctx;
+    const { sendLog, getSettings, getComfyDir, wosaiService, isComfyRunning, isKernelBusy, isExtensionBusy } =
+        ctx;
 
-    ipcMain.handle('get-ps-bridge-status', () => psBridgeService.getStatus());
+    ipcMain.handle('get-wosai-status', () => wosaiService.getStatus());
 
-    ipcMain.handle('update-ps-bridge', async () => {
-        const result = await psBridgeService.update();
+    ipcMain.handle('update-wosai', async () => {
+        const result = await wosaiService.update();
         // The WOSAI node lives in custom_nodes; its install changes the listing.
         customNodes.invalidateList();
         return result;
     });
 
-    ipcMain.handle('open-ps-bridge-directory', async () => {
+    ipcMain.handle('open-wosai-directory', async () => {
         try {
-            const message = await require('electron').shell.openPath(await psBridgeService.directoryToOpen());
+            const message = await require('electron').shell.openPath(await wosaiService.directoryToOpen());
             return { success: !message, message };
         } catch (error) {
             return { success: false, message: error.message };
@@ -194,28 +187,65 @@ module.exports = function register(ctx) {
         })
     );
 
+    function sendUpdateProgress(event, payload) {
+        try {
+            if (event && event.sender && !event.sender.isDestroyed()) {
+                event.sender.send('extension-update-progress', payload);
+            }
+        } catch (_error) {
+            /* window closed mid-update */
+        }
+    }
+
     ipcMain.handle('custom-node-update', (event, settings, dirName) =>
         runExtensionTask(async () => {
             const blocked = guardComfyRunning();
             if (blocked) return blocked;
             const ctx = customNodeContext(settings);
-            // Checkpoint before mutating: a logical snapshot of commits + pip set
-            // (env-snapshot), taken automatically unless the user opted out.
-            await snapshotIpc.autoBeforeUpdate(ctx.settings);
-            sendLog(`[Extensions] Updating ${dirName}`, 'system');
-            const result = await customNodes.update({
-                comfyRoot: ctx.comfyRoot,
-                gitExe: ctx.gitExe,
-                pythonExe: ctx.pythonExe,
-                settings: ctx.settings,
-                dirName,
-                onLog: (line) => sendLog(`[Extensions] ${line}`, 'info')
-            });
-            sendLog(
-                `[Extensions] ${dirName} ${result.changed ? `updated to ${result.hash}` : 'is already up to date'}`,
-                'system'
-            );
-            return result;
+            const taskId = `single:${dirName}:${Date.now()}`;
+            let lastPercent = 5;
+            const report = (stage, percent, extra = {}) => {
+                lastPercent = Math.max(0, Math.min(100, Math.round(percent)));
+                sendUpdateProgress(event, {
+                    taskId,
+                    mode: 'single',
+                    dirName,
+                    stage,
+                    percent: lastPercent,
+                    ...extra
+                });
+            };
+            report('prepare', 5);
+            try {
+                // Checkpoint before mutating: a logical snapshot of commits + pip set
+                // (env-snapshot), taken automatically unless the user opted out.
+                await snapshotIpc.autoBeforeUpdate(ctx.settings);
+                report('prepare', 14);
+                sendLog(`[Extensions] Updating ${dirName}`, 'system');
+                const result = await customNodes.update({
+                    comfyRoot: ctx.comfyRoot,
+                    gitExe: ctx.gitExe,
+                    pythonExe: ctx.pythonExe,
+                    settings: ctx.settings,
+                    dirName,
+                    onLog: (line) => sendLog(`[Extensions] ${line}`, 'info'),
+                    onProgress: (progress) => {
+                        if (progress.stage !== 'done') report(progress.stage, progress.percent);
+                    }
+                });
+                sendLog(
+                    `[Extensions] ${dirName} ${result.changed ? `updated to ${result.hash}` : 'is already up to date'}`,
+                    'system'
+                );
+                report('done', 100, { ok: true });
+                return result;
+            } catch (error) {
+                report('failed', lastPercent, {
+                    ok: false,
+                    message: error && error.message ? error.message : String(error)
+                });
+                throw error;
+            }
         })
     );
 
@@ -241,40 +271,98 @@ module.exports = function register(ctx) {
             const targets = (Array.isArray(dirNames) ? dirNames : []).filter(
                 (name) => typeof name === 'string' && name
             );
-            // One checkpoint for the whole batch (fingerprint dedup makes per-node
-            // calls pointless; a single snapshot already captures the pre-batch state).
-            if (targets.length) await snapshotIpc.autoBeforeUpdate(ctx.settings);
-            const updated = [];
-            const failed = [];
+            const taskId = `batch:${Date.now()}`;
+            const total = targets.length;
+            let lastPercent = 2;
+            const report = (payload) => {
+                lastPercent = Math.max(0, Math.min(100, Math.round(payload.percent)));
+                sendUpdateProgress(event, {
+                    taskId,
+                    mode: 'batch',
+                    percent: lastPercent,
+                    ...payload
+                });
+            };
+            report({
+                stage: 'prepare',
+                percent: 2,
+                dirName: targets[0] || '',
+                index: total ? 1 : 0,
+                total
+            });
+            try {
+                // One checkpoint for the whole batch (fingerprint dedup makes per-node
+                // calls pointless; a single snapshot already captures the pre-batch state).
+                if (targets.length) await snapshotIpc.autoBeforeUpdate(ctx.settings);
+                report({
+                    stage: 'prepare',
+                    percent: 5,
+                    dirName: targets[0] || '',
+                    index: total ? 1 : 0,
+                    total
+                });
+                const updated = [];
+                const failed = [];
 
-            for (const dirName of targets) {
+                for (let i = 0; i < total; i += 1) {
+                    const dirName = targets[i];
+                    const index = i + 1;
+                    const overall = (part) => Math.min(99, Math.round(((i + part / 100) / total) * 100));
+                    sendLog(`[Extensions] Updating ${dirName} (${index}/${total})`, 'system');
+                    try {
+                        const result = await customNodes.update({
+                            comfyRoot: ctx.comfyRoot,
+                            gitExe: ctx.gitExe,
+                            pythonExe: ctx.pythonExe,
+                            settings: ctx.settings,
+                            dirName,
+                            onLog: (line) => sendLog(`[Extensions] ${line}`, 'info'),
+                            onProgress: (progress) => {
+                                if (progress.stage === 'done') return;
+                                report({
+                                    stage: progress.stage,
+                                    percent: overall(progress.percent),
+                                    dirName,
+                                    index,
+                                    total
+                                });
+                            }
+                        });
+                        if (result.changed) updated.push(dirName);
+                    } catch (error) {
+                        console.error('[Extensions] update failed:', dirName, error);
+                        sendLog(`[Extensions] ${dirName}: ${error.message}`, 'error');
+                        failed.push({ dirName, code: error.code || 'FAILED', message: error.message });
+                    }
+                }
+
+                customNodes.forgetUpdates();
                 sendLog(
-                    `[Extensions] Updating ${dirName} (${updated.length + failed.length + 1}/${targets.length})`,
+                    `[Extensions] Bulk update finished: ${updated.length} updated, ${failed.length} failed`,
                     'system'
                 );
-                try {
-                    const result = await customNodes.update({
-                        comfyRoot: ctx.comfyRoot,
-                        gitExe: ctx.gitExe,
-                        pythonExe: ctx.pythonExe,
-                        settings: ctx.settings,
-                        dirName,
-                        onLog: (line) => sendLog(`[Extensions] ${line}`, 'info')
-                    });
-                    if (result.changed) updated.push(dirName);
-                } catch (error) {
-                    console.error('[Extensions] update failed:', dirName, error);
-                    sendLog(`[Extensions] ${dirName}: ${error.message}`, 'error');
-                    failed.push({ dirName, code: error.code || 'FAILED', message: error.message });
-                }
+                report({
+                    stage: failed.length ? 'failed' : 'done',
+                    percent: 100,
+                    dirName: '',
+                    index: total,
+                    total,
+                    ok: failed.length === 0,
+                    message: failed.length ? `${failed.length}/${total} failed` : undefined
+                });
+                return { ok: true, updated, failed };
+            } catch (error) {
+                report({
+                    stage: 'failed',
+                    percent: lastPercent,
+                    dirName: '',
+                    index: 0,
+                    total,
+                    ok: false,
+                    message: error && error.message ? error.message : String(error)
+                });
+                throw error;
             }
-
-            customNodes.forgetUpdates();
-            sendLog(
-                `[Extensions] Bulk update finished: ${updated.length} updated, ${failed.length} failed`,
-                'system'
-            );
-            return { ok: true, updated, failed };
         })
     );
 

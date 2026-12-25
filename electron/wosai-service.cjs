@@ -7,7 +7,7 @@ const crypto = require('crypto');
 const { spawn } = require('child_process');
 const { createLineDecoder } = require('./encoding.cjs');
 const {
-    BridgeError,
+    WosaiError,
     fail,
     REPOSITORY,
     REPO_URL,
@@ -16,7 +16,7 @@ const {
     download,
     extractArchive,
     safeRelative
-} = require('./ps-bridge-download.cjs');
+} = require('./wosai-download.cjs');
 
 const NODE_DIRECTORY = 'WOSAI-ComfyUI';
 const RECEIPT = '.vlauncher-install.json';
@@ -79,7 +79,7 @@ async function pathsFor(rootValue) {
     if (!(await fsp.stat(customNodes)).isDirectory())
         fail('PATH_INVALID', 'custom_nodes is not a directory.');
     const target = await checkedPath(root, path.join(customNodes, NODE_DIRECTORY));
-    const workspace = await checkedPath(root, path.join(root, '.vlauncher-ps-bridge'));
+    const workspace = await checkedPath(root, path.join(root, '.vlauncher-wosai'));
     return {
         root,
         comfy,
@@ -161,7 +161,7 @@ async function installedReceipt(target) {
         if (REQUIRED.some((file) => !seen.has(file))) throw new Error('Incomplete managed-file inventory');
         return record;
     } catch (error) {
-        throw new BridgeError(
+        throw new WosaiError(
             'UNMANAGED_INSTALL',
             `The existing directory has no valid WOSAI Launcher installation receipt. Handle it manually: ${target}`
         );
@@ -242,14 +242,14 @@ async function externalComfyRunning(paths, python, runner = runProcess) {
             );
         });
     } catch (error) {
-        throw new BridgeError(
+        throw new WosaiError(
             'PROCESS_CHECK_FAILED',
             `Unable to check running ComfyUI processes: ${error.message}`
         );
     }
 }
 
-function createPSBridgeService(options) {
+function createWosaiService(options) {
     let busy = false;
     let progress = null;
     let lastResult = null;
@@ -392,7 +392,7 @@ function createPSBridgeService(options) {
             await assertStopped(paths);
             // Python is an external process and cannot read Electron's virtual ASAR filesystem.
             const probe = path
-                .join(__dirname, 'ps-bridge-probe.py')
+                .join(__dirname, 'wosai-probe.py')
                 .replace(/([\\/])app\.asar([\\/])/, '$1app.asar.unpacked$2');
             try {
                 await runner(paths.python, ['-s', '-B', probe, 'environment', paths.comfy], {
@@ -400,7 +400,7 @@ function createPSBridgeService(options) {
                     onLog: log
                 });
             } catch (error) {
-                throw new BridgeError('ENVIRONMENT_INVALID', error.message);
+                throw new WosaiError('ENVIRONMENT_INVALID', error.message);
             }
             emit('resolving');
             let metadata;
@@ -409,9 +409,7 @@ function createPSBridgeService(options) {
                     `https://api.github.com/repos/${REPOSITORY}/commits/main`
                 );
             } catch (error) {
-                throw error instanceof BridgeError
-                    ? error
-                    : new BridgeError('DOWNLOAD_FAILED', error.message);
+                throw error instanceof WosaiError ? error : new WosaiError('DOWNLOAD_FAILED', error.message);
             }
             const commit = metadata.sha;
             if (!/^[a-f0-9]{40}$/.test(commit))
@@ -424,7 +422,7 @@ function createPSBridgeService(options) {
                         onLog: log
                     });
                 } catch (error) {
-                    throw new BridgeError('VALIDATION_FAILED', error.message);
+                    throw new WosaiError('VALIDATION_FAILED', error.message);
                 }
                 lastResult = {
                     success: true,
@@ -448,9 +446,7 @@ function createPSBridgeService(options) {
                     (detail) => emit('downloading', detail)
                 );
             } catch (error) {
-                throw error instanceof BridgeError
-                    ? error
-                    : new BridgeError('DOWNLOAD_FAILED', error.message);
+                throw error instanceof WosaiError ? error : new WosaiError('DOWNLOAD_FAILED', error.message);
             }
             emit('extracting');
             const staged = await extractArchive(zip, path.join(job, 'extracted'), commit);
@@ -526,7 +522,7 @@ function createPSBridgeService(options) {
             try {
                 await runner(paths.python, pipArgs, { cwd: paths.root, timeoutMs: 600000, onLog: log });
             } catch (error) {
-                throw new BridgeError('DEPENDENCY_FAILED', error.message);
+                throw new WosaiError('DEPENDENCY_FAILED', error.message);
             }
             emit('validating');
             try {
@@ -535,7 +531,7 @@ function createPSBridgeService(options) {
                     onLog: log
                 });
             } catch (error) {
-                throw new BridgeError('VALIDATION_FAILED', error.message);
+                throw new WosaiError('VALIDATION_FAILED', error.message);
             }
             // Recheck immediately before switching; installation does not stop external processes.
             await assertStopped(paths);
@@ -571,13 +567,13 @@ function createPSBridgeService(options) {
                     if (backedUp) await move(paths, backupPath, paths.target);
                     await fsp.unlink(await checkedPath(paths.root, paths.pending));
                 } catch (recoveryError) {
-                    throw new BridgeError(
+                    throw new WosaiError(
                         'RECOVERY_REQUIRED',
                         `Directory recovery needs manual attention. ${paths.pending}\n${recoveryError.message}`,
                         { backupPath }
                     );
                 }
-                throw new BridgeError(
+                throw new WosaiError(
                     'INSTALL_FAILED',
                     `Directory switch failed; the previous installation was preserved. ${error.message}`
                 );
@@ -636,7 +632,7 @@ function createPSBridgeService(options) {
         } catch (_error) {
             return false;
         }
-        const lock = await checkedPath(root, path.join(root, '.vlauncher-ps-bridge', 'install.lock'));
+        const lock = await checkedPath(root, path.join(root, '.vlauncher-wosai', 'install.lock'));
         const owner = await lockOwner({ root, lock });
         return Boolean(owner && !owner.stale);
     }
@@ -645,7 +641,7 @@ function createPSBridgeService(options) {
 }
 
 module.exports = {
-    createPSBridgeService,
+    createWosaiService,
     pathsFor,
     scanTree,
     installedReceipt,

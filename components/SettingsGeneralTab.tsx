@@ -251,7 +251,7 @@ export const SettingsGeneralTab: React.FC<{
                                         value={mirror.value}
                                         className="bg-surface-card text-ink"
                                     >
-                                        {mirror.label}
+                                        {t(mirror.labelKey)}
                                     </option>
                                 ))}
                             </select>
@@ -326,6 +326,7 @@ export const SettingsGeneralTab: React.FC<{
                                 disabled={!formData.modelsPath}
                                 className="ui-btn-primary px-3 py-2 whitespace-nowrap"
                                 title={t('settings.symlink')}
+                                data-tip-placement="top"
                             >
                                 <Link size={14} />
                                 {t('settings.symlink')}
@@ -335,6 +336,7 @@ export const SettingsGeneralTab: React.FC<{
                                 onClick={() => handleSelectDir('modelsPath')}
                                 className="ui-icon-btn"
                                 title={t('settings.shareModelDir')}
+                                data-tip-placement="top"
                                 aria-label={t('settings.shareModelDir')}
                             >
                                 <Folder size={16} />

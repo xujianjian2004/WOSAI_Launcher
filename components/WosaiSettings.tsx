@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Download, ExternalLink, FolderOpen, Loader2, RefreshCw } from 'lucide-react';
-import { AppSettings, PSBridgeProgress, PSBridgeResult, PSBridgeStatus } from '../types';
+import { AppSettings, WosaiProgress, WosaiResult, WosaiStatus } from '../types';
 import { useTranslation } from '../i18n';
 
 const ERROR_CODES = new Set([
@@ -24,25 +24,25 @@ const ERROR_CODES = new Set([
     'PROCESS_CHECK_FAILED'
 ]);
 
-export const PSBridgeSettings: React.FC<{ settings: AppSettings; onViewLogs?: () => void }> = ({
+export const WosaiSettings: React.FC<{ settings: AppSettings; onViewLogs?: () => void }> = ({
     settings,
     onViewLogs
 }) => {
     const { t } = useTranslation();
-    const [status, setStatus] = useState<PSBridgeStatus | null>(null);
-    const [result, setResult] = useState<PSBridgeResult | null>(null);
-    const [progress, setProgress] = useState<PSBridgeProgress | null>(null);
+    const [status, setStatus] = useState<WosaiStatus | null>(null);
+    const [result, setResult] = useState<WosaiResult | null>(null);
+    const [progress, setProgress] = useState<WosaiProgress | null>(null);
     const [updating, setUpdating] = useState(false);
     const mounted = useRef(false);
     const requestId = useRef(0);
-    const available = Boolean(window.electronAPI?.getPSBridgeStatus);
+    const available = Boolean(window.electronAPI?.getWosaiStatus);
     const busy = updating || status?.state === 'busy';
 
     const refresh = useCallback(async () => {
-        if (!window.electronAPI?.getPSBridgeStatus) return;
+        if (!window.electronAPI?.getWosaiStatus) return;
         const id = ++requestId.current;
         try {
-            const next = await window.electronAPI.getPSBridgeStatus();
+            const next = await window.electronAPI.getWosaiStatus();
             if (!mounted.current || id !== requestId.current) return;
             setStatus(next);
             if (next.progress) setProgress(next.progress);
@@ -56,7 +56,7 @@ export const PSBridgeSettings: React.FC<{ settings: AppSettings; onViewLogs?: ()
     useEffect(() => {
         mounted.current = true;
         const req = requestId;
-        const unsubscribe = window.electronAPI?.onPSBridgeProgress?.((next) => {
+        const unsubscribe = window.electronAPI?.onWosaiProgress?.((next) => {
             if (mounted.current) setProgress(next);
         });
         window.addEventListener('focus', refresh);
@@ -83,7 +83,7 @@ export const PSBridgeSettings: React.FC<{ settings: AppSettings; onViewLogs?: ()
         setResult(null);
         setProgress({ stage: 'checking' });
         try {
-            const next = await window.electronAPI.updatePSBridge();
+            const next = await window.electronAPI.updateWosai();
             if (mounted.current) setResult(next);
         } catch (error) {
             if (mounted.current)
@@ -98,7 +98,7 @@ export const PSBridgeSettings: React.FC<{ settings: AppSettings; onViewLogs?: ()
 
     const openDirectory = async () => {
         try {
-            const opened = await window.electronAPI.openPSBridgeDirectory();
+            const opened = await window.electronAPI.openWosaiDirectory();
             if (!opened.success) setResult({ success: false, code: 'PATH_INVALID', message: opened.message });
         } catch (error) {
             setResult({ success: false, code: 'PATH_INVALID', message: String(error) });
@@ -111,26 +111,26 @@ export const PSBridgeSettings: React.FC<{ settings: AppSettings; onViewLogs?: ()
     const commit = result?.success ? result.commit : status?.commit;
 
     return (
-        <section aria-labelledby="ps-bridge-heading" data-testid="ps-bridge-settings" className="mt-8">
-            <h2 id="ps-bridge-heading" className="ui-section-title">
-                {t('settings.bridge.title')}
+        <section aria-labelledby="wosai-heading" data-testid="wosai-settings" className="mt-8">
+            <h2 id="wosai-heading" className="ui-section-title">
+                {t('settings.wosai.title')}
             </h2>
             <div className="ui-panel">
                 <div className="ui-row">
                     <div className="ui-row-label">
                         <div className="ui-row-title">WOSAI-ComfyUI</div>
-                        <div className="ui-row-desc">{t('settings.bridge.description')}</div>
+                        <div className="ui-row-desc">{t('settings.wosai.description')}</div>
                     </div>
                     <div className="ui-row-control">
                         <span className="text-xs text-ink-soft">
-                            {t('settings.bridge.version')}:{' '}
+                            {t('settings.wosai.version')}:{' '}
                             {version
                                 ? `${version} · ${commit?.slice(0, 7) || ''}`
                                 : status?.externalInstall
-                                  ? t('settings.bridge.externalVersion', {
+                                  ? t('settings.wosai.externalVersion', {
                                         version: status.externalVersion || '?'
                                     })
-                                  : t('settings.bridge.notInstalled')}
+                                  : t('settings.wosai.notInstalled')}
                         </span>
                         <button
                             type="button"
@@ -141,31 +141,32 @@ export const PSBridgeSettings: React.FC<{ settings: AppSettings; onViewLogs?: ()
                             className="ui-btn-secondary px-3 py-1.5 text-xs"
                         >
                             <ExternalLink size={13} />
-                            {t('settings.bridge.project')}
+                            {t('settings.wosai.project')}
                         </button>
                     </div>
                 </div>
                 <div className="ui-row">
                     <div className="ui-row-label">
-                        <label htmlFor="ps-bridge-path" className="ui-row-title">
-                            {t('settings.bridge.directory')}
+                        <label htmlFor="wosai-path" className="ui-row-title">
+                            {t('settings.wosai.directory')}
                         </label>
-                        <div className="ui-row-desc">{t('settings.bridge.channel')}</div>
+                        <div className="ui-row-desc">{t('settings.wosai.channel')}</div>
                     </div>
                     <div className="ui-row-control">
                         <input
-                            id="ps-bridge-path"
+                            id="wosai-path"
                             readOnly
                             value={status?.installPath || ''}
-                            placeholder={t('settings.bridge.detecting')}
+                            placeholder={t('settings.wosai.detecting')}
                             className="ui-field"
                         />
                         <button
                             type="button"
                             onClick={openDirectory}
                             disabled={!status?.installPath || busy}
-                            title={t('settings.bridge.openDirectory')}
-                            aria-label={t('settings.bridge.openDirectory')}
+                            title={t('settings.wosai.openDirectory')}
+                            data-tip-placement="top"
+                            aria-label={t('settings.wosai.openDirectory')}
                             className="ui-icon-btn"
                         >
                             <FolderOpen size={16} />
@@ -189,10 +190,10 @@ export const PSBridgeSettings: React.FC<{ settings: AppSettings; onViewLogs?: ()
                                 <Download size={15} />
                             )}
                             {busy
-                                ? t('settings.bridge.working')
+                                ? t('settings.wosai.working')
                                 : version
-                                  ? t('settings.bridge.update')
-                                  : t('settings.bridge.install')}
+                                  ? t('settings.wosai.update')
+                                  : t('settings.wosai.install')}
                         </button>
                         <button
                             type="button"
@@ -200,7 +201,7 @@ export const PSBridgeSettings: React.FC<{ settings: AppSettings; onViewLogs?: ()
                             disabled={!available || busy}
                             className="ui-btn-secondary px-3 py-2"
                         >
-                            {t('settings.bridge.refresh')}
+                            {t('settings.wosai.refresh')}
                         </button>
                     </div>
                 </div>
@@ -217,8 +218,8 @@ export const PSBridgeSettings: React.FC<{ settings: AppSettings; onViewLogs?: ()
                                 className={`text-sm ${status.externalInstall ? 'text-statusWarning' : 'text-statusInfo'}`}
                             >
                                 {status.externalInstall
-                                    ? t('settings.bridge.adoptHint')
-                                    : t('settings.bridge.installHint')}
+                                    ? t('settings.wosai.adoptHint')
+                                    : t('settings.wosai.installHint')}
                             </p>
                         )}
                         {!available && (
@@ -229,13 +230,13 @@ export const PSBridgeSettings: React.FC<{ settings: AppSettings; onViewLogs?: ()
                         {busy && (
                             <div role="status" className="space-y-2 text-statusInfo text-sm">
                                 <p>
-                                    {t(`settings.bridge.stages.${phase}`)}
+                                    {t(`settings.wosai.stages.${phase}`)}
                                     {phase === 'downloading' && progress?.percent !== undefined
                                         ? ` · ${progress.percent}%`
                                         : ''}
                                 </p>
                                 <progress
-                                    aria-label={t('settings.bridge.working')}
+                                    aria-label={t('settings.wosai.working')}
                                     className="w-full h-1.5 accent-cyan-500"
                                     max={100}
                                     value={phase === 'downloading' ? progress?.percent : undefined}
@@ -247,12 +248,12 @@ export const PSBridgeSettings: React.FC<{ settings: AppSettings; onViewLogs?: ()
                                 <p>
                                     {t(
                                         result.code === 'UP_TO_DATE'
-                                            ? 'settings.bridge.upToDate'
-                                            : 'settings.bridge.success'
+                                            ? 'settings.wosai.upToDate'
+                                            : 'settings.wosai.success'
                                     )}
                                 </p>
                                 {result.restartRequired && (
-                                    <p className="text-ink-soft">{t('settings.bridge.restart')}</p>
+                                    <p className="text-ink-soft">{t('settings.wosai.restart')}</p>
                                 )}
                             </div>
                         )}
@@ -263,7 +264,7 @@ export const PSBridgeSettings: React.FC<{ settings: AppSettings; onViewLogs?: ()
                             >
                                 <p>
                                     {t(
-                                        `settings.bridge.errors.${ERROR_CODES.has(error.code) ? error.code : 'INSTALL_FAILED'}`
+                                        `settings.wosai.errors.${ERROR_CODES.has(error.code) ? error.code : 'INSTALL_FAILED'}`
                                     )}
                                 </p>
                                 {error.message && (
@@ -278,21 +279,21 @@ export const PSBridgeSettings: React.FC<{ settings: AppSettings; onViewLogs?: ()
                                         disabled={busy}
                                         className="ui-btn-secondary px-3 py-1.5 text-xs"
                                     >
-                                        {t('settings.bridge.retry')}
+                                        {t('settings.wosai.retry')}
                                     </button>
                                     <button
                                         type="button"
                                         onClick={onViewLogs}
                                         className="ui-btn-secondary px-3 py-1.5 text-xs"
                                     >
-                                        {t('settings.bridge.viewLogs')}
+                                        {t('settings.wosai.viewLogs')}
                                     </button>
                                 </div>
                             </div>
                         )}
                         {!busy && result?.retainedPath && (
                             <p className="text-xs text-ink-muted break-words select-text">
-                                {t('settings.bridge.retained')}: {result.retainedPath}
+                                {t('settings.wosai.retained')}: {result.retainedPath}
                             </p>
                         )}
                     </div>

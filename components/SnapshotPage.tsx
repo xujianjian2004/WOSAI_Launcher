@@ -214,7 +214,7 @@ export const SnapshotPage: React.FC<{
                         checked={autoEnabled}
                         onChange={(event) => toggleAuto(event.target.checked)}
                         disabled={busy}
-                        className="accent-[var(--brand,#3a7ff0)]"
+                        className="ui-checkbox"
                     />
                     {t('snapshot.autoBeforeUpdate')}
                 </label>
@@ -224,7 +224,7 @@ export const SnapshotPage: React.FC<{
                         checked={safetyEnabled}
                         onChange={(event) => toggleSafety(event.target.checked)}
                         disabled={busy}
-                        className="accent-[var(--brand,#3a7ff0)]"
+                        className="ui-checkbox"
                     />
                     {t('snapshot.autoSafetyBackup')}
                 </label>
@@ -356,6 +356,7 @@ export const SnapshotPage: React.FC<{
                                                 onClick={() => setConfirmFile(entry.file)}
                                                 disabled={disabled}
                                                 title={t('snapshot.restore')}
+                                                data-tip-placement="top"
                                                 className="ui-btn-secondary shrink-0 px-2.5 py-1 text-[11px]"
                                             >
                                                 <RotateCcw size={12} /> {t('snapshot.restore')}
@@ -364,6 +365,7 @@ export const SnapshotPage: React.FC<{
                                                 onClick={() => remove(entry.file)}
                                                 disabled={disabled}
                                                 title={t('snapshot.delete')}
+                                                data-tip-placement="top"
                                                 className="ui-btn-ghost shrink-0 px-2 py-1 text-[11px] text-statusDanger"
                                             >
                                                 <Trash2 size={12} />

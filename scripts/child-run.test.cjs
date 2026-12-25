@@ -33,6 +33,25 @@ test('run rejects with PROCESS_FAILED_<code> and includes child output', async (
     );
 });
 
+test('run summarizes huge git-style failure output instead of dumping every path', async () => {
+    const script = [
+        "console.error('error: The following untracked working tree files would be overwritten by merge:');",
+        "for (let i = 0; i < 3000; i += 1) console.error('\\tweb/thumb_' + i + '.jpg');",
+        'process.exit(1);'
+    ].join('');
+    await assert.rejects(
+        () => helpers.run(process.execPath, ['-e', script], { timeoutMs: 10000 }),
+        (error) => {
+            assert.strictEqual(error.code, 'PROCESS_FAILED_1');
+            assert.match(error.message, /would be overwritten by merge/);
+            assert.match(error.message, /web\/thumb_0\.jpg/);
+            assert.match(error.message, /more lines/);
+            assert.ok(error.message.length < 1000, `message stayed long: ${error.message.length}`);
+            return true;
+        }
+    );
+});
+
 test('run rejects a missing executable without throwing synchronously', async () => {
     await assert.rejects(
         () => helpers.run('', ['--version']),
@@ -43,7 +62,11 @@ test('run rejects a missing executable without throwing synchronously', async ()
 test('run times out a hanging child with PROCESS_TIMEOUT', async () => {
     await assert.rejects(
         () => helpers.run(process.execPath, ['-e', 'setTimeout(() => {}, 10000)'], { timeoutMs: 120 }),
-        (error) => error.code === 'PROCESS_TIMEOUT'
+        (error) => {
+            assert.strictEqual(error.code, 'PROCESS_TIMEOUT');
+            assert.match(error.message, /Timed out after 120ms/);
+            return true;
+        }
     );
 });
 

@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import {
     reduce as bgReduce,
+    pruneFinished,
     emptyState as emptyBgState,
+    FEEDBACK_TTL_MS,
     type BackgroundTaskState,
     type TaskAction
 } from '../services/backgroundTasks';
@@ -39,6 +41,11 @@ export function useBackgroundTasks() {
                 dispatch({ source: 'extension', event: p })
             ) || (() => {})
         );
+        off.push(
+            window.electronAPI.onExtensionUpdateProgress?.((p) =>
+                dispatch({ source: 'extension-update', event: p })
+            ) || (() => {})
+        );
         return () =>
             off.forEach((fn) => {
                 try {
@@ -46,6 +53,21 @@ export function useBackgroundTasks() {
                 } catch (_e) {}
             });
     }, []);
+
+    // Completed tasks have no incoming events left to tick the reducer, so a
+    // timer prunes them once the shared feedback TTL elapses.
+    useEffect(() => {
+        const ended = bg.tasks.filter(
+            (task) => task.state !== 'running' && typeof task._endedAt === 'number'
+        );
+        if (!ended.length) return;
+        const nextExpiry = Math.min(...ended.map((task) => (task._endedAt as number) + FEEDBACK_TTL_MS));
+        const timer = window.setTimeout(
+            () => setBg((state) => pruneFinished(state)),
+            Math.max(0, nextExpiry - Date.now()) + 20
+        );
+        return () => window.clearTimeout(timer);
+    }, [bg.tasks]);
 
     const dismissTask = (id: string) => setBg((state) => ({ tasks: state.tasks.filter((t) => t.id !== id) }));
 

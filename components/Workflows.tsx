@@ -188,6 +188,7 @@ export const Workflows: React.FC<Props> = ({ settings, onNotify }) => {
                         onClick={() => void refresh()}
                         className="ui-icon-btn"
                         title={t('workflows.refresh')}
+                        data-tip-placement="top"
                     >
                         <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
                     </button>

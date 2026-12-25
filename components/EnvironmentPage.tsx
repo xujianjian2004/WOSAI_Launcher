@@ -377,6 +377,7 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({
                                         disabled={busy}
                                         className="rounded p-1 text-ink-fainter opacity-0 transition-opacity duration-150 hover:text-statusDanger group-hover:opacity-100 focus-visible:opacity-100"
                                         title={t('environment.uninstall')}
+                                        data-tip-placement="top"
                                         aria-label={`${t('environment.uninstall')} ${pkg.name}`}
                                     >
                                         <Trash2 size={13} />
@@ -414,6 +415,7 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({
                                     disabled={!pkgName.trim() || busy}
                                     className="ui-btn-primary h-9 shrink-0 px-3"
                                     title={t('environment.installHint')}
+                                    data-tip-placement="top"
                                 >
                                     <Download size={13} />
                                     {installedVersion ? t('environment.upgrade') : t('environment.install')}

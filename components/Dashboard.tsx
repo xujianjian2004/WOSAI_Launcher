@@ -283,6 +283,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                             type="button"
                             onClick={() => void clearBanner()}
                             title={t('appearance.customBannerClear')}
+                            data-tip-placement="top"
                             aria-label={t('appearance.customBannerClear')}
                             className="glass-panel flex h-8 w-8 items-center justify-center rounded-full border border-line text-ink-muted transition-colors hover:border-brand hover:text-ink-bright"
                         >
@@ -344,6 +345,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                                 type="button"
                                 onClick={onVersionJump}
                                 title={t('dashboard.versionJumpTip')}
+                                data-tip-placement="top"
                                 className="group flex min-w-0 items-center gap-2 rounded px-1 -mx-1 text-left transition-colors hover:bg-wash"
                             >
                                 <span className="text-ink tabular-nums group-hover:text-brandInk group-hover:underline">
@@ -375,7 +377,6 @@ export const Dashboard: React.FC<DashboardProps> = ({
                         <button
                             onClick={() => !isRunning && handleModeToggle(RunMode.CPU)}
                             aria-pressed={mode === RunMode.CPU}
-                            title={isRunning ? t('dashboard.modeLocked') : t('dashboard.runMode')}
                             className={`ui-segment-option ${mode === RunMode.CPU ? 'is-selected' : ''} ${isRunning ? 'opacity-60 cursor-not-allowed' : ''}`}
                         >
                             <Cpu size={15} /> CPU
@@ -383,7 +384,6 @@ export const Dashboard: React.FC<DashboardProps> = ({
                         <button
                             onClick={() => !isRunning && handleModeToggle(RunMode.GPU)}
                             aria-pressed={mode === RunMode.GPU}
-                            title={isRunning ? t('dashboard.modeLocked') : t('dashboard.runMode')}
                             className={`ui-segment-option ${mode === RunMode.GPU ? 'is-selected' : ''} ${isRunning ? 'opacity-60 cursor-not-allowed' : ''}`}
                         >
                             <Zap size={15} /> GPU
@@ -416,6 +416,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                     <button
                         onClick={isRunning ? onStop : onStart}
                         title={isRunning ? t('dashboard.stop') : t('dashboard.start')}
+                        data-tip-placement="top"
                         aria-label={isRunning ? t('dashboard.stop') : t('dashboard.start')}
                         className={`w-12 h-12 rounded-full flex items-center justify-center shadow-lg transition-[background-color,transform] duration-150 hover:scale-105 active:scale-95 ${
                             isRunning

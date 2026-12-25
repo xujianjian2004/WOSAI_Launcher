@@ -81,7 +81,7 @@ const SETTINGS = {
     gitPath: '',
     customArgs: '',
     useGitHubProxy: false,
-    psPluginPath: '',
+    wosaiPluginPath: '',
     useGithubMirror: false,
     githubMirrorUrl: 'https://ghproxy.net/',
     usePypiMirror: false,
@@ -430,7 +430,7 @@ function buildHandlers() {
             ]
         }),
         'custom-node-updates': () => ({ ok: true, updates: { 'ComfyUI-Manager': { status: 'behind' } } }),
-        'get-ps-bridge-status': () => ({
+        'get-wosai-status': () => ({
             state: 'installed',
             code: 'READY',
             canUpdate: true,

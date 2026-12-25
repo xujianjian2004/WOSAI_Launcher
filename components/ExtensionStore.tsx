@@ -308,6 +308,7 @@ export const ExtensionStore: React.FC<{
                                                         ? installFailure.text
                                                         : undefined
                                                 }
+                                                data-tip-placement="top"
                                             >
                                                 {t('extensions.install')}
                                             </button>

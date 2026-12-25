@@ -2,6 +2,7 @@
 const { createWindowState } = require('./window-state.cjs');
 const { createTrayController } = require('./tray.cjs');
 const { createMainWindow } = require('./window-factory.cjs');
+const { createFloatWindowController } = require('./float-window.cjs');
 const path = require('path');
 const environment = require('./environment.cjs');
 const envModel = require('./environments.cjs');
@@ -169,7 +170,7 @@ function describeEnvironment(comfyDir, settings) {
 // is owned by electron/ipc/comfy.cjs, not by this module.
 let mainWindow;
 // Assigned during IPC bootstrap; the window factory reads it lazily via the proxy below.
-let psBridgeServiceRef = null;
+let wosaiServiceRef = null;
 
 // Close-to-tray / quit prompt. `isQuitting` marks a real quit in progress so the
 // window close handler stops intercepting it; `tray` is created lazily the first
@@ -187,6 +188,17 @@ const windowState = createWindowState({
 });
 const { readWindowConfig, readWindowBackground, rememberWindowBackground } = windowState;
 const { updateWindowConfig } = windowState;
+
+// Always-on-top desktop float window (task progress + ComfyUI status). It
+// outlives main-window minimize-to-tray; a real quit tears it down.
+const floatWindow = createFloatWindowController({
+    app,
+    getLauncherDir,
+    getMainWindow: () => mainWindow,
+    readWindowConfig,
+    updateWindowConfig,
+    isQuitting: () => isQuitting
+});
 
 // Native window material (Win11 Mica/Acrylic). The choice lives in window.json
 // next to the remembered background — it is window cosmetics, not app settings —
@@ -221,6 +233,7 @@ const hideToTray = trayController.hideToTray;
 // teardown (kill ComfyUI, window-all-closed) runs.
 function quitApp() {
     isQuitting = true;
+    floatWindow.destroy();
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.close();
     else app.quit();
 }
@@ -248,13 +261,14 @@ function createWindow() {
         windowMaterial,
         getIsQuitting: () => isQuitting,
         getClosePreference: () => closeActionPreference,
-        psBridgeService: psBridgeServiceRef,
+        wosaiService: wosaiServiceRef,
         sendLog,
         renderGuard,
         getLauncherDir,
         hideToTray,
         onClosed: () => {
             mainWindow = null;
+            if (isQuitting) floatWindow.destroy();
         }
     });
 }
@@ -281,9 +295,11 @@ function sendLog(message, type = 'info') {
 // Notify the renderer about the ComfyUI process lifecycle so the UI never has
 // to guess the state from log text.
 function sendStatus(phase, detail = {}) {
+    const payload = { phase, ...detail };
     if (mainWindow && mainWindow.webContents && !mainWindow.webContents.isDestroyed()) {
-        mainWindow.webContents.send('comfy-status', { phase, ...detail });
+        mainWindow.webContents.send('comfy-status', payload);
     }
+    floatWindow.sendComfyStatus(payload);
 }
 
 // Open external URL
@@ -436,6 +452,7 @@ app.whenReady().then(async () => {
     // kernel upgrades, installer, the git-command IPC all copy process.env).
     applyGitSafeDir();
     createWindow();
+    floatWindow.init();
     // Register the user's global hotkeys (must run after app ready).
     try {
         hotkeyService.applyHotkeys(getSettings(), hotkeyHandlers);
@@ -491,7 +508,7 @@ ipcMain.handle('get-launcher-version', async () =>
 // IPC surface: one bootstrap builds the shared context and registers every domain.
 const comfyIpc = require('./ipc/comfy.cjs');
 const { bootstrapIpc } = require('./ipc-index.cjs');
-const { psBridgeService } = bootstrapIpc({
+const { wosaiService } = bootstrapIpc({
     sendLog,
     sendStatus,
     getSettings,
@@ -502,6 +519,7 @@ const { psBridgeService } = bootstrapIpc({
     resolvePythonForSettings,
     configPath,
     comfyIpc,
+    floatWindow,
     getMainWindow: () => mainWindow,
     applyGitSafeDir,
     rememberWindowBackground,
@@ -511,7 +529,7 @@ const { psBridgeService } = bootstrapIpc({
     applyProxy: (settings) => proxyService.apply(settings, require('electron').session.defaultSession),
     applyHotkeys: (settings) => hotkeyService.applyHotkeys(settings, hotkeyHandlers)
 });
-psBridgeServiceRef = psBridgeService;
+wosaiServiceRef = wosaiService;
 
 // The close prompt's three choices, decided in the renderer. `remember` stores
 // the pick so later closes skip the prompt entirely.
@@ -565,9 +583,12 @@ app.on('child-process-gone', (event, details) => {
 
 // Handle app quit
 app.on('before-quit', (event) => {
-    if (psBridgeService.isBusy()) {
+    if (wosaiService.isBusy()) {
         event.preventDefault();
         return;
     }
+    // app.quit() 不只来自 quitApp()（如自更新安装后重启），这里统一标记真实退出，
+    // 让主窗口与浮窗的关闭拦截放行，否则浮窗会取消整个退出流程。
+    isQuitting = true;
     void comfyIpc.stopForQuit();
 });

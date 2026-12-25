@@ -11,9 +11,9 @@ const path = require('path');
 const assert = require('assert/strict');
 const crypto = require('crypto');
 const asar = require('@electron/asar');
-const { createPSBridgeService } = require('../electron/ps-bridge-service.cjs');
-const buildDirectory = path.resolve(process.argv[2] || '.cache/ps-bridge-ui-build');
-const output = path.resolve('.cache', 'ps-bridge-ui-check', `${Date.now()}-${crypto.randomUUID()}`);
+const { createWosaiService } = require('../electron/wosai-service.cjs');
+const buildDirectory = path.resolve(process.argv[2] || '.cache/wosai-ui-build');
+const output = path.resolve('.cache', 'wosai-ui-check', `${Date.now()}-${crypto.randomUUID()}`);
 app.setPath('userData', path.join(output, 'electron-user-data'));
 app.disableHardwareAcceleration();
 
@@ -73,12 +73,12 @@ async function main() {
         'env-packages': () => ({ ok: true, packages: [], pythonVersion: '3.12.7', python: '' }),
         'custom-nodes-list': () => ({ ok: true, dir: '', items: [] }),
         'backup-history': () => ({ ok: true, history: [] }),
-        'get-ps-bridge-status': () => state,
-        'open-ps-bridge-directory': () => {
+        'get-wosai-status': () => state,
+        'open-wosai-directory': () => {
             opened++;
             return { success: true };
         },
-        'update-ps-bridge': async () => {
+        'update-wosai': async () => {
             updateCalls++;
             state = {
                 ...state,
@@ -87,7 +87,7 @@ async function main() {
                 progress: { stage: 'downloading', percent: 35 },
                 lastResult: null
             };
-            window.webContents.send('ps-bridge-progress', state.progress);
+            window.webContents.send('wosai-progress', state.progress);
             await delay(2400);
             const result =
                 scenario === 'success'
@@ -163,8 +163,7 @@ async function main() {
     })()`);
         await delay(250);
     };
-    const text = () =>
-        evaluate(`document.querySelector('[data-testid="ps-bridge-settings"]')?.innerText || ''`);
+    const text = () => evaluate(`document.querySelector('[data-testid="wosai-settings"]')?.innerText || ''`);
     const waitFor = async (...expected) => {
         for (let i = 0; i < 80; i += 1) {
             const current = await text();
@@ -173,7 +172,7 @@ async function main() {
         }
         throw new Error(`UI text not found: ${expected.join(' / ')}`);
     };
-    const screenshot = async (name, selector = '[data-testid="ps-bridge-settings"]') => {
+    const screenshot = async (name, selector = '[data-testid="wosai-settings"]') => {
         await evaluate(
             `document.querySelector(${JSON.stringify(selector)}).scrollIntoView({block:'center'})`
         );
@@ -209,10 +208,10 @@ async function main() {
     // The WOSAI-ComfyUI panel lives on the Resources page.
     await click('资源', 'Resources');
     await waitFor('安装节点', 'Install nodes');
-    assert.equal(await evaluate(`document.querySelector('#ps-bridge-path').readOnly`), true);
+    assert.equal(await evaluate(`document.querySelector('#wosai-path').readOnly`), true);
     await screenshot('01-not-installed.png');
     await evaluate(
-        `document.querySelector('button[aria-label="打开节点目录"], button[aria-label="Open node directory"]').click()`
+        `document.querySelector('button[aria-label="打开节点目录"], button[aria-label="Open node folder"]').click()`
     );
     await delay(100);
     assert.equal(opened, 1);
@@ -220,7 +219,7 @@ async function main() {
     await waitFor('35%');
     assert.equal(
         await evaluate(
-            `[...document.querySelectorAll('button')].find(b => b.textContent.trim() === '正在处理…').disabled`
+            `[...document.querySelectorAll('button')].find(b => b.textContent.trim() === '处理中…').disabled`
         ),
         true
     );
@@ -231,7 +230,7 @@ async function main() {
     await screenshot('03-completed.png');
     scenario = 'failure';
     await click('更新节点', 'Update nodes');
-    await waitFor('Python 依赖安装失败', 'Python dependency installation failed');
+    await waitFor('Python 依赖安装失败', 'Python dependency install failed');
     await delay(5200);
     assert.ok((await text()).includes('Python 依赖安装失败'));
     await screenshot('04-failed.png');
@@ -239,12 +238,12 @@ async function main() {
     // English, confirm the panel follows, and switch back.
     await setLanguage('en');
     await click('Resources', '资源');
-    await waitFor('Python dependency installation failed');
+    await waitFor('Python dependency install failed');
     await screenshot('05-english.png');
     await setLanguage('zh');
     await click('资源', 'Resources');
     if (process.env.PS_BRIDGE_UI_REAL_ROOT) {
-        state = await createPSBridgeService({
+        state = await createWosaiService({
             getRoot: () => process.env.PS_BRIDGE_UI_REAL_ROOT,
             getSettings: () => settings,
             isComfyRunning: () => false
@@ -254,7 +253,7 @@ async function main() {
         await window.reload();
         await delay(500);
         await click('资源', 'Resources');
-        await waitFor('请安装 WOSAI-ComfyUI');
+        await waitFor('安装 WOSAI-ComfyUI');
         assert.equal(state.canUpdate, true);
         assert.ok(!(await text()).includes('移出 custom_nodes'));
         await screenshot('06-current-environment.png');
@@ -265,9 +264,9 @@ async function main() {
     await fs.mkdir(path.join(packageRoot, 'electron'), { recursive: true });
     for (const name of [
         'preload.cjs',
-        'ps-bridge-service.cjs',
-        'ps-bridge-download.cjs',
-        'ps-bridge-probe.py',
+        'wosai-service.cjs',
+        'wosai-download.cjs',
+        'wosai-probe.py',
         'encoding.cjs',
         'environment.cjs'
     ]) {
@@ -283,9 +282,7 @@ async function main() {
     }
     const packed = path.join(output, 'app.asar');
     await asar.createPackageWithOptions(packageRoot, packed, { unpack: '*.py' });
-    assert.ok(
-        (await fs.stat(path.join(output, 'app.asar.unpacked', 'electron', 'ps-bridge-probe.py'))).isFile()
-    );
+    assert.ok((await fs.stat(path.join(output, 'app.asar.unpacked', 'electron', 'wosai-probe.py'))).isFile());
     const packagedWindow = new BrowserWindow({
         show: false,
         webPreferences: {
@@ -296,11 +293,11 @@ async function main() {
     });
     await packagedWindow.loadFile(path.join(buildDirectory, 'index.html'));
     assert.equal(
-        await packagedWindow.webContents.executeJavaScript('typeof window.electronAPI.updatePSBridge'),
+        await packagedWindow.webContents.executeJavaScript('typeof window.electronAPI.updateWosai'),
         'function'
     );
-    const packedService = require(path.join(packed, 'electron', 'ps-bridge-service.cjs'));
-    assert.equal(typeof packedService.createPSBridgeService, 'function');
+    const packedService = require(path.join(packed, 'electron', 'wosai-service.cjs'));
+    assert.equal(typeof packedService.createWosaiService, 'function');
     const probeRoot = path.join(output, 'probe-portable');
     await fs.mkdir(path.join(probeRoot, 'ComfyUI', 'custom_nodes'), { recursive: true });
     await fs.mkdir(path.join(probeRoot, 'ComfyUI', 'comfy_api', 'latest'), { recursive: true });
@@ -311,7 +308,7 @@ async function main() {
         'utf8'
     );
     let probeVerified = false;
-    const probeService = packedService.createPSBridgeService({
+    const probeService = packedService.createWosaiService({
         getRoot: () => probeRoot,
         getSettings: () => ({ pythonPath: process.execPath }),
         isComfyRunning: () => false,

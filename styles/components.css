@@ -19,6 +19,51 @@
         color: var(--on-brand);
     }
 
+    /* Theme-aware checkbox: a filled brand square with an on-fill tick. Native
+       accent-color always drew a dark tick on bright orange in sunset. */
+    .ui-checkbox {
+        appearance: none;
+        position: relative;
+        flex: none;
+        width: 15px;
+        height: 15px;
+        margin: 0;
+        border-radius: 4px;
+        border: 1px solid var(--control-border);
+        background: var(--surface-raised);
+        cursor: inherit;
+        transition:
+            background-color 120ms ease,
+            border-color 120ms ease;
+    }
+
+    .ui-checkbox::after {
+        content: '';
+        position: absolute;
+        left: 4px;
+        top: 1px;
+        width: 5px;
+        height: 9px;
+        border: solid var(--on-brand);
+        border-width: 0 2px 2px 0;
+        transform: rotate(45deg) scale(0);
+        transition: transform 120ms ease;
+    }
+
+    .ui-checkbox:checked {
+        background: var(--brand);
+        border-color: var(--brand);
+    }
+
+    .ui-checkbox:checked::after {
+        transform: rotate(45deg) scale(1);
+    }
+
+    .ui-checkbox:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+
     /* In-flight hint: the accent itself on the dark workspace, its ink on the pale
      ones where the raw accent would be too light to read at 12px. */
     .ui-checking {

@@ -8,11 +8,11 @@ const crypto = require('crypto');
 const net = require('net');
 const { spawn } = require('child_process');
 const extract = require('extract-zip');
-const { createPSBridgeService, runProcess } = require('../electron/ps-bridge-service.cjs');
-const { download } = require('../electron/ps-bridge-download.cjs');
+const { createWosaiService, runProcess } = require('../electron/wosai-service.cjs');
+const { download } = require('../electron/wosai-download.cjs');
 
 const PACKAGE_DIR = 'WOSAI-ComfyUI';
-const PROBE = path.resolve(__dirname, '..', 'electron', 'ps-bridge-probe.py');
+const PROBE = path.resolve(__dirname, '..', 'electron', 'wosai-probe.py');
 
 async function main() {
     const sourceCore = process.env.WOSAI_TEST_COMFY_ROOT || process.env.PS_BRIDGE_TEST_COMFY_ROOT;
@@ -84,7 +84,7 @@ async function main() {
     const wrapper =
         'import sys,os,runpy; sys.path[:0]=sys.argv.pop(1).split(os.pathsep); sys.argv=sys.argv[1:]; runpy.run_path(sys.argv[0],run_name="__main__")';
     const log = [];
-    const service = createPSBridgeService({
+    const service = createWosaiService({
         getRoot: () => root,
         getSettings: () => ({ pythonPath: python }),
         isComfyRunning: () => false,

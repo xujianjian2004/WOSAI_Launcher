@@ -7,6 +7,9 @@ import type {
     CustomNodeRefs,
     EnvironmentSummary,
     ExtensionAction,
+    ExtensionUpdateProgress,
+    FloatWindowSnapshot,
+    FloatWindowSyncPayload,
     ModelLibrary,
     QuickDirectory,
     RegistryResult,
@@ -41,9 +44,9 @@ import type {
 } from './install';
 import type {
     AnnouncementItem,
-    PSBridgeProgress,
-    PSBridgeResult,
-    PSBridgeStatus,
+    WosaiProgress,
+    WosaiResult,
+    WosaiStatus,
     RenderGuardInfo,
     RenderGuardState,
     RenderMode,
@@ -182,10 +185,10 @@ declare global {
             // Sync the dependencies of the freshly checked-out version
             runUpdateScript: () => Promise<{ success: boolean; message?: string }>;
             // WOSAI-ComfyUI plugin installation
-            getPSBridgeStatus: () => Promise<PSBridgeStatus>;
-            updatePSBridge: () => Promise<PSBridgeResult>;
-            openPSBridgeDirectory: () => Promise<{ success: boolean; message?: string }>;
-            onPSBridgeProgress: (callback: (progress: PSBridgeProgress) => void) => () => void;
+            getWosaiStatus: () => Promise<WosaiStatus>;
+            updateWosai: () => Promise<WosaiResult>;
+            openWosaiDirectory: () => Promise<{ success: boolean; message?: string }>;
+            onWosaiProgress: (callback: (progress: WosaiProgress) => void) => () => void;
 
             // Custom node (extension) management
             listCustomNodes: (settings: AppSettings) => Promise<CustomNodeListResult>;
@@ -208,6 +211,7 @@ declare global {
                     percent: number;
                 }) => void
             ) => () => void;
+            onExtensionUpdateProgress: (callback: (progress: ExtensionUpdateProgress) => void) => () => void;
             updateCustomNode: (settings: AppSettings, dirName: string) => Promise<ExtensionAction>;
             updateAllCustomNodes: (
                 settings: AppSettings,
@@ -250,6 +254,15 @@ declare global {
                 remember?: boolean;
                 rememberOnly?: boolean;
             }) => Promise<boolean>;
+            /** Desktop always-on-top task/status float window. */
+            getFloatWindow: () => Promise<FloatWindowSnapshot>;
+            setFloatWindow: (enabled: boolean) => Promise<{ enabled: boolean }>;
+            syncFloatWindow: (payload: FloatWindowSyncPayload) => Promise<boolean>;
+            resizeFloatWindow: (height: number) => Promise<boolean>;
+            focusMainWindow: () => Promise<boolean>;
+            closeFloatWindow: () => Promise<boolean>;
+            onFloatWindowState: (callback: (state: { enabled: boolean }) => void) => () => void;
+            onFloatSync: (callback: (state: FloatWindowSyncPayload) => void) => () => void;
             onCloseRequested: (callback: () => void) => () => void;
 
             // ComfyUI from-scratch installation

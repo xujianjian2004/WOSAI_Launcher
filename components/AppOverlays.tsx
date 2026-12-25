@@ -2,14 +2,14 @@ import React, { useEffect, useState } from 'react';
 import { AlertCircle, CheckCircle2, Info, Undo2, X } from 'lucide-react';
 import { useTranslation } from '../i18n';
 import type { AppSettings, LogEntry, Notice } from '../types';
-import type { BackgroundTaskState } from '../services/backgroundTasks';
+import { FEEDBACK_TTL_MS, type BackgroundTaskState } from '../services/backgroundTasks';
 import { BackgroundDock } from './BackgroundDock';
 import { SetupWizard } from './SetupWizard';
 import { TooltipLayer } from './TooltipLayer';
 
 // Background feedback dismisses itself; the visible countdown makes that
 // predictable instead of surprising.
-const NOTICE_SECONDS = 5;
+const NOTICE_SECONDS = FEEDBACK_TTL_MS / 1000;
 
 const NoticeToast: React.FC<{ notice: Notice; onDismiss: () => void }> = ({ notice, onDismiss }) => {
     const { t } = useTranslation();
@@ -29,7 +29,7 @@ const NoticeToast: React.FC<{ notice: Notice; onDismiss: () => void }> = ({ noti
     }, [notice]);
 
     return (
-        <div className="absolute top-20 right-6 z-50 animate-fade-up">
+        <div className="pointer-events-auto animate-fade-up">
             <div
                 className={`glass-panel flex items-start gap-2 rounded-lg border px-4 py-2 text-sm ${
                     notice.tone === 'error'
@@ -144,10 +144,11 @@ export const AppOverlays: React.FC<AppOverlaysProps> = ({
                 </div>
             )}
 
-            {/* Undo for the destructive "clear console" action */}
+            {/* Undo for the destructive "clear console" action. Centred over the
+                console canvas (the rail is 88px wide), not the whole window. */}
             {clearedSnapshot && (
-                <div className="absolute bottom-6 left-6 z-50 animate-fade-up">
-                    <div className="glass-panel flex items-center gap-3 rounded-lg border border-line px-4 py-2.5">
+                <div className="pointer-events-none absolute bottom-6 left-[88px] right-0 z-50 flex justify-center animate-fade-up">
+                    <div className="glass-panel pointer-events-auto flex items-center gap-3 rounded-lg border border-line px-4 py-2.5">
                         <span className="text-sm text-ink-soft">{t('console.cleared')}</span>
                         <button onClick={onUndoClear} className="ui-btn-secondary px-3 py-1.5">
                             <Undo2 size={13} />
@@ -157,8 +158,14 @@ export const AppOverlays: React.FC<AppOverlaysProps> = ({
                 </div>
             )}
 
-            {/* Transient feedback for actions that happen in the background. */}
-            {notice && <NoticeToast notice={notice} onDismiss={onDismissNotice} />}
+            {/* Bottom-right feedback stack: transient notices and the background
+                task dock share one bottom-anchored column so they never collide. */}
+            <div className="pointer-events-none absolute bottom-6 right-6 z-50 flex flex-col items-end gap-2">
+                {notice && <NoticeToast notice={notice} onDismiss={onDismissNotice} />}
+                {!showWizard && bg.tasks.length > 0 && (
+                    <BackgroundDock tasks={bg.tasks} onNavigate={onNavigate} onDismiss={onDismissTask} />
+                )}
+            </div>
 
             {/* Close prompt: quit, park in the tray, or cancel; optionally remembered. */}
             {closeDialog && (
@@ -211,11 +218,6 @@ export const AppOverlays: React.FC<AppOverlaysProps> = ({
                         </div>
                     </div>
                 </div>
-            )}
-
-            {/* Background task dock: floating progress for every long-running task. */}
-            {!showWizard && bg.tasks.length > 0 && (
-                <BackgroundDock tasks={bg.tasks} onNavigate={onNavigate} onDismiss={onDismissTask} />
             )}
 
             {/* ComfyUI from-scratch install wizard. */}

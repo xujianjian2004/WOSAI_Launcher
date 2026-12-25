@@ -175,6 +175,72 @@ function detachedFixture(t, prefix) {
     return { g, fsp, pth, cnRoot, clone };
 }
 
+// Regression (BSAI-Qwen-Prompt-Enhancer): an interrupted checkout left the repo
+// without .git/index and missing a tracked file. Without an index every tracked
+// file looks deleted and the old content diff lazy-fetched every blob of a
+// blob:none partial clone until it timed out, dumping thousands of paths.
+test('update rebuilds a missing index and restores missing tracked files', async (t) => {
+    const { execFileSync } = require('node:child_process');
+    const fsp = require('node:fs');
+    const os = require('node:os');
+    const pth = require('node:path');
+    const g = (cwd, ...args) =>
+        execFileSync(
+            'git',
+            ['-c', 'user.email=t@t', '-c', 'user.name=t', '-c', 'commit.gpgSign=false', ...args],
+            { cwd, encoding: 'utf8', stdio: 'pipe' }
+        ).toString();
+
+    const tmp = fsp.mkdtempSync(pth.join(os.tmpdir(), 'cn-noindex-'));
+    t.after(() => fsp.rmSync(tmp, { recursive: true, force: true }));
+    const remote = pth.join(tmp, 'remote.git');
+    const seed = pth.join(tmp, 'seed');
+    const cnRoot = pth.join(tmp, 'install');
+    const nodesDir = pth.join(cnRoot, 'ComfyUI', 'custom_nodes');
+    const clone = pth.join(nodesDir, 'Plug');
+
+    execFileSync('git', ['init', '--bare', '--initial-branch=main', remote], { stdio: 'pipe' });
+    fsp.mkdirSync(seed, { recursive: true });
+    fsp.writeFileSync(pth.join(seed, 'a.py'), 'v1\n');
+    fsp.writeFileSync(pth.join(seed, 'b.py'), 'keep\n');
+    g(seed, 'init', '-b', 'main');
+    g(seed, 'add', '-A');
+    g(seed, 'commit', '-m', 'init');
+    g(seed, 'push', remote, 'main:main');
+    fsp.mkdirSync(nodesDir, { recursive: true });
+    g(tmp, 'clone', remote, clone);
+    // Upstream advances a.py; local stays on the old commit.
+    fsp.writeFileSync(pth.join(clone, 'a.py'), 'v2\n');
+    g(clone, 'add', '-A');
+    g(clone, 'commit', '-m', 'upstream');
+    g(clone, 'push', 'origin', 'main');
+    g(clone, 'reset', '--hard', 'HEAD~1');
+    // Simulate an interrupted checkout: no index, one tracked file missing,
+    // another still holding stale content, plus a genuine untracked user file
+    // that must survive.
+    fsp.rmSync(pth.join(clone, '.git', 'index'), { force: true });
+    fsp.rmSync(pth.join(clone, 'b.py'));
+    fsp.writeFileSync(pth.join(clone, 'a.py'), 'stale-before-interrupt\n');
+    fsp.writeFileSync(pth.join(clone, 'note.txt'), 'mine\n');
+
+    const logs = [];
+    const result = await cn.update({
+        comfyRoot: cnRoot,
+        gitExe: 'git',
+        pythonExe: null,
+        settings: {},
+        dirName: 'Plug',
+        onLog: (line) => logs.push(line)
+    });
+    assert.equal(result.ok, true);
+    assert.equal(result.changed, true);
+    assert.equal(fsp.readFileSync(pth.join(clone, 'a.py'), 'utf8').trim(), 'v2');
+    assert.equal(fsp.readFileSync(pth.join(clone, 'b.py'), 'utf8').trim(), 'keep');
+    assert.equal(fsp.readFileSync(pth.join(clone, 'note.txt'), 'utf8').trim(), 'mine');
+    assert.ok(logs.some((line) => line.includes('Rebuilt missing git index')));
+    assert.ok(logs.some((line) => line.includes('Restored 2 tracked file(s) to match HEAD')));
+});
+
 test('update re-attaches a detached HEAD repo to the default branch', async (t) => {
     const { g, fsp, pth, cnRoot, clone } = detachedFixture(t, 'cn-detach-');
     // Pin-style rewind to the first commit and detach.

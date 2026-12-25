@@ -57,6 +57,7 @@ export const HotkeyField: React.FC<{ label: string; value: string; onChange: (v:
                     type="button"
                     aria-label={t('settings.hotkeyClear')}
                     title={t('settings.hotkeyClear')}
+                    data-tip-placement="top"
                     onClick={() => onChange('')}
                     className="ui-icon-btn shrink-0"
                 >
@@ -133,6 +134,7 @@ export const LaunchPresetPanel: React.FC<{
                                     key={option.v || 'auto'}
                                     type="button"
                                     title={missing ? t('settings.lpMissingTip') : undefined}
+                                    data-tip-placement="top"
                                     onClick={() => set(group.key, option.v)}
                                     className={`whitespace-nowrap rounded-md border px-2 py-0.5 text-xs transition-colors duration-150 ${
                                         selected

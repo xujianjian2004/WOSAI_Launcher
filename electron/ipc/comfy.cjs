@@ -118,7 +118,7 @@ function teardownSession(killPidfileFor) {
 function registerComfyIpc(ctx) {
     deps = ctx;
     const { ipcMain } = require('electron');
-    const { sendLog, sendStatus, mergeWithSavedSettings, getComfyDir, describeEnvironment, psBridgeService } =
+    const { sendLog, sendStatus, mergeWithSavedSettings, getComfyDir, describeEnvironment, wosaiService } =
         ctx;
 
     // IPC Handlers
@@ -153,7 +153,7 @@ function registerComfyIpc(ctx) {
         starting = true;
 
         try {
-            if (await psBridgeService.isInstalling()) {
+            if (await wosaiService.isInstalling()) {
                 throw new Error('WOSAI-ComfyUI 正在安装或更新，请等待完成后再启动 ComfyUI。');
             }
             const effectiveSettings = mergeWithSavedSettings(settings);

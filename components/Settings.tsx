@@ -357,6 +357,7 @@ export const Settings: React.FC<SettingsProps> = ({ settings, onSave, onEnvChang
                                             onClick={() => handleSelectDir('comfyDir')}
                                             className="ui-icon-btn"
                                             title={t('settings.comfyDir')}
+                                            data-tip-placement="top"
                                             aria-label={t('settings.comfyDir')}
                                         >
                                             <Folder size={16} />
@@ -433,6 +434,7 @@ export const Settings: React.FC<SettingsProps> = ({ settings, onSave, onEnvChang
                                             disabled={detecting}
                                             className="ui-icon-btn shrink-0"
                                             title={t('settings.refreshDetection')}
+                                            data-tip-placement="top"
                                             aria-label={t('settings.refreshDetection')}
                                         >
                                             <RefreshCw
@@ -462,6 +464,7 @@ export const Settings: React.FC<SettingsProps> = ({ settings, onSave, onEnvChang
                                             onClick={() => handleSelectFile('pythonPath')}
                                             className="ui-icon-btn"
                                             title={t('settings.pythonPath')}
+                                            data-tip-placement="top"
                                             aria-label={t('settings.pythonPath')}
                                         >
                                             <Folder size={16} />
@@ -488,6 +491,7 @@ export const Settings: React.FC<SettingsProps> = ({ settings, onSave, onEnvChang
                                             onClick={() => handleSelectFile('gitPath')}
                                             className="ui-icon-btn"
                                             title={t('settings.gitPathOverride')}
+                                            data-tip-placement="top"
                                             aria-label={t('settings.gitPathOverride')}
                                         >
                                             <Folder size={16} />

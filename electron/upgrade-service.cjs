@@ -21,6 +21,10 @@
 const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
+const { gitProcessEnv } = require('./child-run.cjs');
+
+const MAX_STDOUT = 4 * 1024 * 1024;
+const MAX_STDERR = 256 * 1024;
 
 const PROTECTED_TOPLEVEL = new Set([
     '.git',
@@ -53,15 +57,17 @@ function run(cmd, args, opts = {}) {
             // Never let git block on an interactive credential prompt: without this a
             // dead/private origin hangs the whole upgrade (the cancel guard only runs
             // between phases, and the background dock would stay "切换中" forever).
-            env: { ...process.env, GIT_TERMINAL_PROMPT: '0', ...env }
+            env: gitProcessEnv({ GIT_TERMINAL_PROMPT: '0', ...env })
         });
         let stdout = '';
         let stderr = '';
         child.stdout.on('data', (d) => {
-            stdout += String(d);
+            // pip freeze stdout is parsed line by line; keep the head bounded.
+            if (stdout.length < MAX_STDOUT) stdout += String(d).slice(0, MAX_STDOUT - stdout.length);
         });
         child.stderr.on('data', (d) => {
-            stderr += String(d);
+            // Progress noise can be long; only the tail is needed for errors.
+            stderr = (stderr + String(d)).slice(-MAX_STDERR);
         });
         child.on('error', reject);
         child.on('close', (code) => {

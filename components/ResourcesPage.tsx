@@ -1,7 +1,7 @@
 import React from 'react';
 import { AppSettings } from '../types';
 import { useTranslation } from '../i18n';
-import { PSBridgeSettings } from './PSBridgeSettings';
+import { WosaiSettings } from './WosaiSettings';
 
 interface ResourcesPageProps {
     settings: AppSettings;
@@ -23,7 +23,7 @@ export const ResourcesPage: React.FC<ResourcesPageProps> = ({ settings, onViewLo
                 <span className="text-xs text-ink-faint">{t('resources.subtitle')}</span>
             </div>
 
-            <PSBridgeSettings settings={settings} onViewLogs={onViewLogs} />
+            <WosaiSettings settings={settings} onViewLogs={onViewLogs} />
         </div>
     );
 };

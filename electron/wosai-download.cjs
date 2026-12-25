@@ -9,7 +9,7 @@ const { Transform } = require('stream');
 const yauzl = require('yauzl');
 const extract = require('extract-zip');
 
-class BridgeError extends Error {
+class WosaiError extends Error {
     constructor(code, message, details = {}) {
         super(message);
         this.code = code;
@@ -18,7 +18,7 @@ class BridgeError extends Error {
 }
 
 const fail = (code, message) => {
-    throw new BridgeError(code, message);
+    throw new WosaiError(code, message);
 };
 const REPOSITORY = 'xujianjian2004/WOSAI-ComfyUI';
 const REPO_URL = `https://github.com/${REPOSITORY}`;
@@ -50,10 +50,10 @@ function responseFor(url, { allowHttp = false, timeoutMs = 30000, redirects = 5 
             return;
         }
         const request = (parsed.protocol === 'https:' ? https : http).get(parsed, {
-            headers: { 'User-Agent': 'WOSAI-Launcher-PS-Bridge', Accept: 'application/vnd.github+json' }
+            headers: { 'User-Agent': 'WOSAI-Launcher-WOSAI-Plugin', Accept: 'application/vnd.github+json' }
         });
         const timer = setTimeout(
-            () => request.destroy(new BridgeError('DOWNLOAD_TIMEOUT', 'Download timed out.')),
+            () => request.destroy(new WosaiError('DOWNLOAD_TIMEOUT', 'Download timed out.')),
             timeoutMs
         );
         request.on('error', (error) => {
@@ -66,7 +66,7 @@ function responseFor(url, { allowHttp = false, timeoutMs = 30000, redirects = 5 
                 clearTimeout(timer);
                 response.resume();
                 if (!response.headers.location || redirects <= 0) {
-                    reject(new BridgeError('DOWNLOAD_FAILED', 'Invalid or excessive download redirects.'));
+                    reject(new WosaiError('DOWNLOAD_FAILED', 'Invalid or excessive download redirects.'));
                     return;
                 }
                 let next;
@@ -75,7 +75,7 @@ function responseFor(url, { allowHttp = false, timeoutMs = 30000, redirects = 5 
                 } catch (_error) {
                     // A malformed Location header must reject, not throw inside the
                     // response callback (which would surface as an uncaught exception).
-                    reject(new BridgeError('DOWNLOAD_FAILED', 'Invalid download redirect URL.'));
+                    reject(new WosaiError('DOWNLOAD_FAILED', 'Invalid download redirect URL.'));
                     return;
                 }
                 responseFor(next, {
@@ -89,7 +89,7 @@ function responseFor(url, { allowHttp = false, timeoutMs = 30000, redirects = 5 
                     response.statusCode === 429 ||
                     (response.statusCode === 403 && response.headers['x-ratelimit-remaining'] === '0');
                 reject(
-                    new BridgeError(
+                    new WosaiError(
                         limited ? 'RATE_LIMITED' : 'DOWNLOAD_FAILED',
                         `HTTP ${response.statusCode}${limited ? ': GitHub rate limit reached; retry later.' : ''}`
                     )
@@ -134,7 +134,7 @@ async function download(url, destination, onProgress = () => {}, options) {
         transform(chunk, _encoding, callback) {
             received += chunk.length;
             if (received > limit) {
-                callback(new BridgeError('ARCHIVE_INVALID', 'Archive exceeds 64 MiB.'));
+                callback(new WosaiError('ARCHIVE_INVALID', 'Archive exceeds 64 MiB.'));
                 return;
             }
             const percent = total ? Math.min(100, Math.floor((received * 100) / total)) : undefined;
@@ -178,7 +178,7 @@ async function validateZip(zipPath, sha) {
     await new Promise((resolve, reject) => {
         yauzl.open(zipPath, { lazyEntries: true, strictFileNames: true }, (error, zip) => {
             if (error) {
-                reject(new BridgeError('ARCHIVE_INVALID', error.message));
+                reject(new WosaiError('ARCHIVE_INVALID', error.message));
                 return;
             }
             let expanded = 0;
@@ -188,7 +188,7 @@ async function validateZip(zipPath, sha) {
             const directories = new Set();
             const abort = (message) => {
                 zip.close();
-                reject(new BridgeError('ARCHIVE_INVALID', message));
+                reject(new WosaiError('ARCHIVE_INVALID', message));
             };
             zip.on('error', (error) => abort(error.message));
             zip.on('entry', (entry) => {
@@ -245,7 +245,7 @@ async function extractArchive(zipPath, directory, sha) {
 }
 
 module.exports = {
-    BridgeError,
+    WosaiError,
     fail,
     REPOSITORY,
     REPO_URL,

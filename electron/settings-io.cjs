@@ -74,7 +74,7 @@ function buildExport(settings) {
 // caller when absent).
 
 const CONTROL_CHARS = /[\u0000-\u001F\u007F\u2028\u2029]/g;
-const PATH_FIELDS = ['comfyDir', 'pythonPath', 'gitPath', 'modelsPath', 'psPluginPath'];
+const PATH_FIELDS = ['comfyDir', 'pythonPath', 'gitPath', 'modelsPath', 'wosaiPluginPath'];
 const URL_FIELDS = ['githubMirrorUrl', 'pypiMirrorUrl', 'hfMirrorUrl', 'proxyUrl'];
 const BOOL_FIELDS = [
     'useGithubMirror',

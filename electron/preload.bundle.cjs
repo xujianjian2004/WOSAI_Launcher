@@ -76,10 +76,10 @@ const { INVOKE_METHODS, EVENTS } = (function () {
       runBackup: 'backup-run',
       cancelBackup: 'backup-cancel',
   
-      // WOSAI-ComfyUI plugin bridge
-      getPSBridgeStatus: 'get-ps-bridge-status',
-      updatePSBridge: 'update-ps-bridge',
-      openPSBridgeDirectory: 'open-ps-bridge-directory',
+      // WOSAI-ComfyUI plugin service
+      getWosaiStatus: 'get-wosai-status',
+      updateWosai: 'update-wosai',
+      openWosaiDirectory: 'open-wosai-directory',
   
       // Custom nodes (extensions)
       listCustomNodes: 'custom-nodes-list',
@@ -99,6 +99,14 @@ const { INVOKE_METHODS, EVENTS } = (function () {
       maximizeWindow: 'maximize-window',
       closeWindow: 'close-window',
       windowCloseAction: 'window-close-action',
+  
+      // Desktop always-on-top float window
+      getFloatWindow: 'float-window-get',
+      setFloatWindow: 'float-window-set',
+      syncFloatWindow: 'float-window-sync',
+      resizeFloatWindow: 'float-window-resize',
+      focusMainWindow: 'float-window-focus-main',
+      closeFloatWindow: 'float-window-close',
   
       // Version switch maintenance script
       runUpdateScript: 'run-update-script',
@@ -193,8 +201,11 @@ const { INVOKE_METHODS, EVENTS } = (function () {
       onSnapshotTask: 'snapshot-task',
       onEnvTask: 'env-task',
       onComfyStatus: 'comfy-status',
-      onPSBridgeProgress: 'ps-bridge-progress',
+      onWosaiProgress: 'wosai-progress',
       onExtensionInstallProgress: 'extension-install-progress',
+      onExtensionUpdateProgress: 'extension-update-progress',
+      onFloatWindowState: 'float-window-state',
+      onFloatSync: 'float-sync',
       onCloseRequested: 'close-requested',
       onInstallLog: 'install-log',
       onInstallProgress: 'install-progress',

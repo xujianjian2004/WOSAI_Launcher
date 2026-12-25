@@ -26,6 +26,7 @@ export const EnvSwitcher: React.FC<{
                 onBlur={() => window.setTimeout(() => setOpen(false), 140)}
                 className="flex items-center gap-1.5 rounded-md border border-line bg-surface-card px-2 py-1 text-[11px] text-ink-soft transition-colors hover:border-brand"
                 title={t('env.title')}
+                data-tip-placement="top"
             >
                 <Boxes size={12} className="text-ink-faint" />
                 <span className="max-w-[120px] truncate">{active.name}</span>

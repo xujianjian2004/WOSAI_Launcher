@@ -1,4 +1,4 @@
-// Render guard, launcher self-update, remote announcements and PSBridge.
+// Render guard, launcher self-update, remote announcements and WosaiPlugin.
 
 // ── Render guard (GPU crash recovery) ───────────────────────────────────────
 export type RenderMode = 'auto' | 'compat' | 'safe';
@@ -50,7 +50,7 @@ export interface AnnouncementItem {
     level: 'info' | 'warning' | 'critical';
 }
 
-export interface PSBridgeProgress {
+export interface WosaiProgress {
     stage:
         | 'checking'
         | 'resolving'
@@ -64,7 +64,7 @@ export interface PSBridgeProgress {
     percent?: number;
 }
 
-export interface PSBridgeResult {
+export interface WosaiResult {
     success: boolean;
     code: string;
     message?: string;
@@ -75,7 +75,7 @@ export interface PSBridgeResult {
     retainedPath?: string;
 }
 
-export interface PSBridgeStatus {
+export interface WosaiStatus {
     state: 'notInstalled' | 'installed' | 'blocked' | 'busy';
     code: string;
     canUpdate: boolean;
@@ -87,6 +87,6 @@ export interface PSBridgeStatus {
     externalInstall?: boolean;
     externalVersion?: string | null;
     message?: string;
-    progress?: PSBridgeProgress;
-    lastResult?: PSBridgeResult;
+    progress?: WosaiProgress;
+    lastResult?: WosaiResult;
 }

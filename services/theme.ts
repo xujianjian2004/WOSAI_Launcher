@@ -100,15 +100,20 @@ const DAY_THEMES: ThemeDefinition[] = [
         id: 'sunset',
         labelKey: 'sunset',
         base: 'dark',
+        // 落日橙 — one warm hue (17.5°) with a measured S/L ladder:
+        // surfaces S 58→54→44→34% (L 10→15→17→27%), text/muted S 9–10%,
+        // brand fill S 63% L 46% with a white label (AA 4.55:1). Every filled
+        // or selected control shares this single orange instead of mixing
+        // bright #F2703A with darker selection variants.
         anchors: {
-            page: '#2A140B',
-            rail: '#391C11',
+            page: '#28130B',
+            rail: '#3B1E12',
             card: '#3E2318',
             border: '#5C3B2D',
-            text: '#EFEDEC',
+            text: '#EFECEC',
             muted: '#B1A5A0',
-            brand: '#F2703A',
-            onBrand: '#220D04'
+            brand: '#BF572B',
+            onBrand: '#FFFFFF'
         }
     },
     {

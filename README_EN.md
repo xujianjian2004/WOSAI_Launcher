@@ -169,7 +169,7 @@ You can also double-click `wosai-launcher.bat` in the repository root: it starts
 ### Tests
 
 ```bash
-npm test                      # the whole suite: 489 tests
+npm test                      # the whole suite: 499 tests
 node --test scripts/*.test.cjs  # same thing
 ```
 
@@ -182,7 +182,7 @@ node --test scripts/*.test.cjs  # same thing
 | `custom-nodes-updates.test.cjs`                       | Multi-source ls-remote fallback, unreachable detection, detached-HEAD update re-attaches to the default branch                     |
 | `pip-queue.test.cjs`, `maintenance-guards.test.cjs`   | Shared dependency-env mutex (FIFO / queueing / release), core-sync vs extension-update exclusion, kernel-upgrade single-flight     |
 | `git-meta.test.cjs`                                   | Direct git metadata reads (loose / packed / delta / paragraph folding)                                                             |
-| `ps-bridge-service.test.cjs`                          | WOSAI-ComfyUI install, adoption of manual installs, verification, ZIP extraction                                                   |
+| `wosai-service.test.cjs`                              | WOSAI-ComfyUI install, adoption of manual installs, verification, ZIP extraction                                                   |
 | `env-service.test.cjs`                                | pip operations, version lookup, requirements parsing                                                                               |
 | `backup-service.test.cjs`                             | Backup / restore / migrate and the pre-checks                                                                                      |
 | `hardware-stats.test.cjs`                             | Hardware sampling and degradation                                                                                                  |
@@ -301,7 +301,7 @@ electron/            main process (CommonJS)
   cli.cjs              headless CLI (--wosai-cli, JSON + exit codes)
   net-fetch.cjs        main-process fetch honouring the session proxy
   hardware-stats.cjs   CPU / VRAM / memory / disk / GPU
-  ps-bridge-service.cjs     WOSAI node install and update
+  wosai-service.cjs     WOSAI node install and update
   encoding.cjs         log decoding and character sanitising
   comfy-launch.cjs     launch arguments and environment builder
   comfy-probe.cjs      readiness probe (/system_stats + port ownership)

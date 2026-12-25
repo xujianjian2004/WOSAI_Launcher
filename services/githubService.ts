@@ -10,7 +10,7 @@ const emptySettings: AppSettings = {
     gitPath: '',
     customArgs: '',
     useGitHubProxy: false,
-    psPluginPath: '',
+    wosaiPluginPath: '',
     useGithubMirror: false,
     githubMirrorUrl: '',
     githubToken: '',
@@ -142,8 +142,8 @@ function githubHeaders(settings: AppSettings): Record<string, string> {
 function githubStatusError(status: number, settings: AppSettings): string {
     if (status === 403 || status === 429) {
         return (settings.githubToken || '').trim()
-            ? 'GitHub API 限流或拒绝访问（403/429），请检查 Token 是否有效'
-            : '已触发 GitHub 匿名访问限流，请约 1 小时后重试，或在「设置 · 网络」配置 GitHub Token 提升限额';
+            ? 'GitHub API 限流或拒绝访问（403/429），检查 Token 是否有效'
+            : 'GitHub 匿名请求已达限额，约 1 小时后重试，或在「设置 · 网络」配置 Token';
     }
     return `GitHub API ${status}`;
 }
@@ -291,7 +291,7 @@ async function fetchStableFromGitHub(settings: AppSettings): Promise<VersionInfo
         const releasesResponse = await fetchWithTimeout(`${BASE_URL}/releases?per_page=100`, { headers });
         if (!releasesResponse.ok) throw new Error(githubStatusError(releasesResponse.status, settings));
         const releases = await releasesResponse.json();
-        if (!Array.isArray(releases)) throw new Error('GitHub API 返回结构异常');
+        if (!Array.isArray(releases)) throw new Error('GitHub API 返回格式异常');
 
         const tagsResponse = await fetchWithTimeout(`${BASE_URL}/tags?per_page=100`, { headers });
         const tags = tagsResponse.ok ? await tagsResponse.json() : [];
@@ -327,7 +327,7 @@ async function fetchStableFromGitHub(settings: AppSettings): Promise<VersionInfo
             {
                 id: 'Error',
                 fullId: '',
-                message: `Failed to fetch stable versions: ${error instanceof Error ? error.message : 'Unknown'}`,
+                message: error instanceof Error ? error.message : String(error),
                 date: new Date().toLocaleTimeString(),
                 type: 'stable'
             }
@@ -364,7 +364,7 @@ async function fetchStableFromLocalTags(settings: AppSettings): Promise<VersionI
             {
                 id: 'Error',
                 fullId: '',
-                message: `Failed to read local tags: ${error instanceof Error ? error.message : 'Unknown'}`,
+                message: error instanceof Error ? error.message : String(error),
                 date: new Date().toLocaleTimeString(),
                 type: 'stable'
             }
@@ -471,7 +471,7 @@ async function fetchDevFromGitHub(settings: AppSettings): Promise<VersionInfo[]>
             {
                 id: 'Error',
                 fullId: '',
-                message: `Failed to fetch dev versions: ${error instanceof Error ? error.message : 'Unknown'}`,
+                message: error instanceof Error ? error.message : String(error),
                 date: new Date().toLocaleTimeString(),
                 type: 'dev'
             }

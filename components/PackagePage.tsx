@@ -15,26 +15,32 @@ interface PackagePageProps {
     compactTop?: boolean;
 }
 
-const SAMPLE = JSON.stringify(
-    {
-        manifest_version: 1,
-        id: 'example.pack',
-        name: '示例整合包',
-        items: [
-            {
-                id: 'p1',
-                kind: 'plugin',
-                title: 'ComfyUI-Manager',
-                action: 'install',
-                url: 'https://github.com/ltdrdata/ComfyUI-Manager',
-                spec: 'https://github.com/ltdrdata/ComfyUI-Manager'
-            },
-            { id: 'd1', kind: 'dependency', title: '额外依赖', packages: [{ spec: 'pillow>=10.0' }] }
-        ]
-    },
-    null,
-    2
-);
+const buildSample = (t: (key: string) => string) =>
+    JSON.stringify(
+        {
+            manifest_version: 1,
+            id: 'example.pack',
+            name: t('package.sampleName'),
+            items: [
+                {
+                    id: 'p1',
+                    kind: 'plugin',
+                    title: 'ComfyUI-Manager',
+                    action: 'install',
+                    url: 'https://github.com/ltdrdata/ComfyUI-Manager',
+                    spec: 'https://github.com/ltdrdata/ComfyUI-Manager'
+                },
+                {
+                    id: 'd1',
+                    kind: 'dependency',
+                    title: t('package.sampleDependency'),
+                    packages: [{ spec: 'pillow>=10.0' }]
+                }
+            ]
+        },
+        null,
+        2
+    );
 
 const STATUS_META: Record<string, { icon: typeof CheckCircle2; cls: string }> = {
     satisfied: { icon: CheckCircle2, cls: 'text-green-400' },
@@ -118,7 +124,7 @@ export const PackagePage: React.FC<PackagePageProps> = ({ onNotify, compactTop }
                         >
                             <FileJson size={14} /> {t('package.loadFile')}
                         </button>
-                        <button onClick={() => setRaw(SAMPLE)} className="ui-btn-ghost px-3 py-1.5">
+                        <button onClick={() => setRaw(buildSample(t))} className="ui-btn-ghost px-3 py-1.5">
                             {t('package.useSample')}
                         </button>
                         <input

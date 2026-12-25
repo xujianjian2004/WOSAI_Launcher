@@ -150,7 +150,7 @@ test('start-comfy / stop-comfy state machine keeps failure state and hides inten
             python: { executable: fakePython, source: 'portable' },
             git: { executable: 'git.exe', source: 'system' }
         }),
-        psBridgeService: { isInstalling: async () => false }
+        wosaiService: { isInstalling: async () => false }
     });
 
     const startHandler = handlers.get('start-comfy');
@@ -242,7 +242,7 @@ test('open-terminal uses a distinct staging folder per invocation', async (t) =>
             python: { executable: path.join(comfyDir, 'python_embeded', 'python.exe'), source: 'portable' },
             git: { executable: 'git.exe', source: 'system' }
         }),
-        psBridgeService: { isInstalling: async () => false }
+        wosaiService: { isInstalling: async () => false }
     });
 
     const openTerminal = handlers.get('open-terminal');

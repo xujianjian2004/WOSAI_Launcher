@@ -28,6 +28,7 @@ const path = require('path');
 const fs = require('fs');
 const { spawn, execFile } = require('child_process');
 const { createLineDecoder } = require('./encoding.cjs');
+const { gitProcessEnv } = require('./child-run.cjs');
 
 const COMFY_REPO = 'https://github.com/comfyanonymous/ComfyUI.git';
 // GitHub is unreachable or slow from some networks, so a clone walks through
@@ -103,14 +104,13 @@ function run(exe, args, { cwd, timeoutMs = 120000, idleTimeoutMs = 0, onLog = ()
         try {
             child = spawn(exe, args, {
                 cwd,
-                env: {
-                    ...process.env,
+                env: gitProcessEnv({
                     PYTHONUTF8: '1',
                     PYTHONIOENCODING: 'utf-8',
                     GIT_TERMINAL_PROMPT: '0',
                     GIT_CONFIG_NOSYSTEM: '1',
                     GCM_INTERACTIVE: 'never'
-                },
+                }),
                 windowsHide: true,
                 shell: false,
                 stdio: ['ignore', 'pipe', 'pipe']
@@ -366,13 +366,26 @@ async function installComfyUI({
             onLog(`[Install] 克隆 (${index + 1}/${candidates.length})：${candidate}`);
             const idleTimeout = /github\.com/i.test(candidate) && candidate === COMFY_REPO ? 60000 : 90000;
             try {
-                await runCommand(gitExe, ['clone', '--progress', '--depth', '1', candidate, staging], {
-                    cwd: root,
-                    timeoutMs: 900000,
-                    idleTimeoutMs: idleTimeout,
-                    onLog: cloneLog,
-                    token
-                });
+                await runCommand(
+                    gitExe,
+                    [
+                        'clone',
+                        '--progress',
+                        '--depth',
+                        '1',
+                        '--no-tags',
+                        '--single-branch',
+                        candidate,
+                        staging
+                    ],
+                    {
+                        cwd: root,
+                        timeoutMs: 900000,
+                        idleTimeoutMs: idleTimeout,
+                        onLog: cloneLog,
+                        token
+                    }
+                );
                 cloned = true;
             } catch (error) {
                 if (error.code === 'CANCELLED') throw error;

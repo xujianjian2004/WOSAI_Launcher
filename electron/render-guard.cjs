@@ -232,7 +232,10 @@ function setMode(launcherDir, mode) {
         lastReason: REASON.user, // a manual pick must not be treated as a crash
         cleanCount: 0,
         sinceMode: normalized,
-        phase: prior.phase || 'clean',
+        // A stale 'crashed' phase would make finish() re-flag the next exit as a
+        // graphics crash, overriding the user's explicit reset on the next boot.
+        phase: 'clean',
+        crashDetail: undefined,
         updatedAt: new Date().toISOString()
     });
     runtime.mode = normalized;

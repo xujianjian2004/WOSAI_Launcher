@@ -116,6 +116,7 @@ export const ExtensionRow: React.FC<{
                                 disabled={Boolean(busy)}
                                 className="ui-btn-ghost whitespace-nowrap px-2 py-1 text-[12px] font-medium text-statusDanger hover:text-statusDanger"
                                 title={t('extensions.hasUpdate')}
+                                data-tip-placement="top"
                             >
                                 {updating ? <Loader2 size={12} className="animate-spin" /> : null}
                                 {t('extensions.update')}
@@ -152,6 +153,7 @@ export const ExtensionRow: React.FC<{
                     disabled={Boolean(busy)}
                     className="ui-btn-ghost px-2 py-1 text-[11px] text-ink-muted hover:text-statusDanger"
                     title={t('extensions.uninstall')}
+                    data-tip-placement="top"
                 >
                     {removing ? <Loader2 size={12} className="animate-spin" /> : <Trash2 size={12} />}
                 </button>

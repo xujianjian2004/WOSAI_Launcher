@@ -2,10 +2,10 @@
 
 /**
  * Register the whole IPC surface from one place: builds the shared context
- * (settings/env helpers, PS-bridge service, busy flags) and hands it to each
+ * (settings/env helpers, WOSAI plugin service, busy flags) and hands it to each
  * domain registrar. Keeps main.cjs focused on app lifecycle.
  */
-const { createPSBridgeService } = require('./ps-bridge-service.cjs');
+const { createWosaiService } = require('./wosai-service.cjs');
 const registerWindowIpc = require('./ipc/window.cjs');
 const registerSettingsIpc = require('./ipc/settings.cjs');
 const registerEnvIpc = require('./ipc/env.cjs');
@@ -24,6 +24,7 @@ const registerWorkflowIpc = require('./ipc/workflow.cjs');
 const registerModelToolsIpc = require('./ipc/modeltools.cjs');
 const registerKernelUpgradeIpc = require('./ipc/kernel-upgrade.cjs');
 const registerSnapshotIpc = require('./ipc/snapshot.cjs');
+const registerFloatWindowIpc = require('./ipc/float-window.cjs');
 
 function bootstrapIpc(base) {
     const {
@@ -37,6 +38,7 @@ function bootstrapIpc(base) {
         resolvePythonForSettings,
         configPath,
         comfyIpc,
+        floatWindow,
         getMainWindow,
         applyGitSafeDir,
         rememberWindowBackground,
@@ -48,14 +50,14 @@ function bootstrapIpc(base) {
     } = base;
 
     // WOSAI-ComfyUI plugin installation (public main source snapshots only).
-    const psBridgeService = createPSBridgeService({
+    const wosaiService = createWosaiService({
         getRoot: getComfyDir,
         getSettings,
         isComfyRunning: () => comfyIpc.isRunning(),
         log: (message) => sendLog(message, 'system'),
         onProgress: (progress) => {
             const win = getMainWindow();
-            if (win && !win.isDestroyed()) win.webContents.send('ps-bridge-progress', progress);
+            if (win && !win.isDestroyed()) win.webContents.send('wosai-progress', progress);
         }
     });
 
@@ -69,7 +71,8 @@ function bootstrapIpc(base) {
         describeEnvironment,
         resolvePythonForSettings,
         configPath,
-        psBridgeService,
+        floatWindow,
+        wosaiService,
         isComfyRunning: () => comfyIpc.isRunning(),
         getRuntimePort: () => comfyIpc.getRuntimePort(),
         applyGitSafeDir,
@@ -105,11 +108,12 @@ function bootstrapIpc(base) {
         registerWorkflowIpc,
         registerModelToolsIpc,
         registerKernelUpgradeIpc,
-        registerSnapshotIpc
+        registerSnapshotIpc,
+        registerFloatWindowIpc
     ];
     for (const register of registrars) register(ipcContext);
 
-    return { psBridgeService };
+    return { wosaiService };
 }
 
 module.exports = { bootstrapIpc };

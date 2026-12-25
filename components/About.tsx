@@ -150,7 +150,7 @@ export const About: React.FC<AboutProps> = ({ version }) => {
                                 onMouseLeave={() => card.qr && setQr(null)}
                                 onFocus={() => card.qr && setQr(card.id)}
                                 onBlur={() => card.qr && setQr(null)}
-                                className="flex w-full items-center gap-2.5 rounded-lg border border-line bg-surface-card px-3 py-3 text-left transition-[background-color,border-color] duration-150 hover:border-brand hover:bg-wash"
+                                className="flex w-full items-center gap-2.5 rounded-lg border border-line bg-surface-card px-3 py-3 text-left transition-[background-color,border-color] duration-150 hover:border-brand hover:bg-brandSoft"
                             >
                                 <span className="shrink-0 text-ink-muted">{card.icon}</span>
                                 <span className="min-w-0 flex-1">

@@ -5,7 +5,7 @@
     "customArgs": "",
     "launchPreset": null,
     "useGitHubProxy": false,
-    "psPluginPath": "",
+    "wosaiPluginPath": "",
     "modelsPath": "",
     "modelLibraries": [],
     "useGithubMirror": false,

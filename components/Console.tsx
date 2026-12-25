@@ -308,6 +308,7 @@ export const Console: React.FC<ConsoleProps> = ({
                         disabled={!logs.length}
                         className={`ui-btn-secondary h-8 px-3 ${logs.length ? '' : 'opacity-45 cursor-not-allowed'}`}
                         title={t('console.exportTip')}
+                        data-tip-placement="top"
                     >
                         <Download size={13} />
                         {t('console.export')}
@@ -322,6 +323,7 @@ export const Console: React.FC<ConsoleProps> = ({
                                 : 'bg-surface-card border-line text-ink-faint cursor-not-allowed'
                         }`}
                         title={t('console.stop')}
+                        data-tip-placement="top"
                     >
                         <Square size={12} fill={isRunning ? 'currentColor' : 'none'} />
                         {t('console.stopShort')}
@@ -336,6 +338,7 @@ export const Console: React.FC<ConsoleProps> = ({
                                 : 'bg-surface-card border-line text-ink-faint cursor-not-allowed'
                         }`}
                         title={t('console.start')}
+                        data-tip-placement="top"
                     >
                         <Play size={12} fill={!isRunning ? 'currentColor' : 'none'} />
                         {t('console.startShort')}
@@ -348,6 +351,7 @@ export const Console: React.FC<ConsoleProps> = ({
                         onClick={onOpenCmd}
                         className="ui-icon-btn"
                         title={t('console.openTerminal')}
+                        data-tip-placement="top"
                         aria-label={t('console.openTerminal')}
                     >
                         <Terminal size={15} />
@@ -358,6 +362,7 @@ export const Console: React.FC<ConsoleProps> = ({
                         disabled={!logs.length}
                         className="ui-icon-btn"
                         title={t('console.clearTip')}
+                        data-tip-placement="top"
                         aria-label={t('console.clear')}
                     >
                         <Trash2 size={15} />
@@ -394,6 +399,7 @@ export const Console: React.FC<ConsoleProps> = ({
                                             ? t('console.portKillConfirm')
                                             : t('console.portKill')
                                     }
+                                    data-tip-placement="top"
                                 >
                                     {pendingKill === owner.pid
                                         ? t('console.portKillConfirm')
@@ -405,6 +411,7 @@ export const Console: React.FC<ConsoleProps> = ({
                         onClick={() => void refreshPort()}
                         className="ui-icon-btn ml-auto shrink-0"
                         title={t('console.portRefresh')}
+                        data-tip-placement="top"
                         aria-label={t('console.portRefresh')}
                         disabled={probingPort}
                     >
@@ -465,6 +472,7 @@ export const Console: React.FC<ConsoleProps> = ({
                                 onClick={() => !exporting && !bundling && setShowExport(false)}
                                 className="text-ink-faint hover:text-ink-soft transition-colors"
                                 title={t('common.cancel')}
+                                data-tip-placement="top"
                                 aria-label={t('common.cancel')}
                             >
                                 <X size={16} />

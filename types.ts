@@ -4,7 +4,7 @@
 // - ./types/app          settings, environments, extensions, workflows
 // - ./types/environment  Python packages, backups, dependencies, hardware
 // - ./types/install      install wizard and package manifest update
-// - ./types/runtime      render guard, self-update, announcements, PSBridge
+// - ./types/runtime      render guard, self-update, announcements, WosaiPlugin
 import './types/electronApi';
 
 export * from './types/app';

@@ -417,6 +417,7 @@ export const InstalledExtensions: React.FC<{
                         disabled={Boolean(busy) || depsLoading}
                         className="ui-btn-secondary px-3 py-1.5"
                         title={t('extensions.depsTip')}
+                        data-tip-placement="top"
                     >
                         {depsLoading ? (
                             <Loader2 size={13} className="animate-spin" />
@@ -440,6 +441,7 @@ export const InstalledExtensions: React.FC<{
                                 ? t('extensions.updateAllTip', { count: behindNodes.length })
                                 : t('extensions.noUpdates')
                         }
+                        data-tip-placement="top"
                     >
                         {busy === 'bulk' ? (
                             <Loader2 size={13} className="animate-spin" />

@@ -36,6 +36,50 @@ function renameWithRetry(from, to, attempts = 6) {
     throw lastError;
 }
 
+/**
+ * Environment for Git (and pip) child processes. Packing large repos is the
+ * biggest memory spike; one pack thread plus disabled auto-gc keeps clone/fetch
+ * bounded without changing fetched objects. Existing user GIT_CONFIG_* wins.
+ */
+function gitProcessEnv(extra = {}) {
+    const base = { ...process.env };
+    if (!base.GIT_CONFIG_COUNT && !base.GIT_CONFIG_PARAMETERS) {
+        Object.assign(base, {
+            GIT_CONFIG_COUNT: '2',
+            GIT_CONFIG_KEY_0: 'pack.threads',
+            GIT_CONFIG_VALUE_0: '1',
+            GIT_CONFIG_KEY_1: 'gc.auto',
+            GIT_CONFIG_VALUE_1: '0'
+        });
+    }
+    return { ...base, ...extra };
+}
+
+const OUTPUT_LIMIT = 256 * 1024;
+
+function formatBudget(ms) {
+    return ms >= 1000 ? `${Math.round(ms / 1000)}s` : `${ms}ms`;
+}
+
+/**
+ * Git errors often start with one reason line ("error: ... would be
+ * overwritten") followed by thousands of file names. Surface the reason plus a
+ * few examples instead of dumping the whole list into the log.
+ */
+function summarizeOutput(output, fallback) {
+    const text = String(output || '').trim();
+    if (!text) return fallback;
+    if (text.length <= 4000) return text;
+    const lines = text.split(/\r?\n/);
+    let start = lines.findIndex((line) => /^\s*(fatal|error):/i.test(line));
+    if (start < 0) start = 0;
+    const snippet = lines
+        .slice(start, start + 6)
+        .map((line) => (line.length > 240 ? `${line.slice(0, 240)}…` : line));
+    const omitted = lines.length - snippet.length;
+    return omitted > 0 ? `${snippet.join('\n')}\n… (${omitted} more lines)` : snippet.join('\n');
+}
+
 function run(exe, args, { cwd, timeoutMs = 120000, idleTimeoutMs = 0, onLog = () => {} } = {}) {
     return new Promise((resolve, reject) => {
         if (!exe) {
@@ -44,13 +88,12 @@ function run(exe, args, { cwd, timeoutMs = 120000, idleTimeoutMs = 0, onLog = ()
         }
         const child = spawn(exe, args, {
             cwd,
-            env: {
-                ...process.env,
+            env: gitProcessEnv({
                 PYTHONUTF8: '1',
                 PYTHONIOENCODING: 'utf-8',
                 GIT_TERMINAL_PROMPT: '0',
                 GCM_INTERACTIVE: 'never'
-            },
+            }),
             windowsHide: true,
             shell: false,
             stdio: ['ignore', 'pipe', 'pipe']
@@ -73,7 +116,12 @@ function run(exe, args, { cwd, timeoutMs = 120000, idleTimeoutMs = 0, onLog = ()
         const abort = (code) => {
             timedOut = true;
             child.kill();
-            const error = new Error((output || '').trim() || code);
+            const prefix =
+                code === 'IDLE_TIMEOUT'
+                    ? `No output for ${formatBudget(idleTimeoutMs)}`
+                    : `Timed out after ${formatBudget(timeoutMs)}`;
+            const detail = summarizeOutput(output, '');
+            const error = new Error(detail ? `${prefix}\n${detail}` : prefix);
             error.code = code;
             finish(error);
         };
@@ -87,7 +135,7 @@ function run(exe, args, { cwd, timeoutMs = 120000, idleTimeoutMs = 0, onLog = ()
             const decoder = createLineDecoder();
             const append = (line) => {
                 lastOutput = Date.now();
-                output = (output + line + '\n').slice(-65536);
+                output = (output + line + '\n').slice(-OUTPUT_LIMIT);
                 onLog(line);
             };
             stream.on('data', (data) => decoder.push(data).forEach(append));
@@ -100,7 +148,7 @@ function run(exe, args, { cwd, timeoutMs = 120000, idleTimeoutMs = 0, onLog = ()
                 return;
             }
             const reason = timedOut ? 'PROCESS_TIMEOUT' : `PROCESS_FAILED_${code}`;
-            const error = new Error((output || '').trim() || reason);
+            const error = new Error(summarizeOutput(output, reason));
             error.code = reason;
             finish(error);
         });
@@ -144,4 +192,13 @@ async function mapLimit(items, limit, worker) {
     return results;
 }
 
-module.exports = { fail, renameWithRetry, run, readRemoteUrl, formatDate, mapLimit };
+module.exports = {
+    fail,
+    renameWithRetry,
+    gitProcessEnv,
+    run,
+    summarizeOutput,
+    readRemoteUrl,
+    formatDate,
+    mapLimit
+};

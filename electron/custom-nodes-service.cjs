@@ -173,6 +173,51 @@ function gitLines(text) {
         .filter((line) => line && !/^warning:/i.test(line) && !/^hint:/i.test(line));
 }
 
+/**
+ * An interrupted clone/checkout can leave a repo without `.git/index`. Every
+ * tracked file then looks deleted, and content-based diffs on partial clones
+ * (blob:none) try to lazy-fetch every blob. Rebuild the index from HEAD
+ * without touching the working tree; returns true when a rebuild happened.
+ */
+async function rebuildMissingIndex({ gitExe, target }) {
+    const gitDir = path.join(target, '.git');
+    try {
+        if (!fs.statSync(gitDir).isDirectory()) return false;
+    } catch (_error) {
+        return false;
+    }
+    if (fs.existsSync(path.join(gitDir, 'index'))) return false;
+    await run(gitExe, ['-C', target, 'read-tree', 'HEAD'], { timeoutMs: 60000 });
+    return true;
+}
+
+/** Restore paths from the index in argv-sized chunks. */
+async function checkoutPaths({ gitExe, target, files, timeoutMs = 120000 }) {
+    for (let i = 0; i < files.length; i += 100) {
+        await run(
+            gitExe,
+            ['--literal-pathspecs', '-C', target, 'checkout', '--', ...files.slice(i, i + 100)],
+            { timeoutMs }
+        );
+    }
+}
+
+/** Split `git diff --name-status` output into deleted and modified paths. */
+function splitDiffStatus(text) {
+    const deleted = [];
+    const modified = [];
+    for (const line of gitLines(text)) {
+        const tab = line.indexOf('\t');
+        if (tab < 0) continue;
+        const status = line.slice(0, tab).trim();
+        const file = line.slice(tab + 1);
+        if (!file) continue;
+        if (status.startsWith('D')) deleted.push(file);
+        else modified.push(file);
+    }
+    return { deleted, modified };
+}
+
 /** Resolve a node directory from an untrusted name without escaping custom_nodes. */
 function resolveNode(root, dirName) {
     if (
@@ -462,40 +507,101 @@ async function resolveRemoteDefaultBranch(gitExe, dir) {
     return '';
 }
 
-async function update({ comfyRoot, gitExe, pythonExe, settings, dirName, onLog = () => {} }) {
+async function update({
+    comfyRoot,
+    gitExe,
+    pythonExe,
+    settings,
+    dirName,
+    onLog = () => {},
+    onProgress = () => {}
+}) {
     if (!gitExe) fail('MISSING_GIT', 'Git is required to update extensions');
     const root = nodesDir(comfyRoot);
     const target = resolveNode(root, dirName);
     if (!fs.existsSync(path.join(target, '.git'))) fail('NOT_GIT', 'This extension is not a git repository');
+    onProgress({ stage: 'prepare', percent: 8 });
 
     // `git status` also reports stale stat entries and untracked scratch files
     // (__pycache__, generated dirs). Neither can be damaged by a fast-forward, yet
     // both used to block every update, so only real edits against HEAD count now.
+    // A repo left without an index by an interrupted checkout is rebuilt from
+    // HEAD first, otherwise every tracked file would look deleted.
+    const repairedIndex = await rebuildMissingIndex({ gitExe, target });
+    if (repairedIndex) onLog('[Extensions] Rebuilt missing git index from HEAD');
     try {
         await run(gitExe, ['-C', target, 'update-index', '--refresh'], { timeoutMs: 60000 });
     } catch (_error) {
         /* refresh is best effort */
     }
 
-    const changedFiles = gitLines(
-        await run(gitExe, ['-C', target, 'diff', 'HEAD', '--ignore-cr-at-eol', '--name-only'], {
-            timeoutMs: 60000
-        })
+    // `--name-status` compares object ids and never reads blob contents, so a
+    // partial clone (blob:none) does not lazy-fetch the world here. Reading
+    // contents is bounded to the small CRLF re-check below.
+    const { deleted, modified } = splitDiffStatus(
+        await run(
+            gitExe,
+            ['-C', target, '-c', 'core.quotepath=false', 'diff', 'HEAD', '--no-renames', '--name-status'],
+            { timeoutMs: 120000 }
+        )
     );
+    let changedPaths = [...modified, ...deleted];
+    if (repairedIndex) {
+        // An index-less repo is an interrupted checkout: tracked files may be
+        // missing or stale from the previous commit. Bring them back to HEAD;
+        // untracked user files are never touched.
+        if (changedPaths.length) {
+            await checkoutPaths({ gitExe, target, files: changedPaths });
+            onLog(`[Extensions] Restored ${changedPaths.length} tracked file(s) to match HEAD`);
+        }
+        changedPaths = [];
+    }
+
     // Some plugin repos commit their compiled caches (__pycache__/*.pyc). Python
     // rewrites those on every run, so they look "dirty" forever and blocked every
     // update (measured: ComfyUI-Apt_Preset LOCAL_CHANGES). They are regenerable
     // build output, never user edits: drop them from the guard and restore them
     // first so a fast-forward that touches a .pyc cannot fail either.
     const pycRe = /(^|\/)__pycache__\/|\.py[co]$/i;
-    const stalePyc = changedFiles.filter((f) => pycRe.test(f));
-    const dirty = changedFiles.filter((f) => !pycRe.test(f));
+    const stalePyc = changedPaths.filter((f) => pycRe.test(f));
+    let dirty = changedPaths.filter((f) => !pycRe.test(f));
     if (stalePyc.length) {
         try {
-            await run(gitExe, ['-C', target, 'checkout', '--', ...stalePyc], { timeoutMs: 60000 });
+            await checkoutPaths({ gitExe, target, files: stalePyc, timeoutMs: 60000 });
             onLog(`[Extensions] Discarded ${stalePyc.length} regenerated .pyc change(s) tracked by git`);
         } catch (_error) {
             /* best effort; the merge below reports real conflicts */
+        }
+    }
+    // Windows checkouts can differ from HEAD only by CRLF. Re-check a small
+    // candidate set with --ignore-cr-at-eol; larger sets are treated as real
+    // edits so a huge repo cannot trigger a blob-fetch storm.
+    if (dirty.length && dirty.length <= 20) {
+        try {
+            const stillDirty = new Set(
+                gitLines(
+                    await run(
+                        gitExe,
+                        [
+                            '--literal-pathspecs',
+                            '-C',
+                            target,
+                            '-c',
+                            'core.quotepath=false',
+                            'diff',
+                            'HEAD',
+                            '--ignore-cr-at-eol',
+                            '--name-only',
+                            '--',
+                            ...dirty
+                        ],
+                        { timeoutMs: 120000 }
+                    )
+                )
+            );
+            dirty = dirty.filter((file) => stillDirty.has(file));
+        } catch (_error) {
+            /* keep the conservative list */
         }
     }
     if (dirty.length) {
@@ -567,6 +673,7 @@ async function update({ comfyRoot, gitExe, pythonExe, settings, dirName, onLog =
         await run(gitExe, ['-C', target, 'pull', '--ff-only'], { timeoutMs: 600000, onLog });
     };
 
+    onProgress({ stage: 'git', percent: 24 });
     const candidates = effectiveBranch ? cloneCandidates(repoUrl || 'origin', settings) : [''];
     let pulled = false;
     let lastError = null;
@@ -582,12 +689,17 @@ async function update({ comfyRoot, gitExe, pythonExe, settings, dirName, onLog =
         }
     }
     if (!pulled) throw lastError || new Error('fetch failed');
+    onProgress({ stage: 'git', percent: 58 });
 
     const after = await readGitInfo(target, gitExe);
     const changed = Boolean(before && after && before.hash !== after.hash);
-    const deps = changed
-        ? await installDependencies({ dir: target, pythonExe, settings, onLog })
-        : { installed: false };
+    let deps = { installed: false };
+    if (changed) {
+        onProgress({ stage: 'deps', percent: 70 });
+        deps = await installDependencies({ dir: target, pythonExe, settings, onLog });
+        onProgress({ stage: 'deps', percent: 92 });
+    }
+    onProgress({ stage: 'done', percent: 100 });
     return {
         ok: true,
         dirName,

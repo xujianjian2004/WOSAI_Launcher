@@ -61,7 +61,7 @@ function normalize(settings) {
     const out = { ...settings };
     // Sanitize the flat view FIRST, so both the legacy promote below and the
     // align step feed clean paths into the environments roster.
-    for (const key of ['comfyDir', 'pythonPath', 'gitPath', 'modelsPath', 'psPluginPath']) {
+    for (const key of ['comfyDir', 'pythonPath', 'gitPath', 'modelsPath', 'wosaiPluginPath']) {
         if (typeof out[key] === 'string') out[key] = tidyWinPath(out[key]);
     }
     let envs = Array.isArray(out.environments)

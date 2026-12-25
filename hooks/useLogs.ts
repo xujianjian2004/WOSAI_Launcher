@@ -12,7 +12,7 @@ export interface LogBatchEntry {
 export type AddLog = (message: string, type?: LogTone) => void;
 
 const MAX_LOGS = 5000;
-const UNDO_CLEAR_MS = 8000;
+const UNDO_CLEAR_MS = 2000;
 
 /**
  * Console log buffer: batches from the main process coalesce into one state

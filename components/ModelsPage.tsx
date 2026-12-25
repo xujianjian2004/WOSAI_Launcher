@@ -225,6 +225,7 @@ export const ModelsPage: React.FC<ModelsPageProps> = ({
                                             onClick={() => toggle(library.id)}
                                             className="text-ink-muted hover:text-ink"
                                             title={library.enabled ? t('models.disable') : t('models.enable')}
+                                            data-tip-placement="top"
                                         >
                                             {library.enabled ? (
                                                 <ToggleRight size={22} className="text-green-400" />
@@ -251,6 +252,7 @@ export const ModelsPage: React.FC<ModelsPageProps> = ({
                                             onClick={() => rescan(library.id)}
                                             className="ui-icon-btn"
                                             title={t('models.rescan')}
+                                            data-tip-placement="top"
                                         >
                                             <RefreshCw size={14} />
                                         </button>
@@ -264,6 +266,7 @@ export const ModelsPage: React.FC<ModelsPageProps> = ({
                                             onClick={() => remove(library.id)}
                                             className="ui-icon-btn hover:text-red-400"
                                             title={t('models.remove')}
+                                            data-tip-placement="top"
                                         >
                                             <Trash2 size={14} />
                                         </button>

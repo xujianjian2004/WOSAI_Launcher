@@ -188,7 +188,7 @@ module.exports = function register(ctx) {
                 } catch (_e) {}
                 throw error;
             }
-            const { extractArchive } = require('../ps-bridge-download.cjs');
+            const { extractArchive } = require('../wosai-download.cjs');
             const result = await upgrade.syncSource({
                 comfyDir: r.comfyDir,
                 zipPath,

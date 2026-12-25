@@ -575,6 +575,7 @@ export const BackupPage: React.FC<{
                                         onClick={() => window.electronAPI.revealPath(item.target)}
                                         className="ui-btn-ghost shrink-0 px-2 py-0.5 text-[11px]"
                                         title={t('backup.historyOpen')}
+                                        data-tip-placement="top"
                                     >
                                         <FolderOpen size={12} />
                                     </button>

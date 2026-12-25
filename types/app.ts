@@ -47,7 +47,7 @@ export interface AppSettings {
     useHfMirror: boolean;
     hfMirrorUrl: string;
     modelsPath?: string; // Shared models directory path
-    psPluginPath?: string; // Legacy value retained for compatibility; unused by the WOSAI-ComfyUI plugin.
+    wosaiPluginPath?: string; // Legacy value retained for compatibility; unused by the WOSAI-ComfyUI plugin.
     modelLibraries?: ModelLibrary[]; // External model libraries written into extra_model_paths.yaml
 
     // General HTTP(S) forward proxy (local Clash / v2ray mixed port)
@@ -177,6 +177,19 @@ export interface ExtensionAction {
     trashPath?: string;
 }
 
+/** Streaming progress for custom-node updates, mirrored in the background dock. */
+export interface ExtensionUpdateProgress {
+    taskId: string;
+    mode: 'single' | 'batch';
+    dirName: string;
+    stage: 'prepare' | 'git' | 'deps' | 'done' | 'failed';
+    percent: number;
+    index?: number;
+    total?: number;
+    ok?: boolean;
+    message?: string;
+}
+
 export interface RegistryExtension {
     id: string;
     name: string;
@@ -246,4 +259,42 @@ export interface WindowMaterialInfo {
     /** Whether DWM actually paints a backdrop right now (drives .native-material). */
     active: boolean;
     reason: 'ok' | 'off' | 'not-windows' | 'old-windows' | 'transparency-off' | 'render-safe' | 'api-error';
+}
+
+/** Serializable task card mirrored to the always-on-top desktop float window. */
+export interface FloatWindowTask {
+    id: string;
+    kind: string;
+    label: string;
+    labelKey?: string;
+    labelVars?: Record<string, string | number>;
+    percent: number | null;
+    detail?: string;
+    state: 'running' | 'done' | 'failed';
+    startedAt: number;
+}
+
+/** ComfyUI lifecycle snapshot mirrored to the float window. */
+export interface FloatWindowComfyStatus {
+    phase: string;
+    port?: number;
+    code?: number | null;
+    adopted?: boolean;
+    pid?: number;
+}
+
+/** State returned by the main process when the float window mounts. */
+export interface FloatWindowSnapshot {
+    enabled: boolean;
+    tasks: FloatWindowTask[];
+    themeId: string;
+    language: string;
+    comfyStatus: FloatWindowComfyStatus | null;
+}
+
+/** Renderer → main → float window state relay. */
+export interface FloatWindowSyncPayload {
+    tasks?: FloatWindowTask[];
+    themeId?: string;
+    language?: string;
 }

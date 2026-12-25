@@ -89,6 +89,7 @@ export const EnvManager: React.FC<EnvManagerProps> = ({ activeEnvId, onEnvChange
                             onClick={() => env.id !== activeEnvId && activate(env.id)}
                             className="shrink-0"
                             title={env.id === activeEnvId ? t('env.current') : t('env.setActive')}
+                            data-tip-placement="top"
                         >
                             <Star
                                 size={16}
@@ -128,6 +129,7 @@ export const EnvManager: React.FC<EnvManagerProps> = ({ activeEnvId, onEnvChange
                                 onClick={() => remove(env.id)}
                                 className="ui-icon-btn shrink-0 hover:text-red-400"
                                 title={t('env.remove')}
+                                data-tip-placement="top"
                                 disabled={env.id === activeEnvId && list.length <= 1}
                             >
                                 <Trash2 size={14} />

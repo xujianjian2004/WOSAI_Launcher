@@ -8,6 +8,18 @@
 const { run, readRemoteUrl, mapLimit } = require('./child-run.cjs');
 
 const UPDATE_TTL = 10 * 60 * 1000;
+// Long sessions across several environments can accumulate per-repo entries;
+// keep the cache bounded instead of growing with every switch/commit.
+const MAX_CACHE_ENTRIES = 500;
+
+function setBounded(map, key, value) {
+    if (map.has(key)) map.delete(key);
+    map.set(key, value);
+    while (map.size > MAX_CACHE_ENTRIES) {
+        const oldest = map.keys().next().value;
+        map.delete(oldest);
+    }
+}
 
 // A single source can be stale or network-blocked while another works; a
 // blocked source throws, so we walk the candidates and only give up
@@ -89,7 +101,7 @@ function createUpdateService({ nodesDir, resolveNode }) {
             try {
                 const dir = resolveNode(root, item.dirName);
                 const remote = item.remote || remoteCache.get(`${scope}|${item.dirName}`) || '';
-                if (remote) remoteCache.set(`${scope}|${item.dirName}`, remote);
+                if (remote) setBounded(remoteCache, `${scope}|${item.dirName}`, remote);
                 const { reachable, hash } = await remoteHeadMulti(gitExe, dir, item.branch, settings, remote);
                 if (!reachable) {
                     // Every source failed: never claim "current". Report it so the UI can
@@ -111,7 +123,7 @@ function createUpdateService({ nodesDir, resolveNode }) {
                 value = { status: 'unknown', remoteHash: '' };
             }
             if (value.status === 'unreachable') unreachable += 1;
-            updateCache.set(key, { at: Date.now(), value });
+            setBounded(updateCache, key, { at: Date.now(), value });
             updates[item.dirName] = value;
         });
 

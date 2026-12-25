@@ -12,7 +12,7 @@
         "test": "node --test scripts/*.test.cjs",
         "test:encoding": "node --test scripts/encoding.test.cjs",
         "test:environment": "node --test scripts/environment.test.cjs",
-        "test:ps-bridge": "node --test scripts/ps-bridge-service.test.cjs",
+        "test:wosai": "node --test scripts/wosai-service.test.cjs",
         "build": "node scripts/build-preload.cjs && node generate-build-info.cjs && tsc && vite build",
         "lint": "eslint .",
         "lint:fix": "eslint . --fix",
@@ -38,8 +38,8 @@
         "test:theme": "node --test scripts/theme-contrast.test.cjs",
         "i18n:tw": "node scripts/build-zh-tw.cjs",
         "icon:build": "node scripts/make-icon.cjs",
-        "verify:ps-bridge:live": "node scripts/verify-ps-bridge-live.cjs",
-        "verify:ps-bridge:ui": "electron scripts/verify-ps-bridge-ui.cjs",
+        "verify:wosai:live": "node scripts/verify-wosai-live.cjs",
+        "verify:wosai:ui": "electron scripts/verify-wosai-ui.cjs",
         "docs:screenshots": "electron scripts/capture-docs.cjs",
         "docs:screenshots:edge": "node scripts/capture-docs-edge.cjs",
         "build:preload": "node scripts/build-preload.cjs"
@@ -109,7 +109,7 @@
         ],
         "asar": true,
         "asarUnpack": [
-            "**/electron/ps-bridge-probe.py"
+            "**/electron/wosai-probe.py"
         ],
         "win": {
             "target": [

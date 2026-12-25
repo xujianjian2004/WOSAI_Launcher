@@ -7,12 +7,12 @@ const path = require('path');
 const http = require('http');
 const crypto = require('crypto');
 const vm = require('vm');
-const { createPSBridgeService, RECEIPT, pathsFor } = require('../electron/ps-bridge-service.cjs');
-const { readJson, download, extractArchive, mirrorUrl } = require('../electron/ps-bridge-download.cjs');
+const { createWosaiService, RECEIPT, pathsFor } = require('../electron/wosai-service.cjs');
+const { readJson, download, extractArchive, mirrorUrl } = require('../electron/wosai-download.cjs');
 
 // Drop the shared parent once this file's tests finish so `.cache` returns to
 // empty after a run; rmdir only succeeds when every fixture cleaned up.
-after(() => fs.rmdir(path.resolve('.cache', 'ps-bridge-tests')).catch(() => {}));
+after(() => fs.rmdir(path.resolve('.cache', 'wosai-tests')).catch(() => {}));
 
 const A = 'a'.repeat(40),
     B = 'b'.repeat(40);
@@ -84,7 +84,7 @@ function archive(sha, extra = {}) {
 async function fixture(t, overrides = {}) {
     const root = path.resolve(
         '.cache',
-        'ps-bridge-tests',
+        'wosai-tests',
         `${Date.now()}-${crypto.randomUUID()}`,
         '便携包 space [1]'
     );
@@ -159,7 +159,7 @@ async function fixture(t, overrides = {}) {
             // leaving the tree behind for the next run to trip over.
             await fs.rm(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
         } catch (error) {
-            console.warn(`[ps-bridge-test] temp cleanup failed for ${dir}:`, error);
+            console.warn(`[wosai-test] temp cleanup failed for ${dir}:`, error);
         }
     });
     const base = `http://127.0.0.1:${server.address().port}`;
@@ -182,7 +182,7 @@ async function fixture(t, overrides = {}) {
         },
         ...overrides
     };
-    const service = createPSBridgeService(options);
+    const service = createWosaiService(options);
     return {
         root,
         state,
@@ -348,7 +348,7 @@ test('failed directory switch restores original installation with runtime data',
     await f.service.update();
     await fs.writeFile(path.join(f.target, 'user.txt'), 'keep me', 'utf8');
     f.state.sha = B;
-    const service = createPSBridgeService({
+    const service = createWosaiService({
         ...f.options,
         rename: async (from, to) => {
             if (from.includes(`${path.sep}extracted${path.sep}`))
@@ -372,7 +372,7 @@ test('double clicks and another service instance cannot install concurrently', a
     const started = new Promise((resolve) => {
         entered = resolve;
     });
-    const service = createPSBridgeService({
+    const service = createWosaiService({
         ...f.options,
         runProcess: async () => {
             entered();
@@ -477,7 +477,7 @@ test('a source archive without a pinned root extracts, traversal is still refuse
 test('invalid portable root, directory junction and interrupted transaction are blocked', async (t) => {
     const f = await fixture(t);
     await assert.rejects(pathsFor(path.join(f.root, 'ComfyUI')), { code: 'ENVIRONMENT_INVALID' });
-    const workspace = path.join(f.root, '.vlauncher-ps-bridge');
+    const workspace = path.join(f.root, '.vlauncher-wosai');
     await fs.mkdir(workspace);
     await fs.writeFile(path.join(workspace, 'pending.json'), '{}', 'utf8');
     assert.equal((await f.service.update()).code, 'RECOVERY_REQUIRED');
@@ -513,7 +513,7 @@ test('Windows case-insensitive user filename conflicts are caught before install
 
 test('ComfyUI started externally during preparation prevents the directory switch', async (t) => {
     const f = await fixture(t);
-    const service = createPSBridgeService({
+    const service = createWosaiService({
         ...f.options,
         runProcess: async (_exe, args) => {
             if (args.includes('nodes')) f.state.running = true;
@@ -528,7 +528,7 @@ test('failed rollback retains transaction record and backup for manual recovery'
     const f = await fixture(t);
     await f.service.update();
     f.state.sha = B;
-    const service = createPSBridgeService({
+    const service = createWosaiService({
         ...f.options,
         rename: async (from, to) => {
             if (from.includes(`${path.sep}extracted${path.sep}`) || path.basename(from) === 'backup')
@@ -576,7 +576,7 @@ test('development, portable EXE and unpacked EXE resolve the same portable node 
                 if (name === './ipc-index.cjs')
                     return {
                         bootstrapIpc: () => ({
-                            psBridgeService: {
+                            wosaiService: {
                                 isBusy: () => false,
                                 directoryToOpen: () => path.join(f.root, 'ComfyUI', 'custom_nodes')
                             }
@@ -586,10 +586,10 @@ test('development, portable EXE and unpacked EXE resolve the same portable node 
                 return require(name);
             }
         };
-        vm.runInNewContext(mainSource + '\nmodule.exports = { getComfyDir, psBridgeService };', context);
+        vm.runInNewContext(mainSource + '\nmodule.exports = { getComfyDir, wosaiService };', context);
         assert.equal(context.module.exports.getComfyDir(), f.root);
         assert.equal(
-            await context.module.exports.psBridgeService.directoryToOpen(),
+            await context.module.exports.wosaiService.directoryToOpen(),
             path.join(f.root, 'ComfyUI', 'custom_nodes')
         );
     }

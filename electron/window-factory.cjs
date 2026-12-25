@@ -15,7 +15,7 @@ function createMainWindow({
     windowMaterial,
     getIsQuitting,
     getClosePreference,
-    psBridgeService,
+    wosaiService,
     sendLog,
     renderGuard,
     getLauncherDir,
@@ -101,7 +101,7 @@ function createMainWindow({
     // prompt. The node transaction must finish before any close is allowed.
     win.on('close', (event) => {
         if (getIsQuitting()) return;
-        if (psBridgeService.isBusy()) {
+        if (wosaiService.isBusy()) {
             event.preventDefault();
             sendLog('WOSAI-ComfyUI 正在安装或更新，请等待完成后再关闭启动器。', 'system');
             return;

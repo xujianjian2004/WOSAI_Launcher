@@ -144,6 +144,29 @@ function parseFreeze(text) {
     return packages.sort((a, b) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }));
 }
 
+/**
+ * Prepare `pip freeze` output for an exported requirements list.
+ *
+ * Locally installed wheels are printed as `pkg @ file:///D:/...whl#sha256=...`.
+ * Those machine-local paths are unreadable and useless on another machine, so
+ * collapse them to the bare package name while leaving index pins and remote
+ * direct references untouched.
+ */
+function exportRequirements(text) {
+    const lines = String(text || '')
+        .split(/\r?\n/)
+        .map((line) => {
+            const trimmed = line.trim();
+            // Direct references can carry an environment marker after the URL.
+            const direct = trimmed.match(/^([A-Za-z0-9][A-Za-z0-9._-]*)\s+@\s+file:\/\/\S+(?:\s+;.*)?$/i);
+            if (direct) return direct[1];
+            // Editable local installs are just as machine-local; keep only the egg name.
+            const editable = trimmed.match(/^-e\s+file:\/\/\S*#egg=([A-Za-z0-9][A-Za-z0-9._-]*)/i);
+            return editable ? editable[1] : line;
+        });
+    return lines.join('\n').replace(/\n+$/, '');
+}
+
 async function pythonVersion(pythonExe) {
     const result = await run(pythonExe, ['-W', 'ignore', '--version'], 20000);
     const line = (result.output || '').split(/\r?\n/).find(Boolean) || '';
@@ -402,6 +425,7 @@ module.exports = {
     collectPackages,
     mirrorLatency,
     parseFreeze,
+    exportRequirements,
     versionFromUrl,
     pythonVersion,
     validateSpec,

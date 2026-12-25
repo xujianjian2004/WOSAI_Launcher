@@ -118,7 +118,7 @@ test('main.cjs resolves a desktop install with standalone-env and system git', a
             if (name.startsWith('./ipc/'))
                 return Object.assign(() => {}, { isRunning: () => false, stopForQuit: () => false });
             if (name === './ipc-index.cjs')
-                return { bootstrapIpc: () => ({ psBridgeService: { isBusy: () => false } }) };
+                return { bootstrapIpc: () => ({ wosaiService: { isBusy: () => false } }) };
             if (name.startsWith('./')) return require(path.resolve('electron', name));
             return require(name);
         }

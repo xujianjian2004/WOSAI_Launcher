@@ -70,6 +70,38 @@ test('loose objects: hash/branch/date/subject match git', async () => {
     }
 });
 
+test('packed lookup closes .idx/.pack handles before returning', async () => {
+    const { dir, git } = makeRepo();
+    try {
+        fs.writeFileSync(path.join(dir, 'a.txt'), 'handle release\n');
+        git(['add', '.']);
+        git(['commit', '-q', '-m', 'packed subject']);
+        const revs = git(['rev-list', '--objects', '--all']);
+        execFileSync('git', ['-C', dir, 'pack-objects', '.git/objects/pack/handles'], {
+            input: revs,
+            encoding: 'utf8'
+        });
+        const head = git(['rev-parse', 'HEAD']).trim();
+        const looseDir = path.join(dir, '.git', 'objects', head.slice(0, 2));
+        fs.renameSync(looseDir, looseDir + '.hidden');
+        const meta = await readGitMeta(dir);
+        assert.equal(meta && meta.fullHash, head);
+        // Windows refuses to rename a file still held open; moving both pack
+        // files proves the lookup released every repository handle.
+        const packDir = path.join(dir, '.git', 'objects', 'pack');
+        const packed = fs.readdirSync(packDir).filter((n) => /\.(idx|pack)$/.test(n));
+        assert.ok(packed.length >= 2, 'expected pack + idx files');
+        for (const name of packed) {
+            const from = path.join(packDir, name);
+            const moved = `${from}.moved`;
+            fs.renameSync(from, moved);
+            fs.renameSync(moved, from);
+        }
+    } finally {
+        cleanup(dir);
+    }
+});
+
 test('packed objects with delta chains: pack then hide loose', async () => {
     const { dir, git } = makeRepo();
     try {

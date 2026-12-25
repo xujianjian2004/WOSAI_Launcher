@@ -108,6 +108,20 @@ export const AppearancePage: React.FC = () => {
     const activeTheme = themeById(themeId);
     const activeTokens = workspaceTokens(activeTheme);
 
+    // Material swatches stay inside one hue family: mixing neutral grays with
+    // the brand ramp produced muddy brown midpoints on warm palettes. Each
+    // preview now layers translucent brand tones and a soft sheen over the card.
+    const brand = (step: number, alpha?: number) =>
+        alpha == null
+            ? `rgb(${activeTokens[`--blue-${step}`]})`
+            : `rgb(${activeTokens[`--blue-${step}`]} / ${alpha})`;
+    const materialPreviews: Record<(typeof materialChoices)[number]['id'], string> = {
+        liquid: `radial-gradient(130% 140% at 18% 8%, rgb(255 255 255 / 0.38) 0%, transparent 46%), linear-gradient(135deg, ${brand(500)} 0%, ${brand(600)} 52%, ${brand(700)} 100%)`,
+        mica: `linear-gradient(135deg, ${brand(500, 0.42)} 0%, ${brand(600, 0.64)} 55%, ${brand(700, 0.84)} 100%)`,
+        acrylic: `linear-gradient(120deg, rgb(255 255 255 / 0.3) 0%, transparent 38%), linear-gradient(135deg, ${brand(600, 0.8)} 0%, ${brand(700, 0.96)} 100%)`,
+        none: `linear-gradient(135deg, rgb(${activeTokens['--gray-850']}) 0%, rgb(${activeTokens['--gray-800']}) 100%)`
+    };
+
     // Banners ship as bitmaps; a palette without its webp yet should still read
     // as an intentional surface, so fade the image out on error and let the
     // theme's own gradient show through underneath it.
@@ -204,7 +218,6 @@ export const AppearancePage: React.FC = () => {
                                 onClick={(event) => activate(tile, event.currentTarget)}
                                 onKeyDown={(event) => walkKeys(event, index)}
                                 aria-pressed={active}
-                                title={tile.label}
                                 className={`flex flex-col rounded-xl border bg-surface-card p-1.5 text-center transition-[transform,box-shadow,border-color] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md active:translate-y-0 ${active ? '' : 'border-line'}`}
                                 style={
                                     active
@@ -310,71 +323,107 @@ export const AppearancePage: React.FC = () => {
                         {t('appearance.materialHint')}
                     </span>
                 </div>
-                <div className="ui-panel">
-                    {materialBlockedReason === 'transparency-off' && (
-                        <div className="mx-5 mt-3 mb-3 rounded-lg border border-amber-600/40 bg-amber-600/10 px-3 py-2 text-xs text-amber-400">
-                            {t('appearance.materialTransparencyOff')}
-                        </div>
-                    )}
-                    {materialBlockedReason && materialBlockedReason !== 'transparency-off' && (
-                        <div className="mx-5 mt-3 mb-3 rounded-lg border border-line bg-surface-card/60 px-3 py-2 text-xs text-ink-muted">
-                            {t('appearance.materialUnsupported')}
-                        </div>
-                    )}
-                    {materialInfo?.reason === 'render-safe' && (
-                        <div className="mx-5 mt-3 mb-3 rounded-lg border border-line bg-surface-card/60 px-3 py-2 text-xs text-ink-muted">
-                            {t('appearance.materialRenderSafe')}
-                        </div>
-                    )}
-                    <div className="grid grid-cols-4 gap-3 px-5 pt-2.5 pb-1.5">
-                        {materialChoices.map((choice) => {
-                            const Icon = choice.icon;
-                            const active = materialSelected === choice.id;
-                            const disabled = Boolean(materialBlockedReason);
-                            return (
-                                <button
-                                    key={choice.id}
-                                    onClick={() => void chooseMaterial(choice.id)}
-                                    aria-pressed={active}
-                                    disabled={disabled}
-                                    className={`flex flex-col gap-0.5 rounded-lg border px-3 py-2 text-left transition-colors duration-150 disabled:opacity-45 disabled:cursor-not-allowed ${active ? 'border-brand bg-brandSoft' : 'border-line hover:bg-surface-card/60'}`}
+                {materialBlockedReason === 'transparency-off' && (
+                    <div className="mt-1.5 rounded-lg border border-amber-600/40 bg-amber-600/10 px-3 py-2 text-xs text-amber-400">
+                        {t('appearance.materialTransparencyOff')}
+                    </div>
+                )}
+                {materialBlockedReason && materialBlockedReason !== 'transparency-off' && (
+                    <div className="mt-1.5 rounded-lg border border-line bg-surface-card/60 px-3 py-2 text-xs text-ink-muted">
+                        {t('appearance.materialUnsupported')}
+                    </div>
+                )}
+                {materialInfo?.reason === 'render-safe' && (
+                    <div className="mt-1.5 rounded-lg border border-line bg-surface-card/60 px-3 py-2 text-xs text-ink-muted">
+                        {t('appearance.materialRenderSafe')}
+                    </div>
+                )}
+                <div
+                    className="mt-1.5 grid grid-cols-4 gap-2.5"
+                    role="group"
+                    aria-label={t('appearance.material')}
+                >
+                    {materialChoices.map((choice) => {
+                        const Icon = choice.icon;
+                        const active = materialSelected === choice.id;
+                        const disabled = Boolean(materialBlockedReason);
+                        return (
+                            <button
+                                key={choice.id}
+                                type="button"
+                                onClick={() => void chooseMaterial(choice.id)}
+                                aria-pressed={active}
+                                disabled={disabled}
+                                className={`flex flex-col rounded-xl border bg-surface-card p-1.5 text-center transition-[transform,box-shadow,border-color] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:translate-y-0 disabled:hover:shadow-none ${active ? '' : 'border-line'}`}
+                                style={
+                                    active
+                                        ? {
+                                              borderColor: 'var(--brand)',
+                                              boxShadow: '0 0 0 1.5px var(--brand)'
+                                          }
+                                        : undefined
+                                }
+                            >
+                                <span
+                                    className="relative flex h-10 w-full items-center justify-center overflow-hidden rounded-lg"
+                                    style={{
+                                        background: materialPreviews[choice.id],
+                                        border: '1px solid var(--border-subtle)',
+                                        boxShadow: 'inset 0 1px 0 rgb(255 255 255 / 0.3)'
+                                    }}
                                 >
-                                    <span className="flex items-center gap-2 text-[13px] font-medium text-ink">
-                                        <Icon
-                                            size={14}
-                                            className={active ? 'text-brand' : 'text-ink-muted'}
-                                        />
-                                        {t(`appearance.materialModes.${choice.id}`)}
-                                        {active && <Check size={13} className="ml-auto text-brand" />}
-                                    </span>
-                                    <span className="truncate text-[11px] text-ink-faint">
-                                        {t(choice.descKey)}
-                                    </span>
-                                </button>
-                            );
-                        })}
-                    </div>
-                    {/* Opacity of the chrome veil over the live backdrop — the
-                        single knob that decides how loud the glass reads. */}
-                    <div className="flex items-center gap-3 px-5 pb-3">
-                        <span className="shrink-0 text-[11px] text-ink-faint">
-                            {t('appearance.materialOpacity')}
-                        </span>
-                        <input
-                            type="range"
-                            min={0}
-                            max={100}
-                            step={1}
-                            value={shownStrength}
-                            disabled={Boolean(materialBlockedReason)}
-                            onChange={(event) => pushStrength(Number(event.target.value))}
-                            className="h-1 flex-1 accent-brand"
-                            aria-label={t('appearance.materialOpacity')}
-                        />
-                        <span className="w-10 shrink-0 text-right text-[11px] tabular-nums text-ink-muted">
-                            {shownStrength}%
-                        </span>
-                    </div>
+                                    <Icon
+                                        size={16}
+                                        className="text-white drop-shadow-sm"
+                                        aria-hidden="true"
+                                    />
+                                    {active && (
+                                        <span
+                                            className="absolute right-1 top-1 flex h-4 w-4 items-center justify-center rounded-full"
+                                            style={{
+                                                background: 'var(--brand)',
+                                                color: 'var(--on-brand, #FBF7F2)',
+                                                boxShadow: '0 0 0 2px var(--surface-card)'
+                                            }}
+                                        >
+                                            <Check size={10} strokeWidth={3} />
+                                        </span>
+                                    )}
+                                </span>
+                                <span
+                                    className={`mt-1 min-w-0 truncate text-[11px] ${active ? 'font-semibold text-ink' : 'font-medium text-ink-soft'}`}
+                                >
+                                    {t(`appearance.materialModes.${choice.id}`)}
+                                </span>
+                                <span
+                                    className={`mt-0.5 w-full truncate text-[10px] leading-4 ${active ? 'text-ink-muted' : 'text-ink-faint'}`}
+                                >
+                                    {t(choice.descKey)}
+                                </span>
+                            </button>
+                        );
+                    })}
+                </div>
+                {/* Opacity of the chrome veil over the live backdrop — the
+                    single knob that decides how loud the glass reads. */}
+                <div className="mt-2 flex items-center gap-3 rounded-xl border border-line bg-surface-card px-4 py-2">
+                    <span className="shrink-0 text-[11px] text-ink-faint">
+                        {t('appearance.materialOpacity')}
+                    </span>
+                    <input
+                        type="range"
+                        min={0}
+                        max={100}
+                        step={1}
+                        value={shownStrength}
+                        disabled={Boolean(materialBlockedReason)}
+                        onChange={(event) => pushStrength(Number(event.target.value))}
+                        className="h-1 flex-1 accent-brand"
+                        aria-label={t('appearance.materialOpacity')}
+                    />
+                    <span className="w-10 shrink-0 text-right text-[11px] tabular-nums text-ink-muted">
+                        {shownStrength}%
+                    </span>
                 </div>
             </section>
 

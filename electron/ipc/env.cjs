@@ -81,6 +81,13 @@ module.exports = function register(ctx) {
         }
         const { pythonExe, pythonReady } = resolvePythonForSettings(settings);
         if (!pythonReady) return { ok: false, code: 'MISSING_PYTHON' };
+        // Snapshot restore rewrites the same venv; pipQueue alone is not enough
+        // because restore marks its lock before it acquires the queue.
+        try {
+            require('../env-snapshot.cjs').assertIdle(getComfyDir(mergeWithSavedSettings(settings)));
+        } catch (error) {
+            return { ok: false, code: error.code || 'RESTORING', message: error.message };
+        }
 
         const taskId = `env-${Date.now().toString(36)}`;
         const task = { id: taskId, child: null, cancelled: false };
@@ -264,7 +271,7 @@ module.exports = function register(ctx) {
         if (result.code !== 0)
             return { ok: false, code: 'FREEZE_FAILED', message: result.output.slice(-400) };
         const fs = require('fs');
-        fs.writeFileSync(target.filePath, result.output.replace(/\r\n/g, '\n'), 'utf8');
+        fs.writeFileSync(target.filePath, `${envService.exportRequirements(result.output)}\n`, 'utf8');
         sendLog(`[Env] requirements exported: ${target.filePath}`, 'system');
         return { ok: true, path: target.filePath };
     });
@@ -392,6 +399,15 @@ module.exports = function register(ctx) {
         const comfyDir = getComfyDir(effective);
         const { pythonExe } = resolvePythonForSettings(effective);
         const updateBatPath = path.join(comfyDir, 'update', 'update_comfyui.bat');
+        try {
+            require('../env-snapshot.cjs').assertIdle(comfyDir);
+        } catch (error) {
+            return {
+                success: false,
+                code: error.code || 'RESTORING',
+                message: error.message
+            };
+        }
 
         // Claim the core-sync slot before queueing, so a second switch (or an
         // env-page pip task) is refused while we wait, not only while we run.
@@ -466,5 +482,6 @@ module.exports = function register(ctx) {
     });
 };
 
-// Read by the backup module: pip and backup write to the same environment.
-module.exports.isRunning = () => Boolean(envTask);
+// Read by the backup/snapshot modules: pip, core sync and backup write to the
+// same environment.
+module.exports.isRunning = () => Boolean(envTask || updateScriptRunning);

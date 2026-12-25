@@ -9,6 +9,7 @@ import { AppSidebar } from './components/AppSidebar';
 import { AppOverlays } from './components/AppOverlays';
 import { useLogs, type LogBatchEntry } from './hooks/useLogs';
 import { useBackgroundTasks } from './hooks/useBackgroundTasks';
+import { useFloatWindowSync } from './hooks/useFloatWindowSync';
 import { useLocalVersion } from './hooks/useLocalVersion';
 import { useEnvironment } from './hooks/useEnvironment';
 import { useComfyControl } from './hooks/useComfyControl';
@@ -52,7 +53,7 @@ const PageSkeleton: React.FC = () => (
 const DEFAULT_SETTINGS: AppSettings = electronDefaults;
 
 const App: React.FC = () => {
-    const { t } = useTranslation();
+    const { t, language } = useTranslation();
     const { themeId } = useTheme();
     // The workspace is calm, tinted paper: the canvas receives the workspace
     // palette, while chrome outside .ui-canvas (title bar, rail) keeps the
@@ -90,6 +91,7 @@ const App: React.FC = () => {
 
     const { logs, addLogEntries, addLog, clearedSnapshot, handleClearLogs, handleUndoClear } = useLogs();
     const { bg, dismissTask } = useBackgroundTasks();
+    const { floatEnabled, toggleFloatWindow } = useFloatWindowSync(bg.tasks, themeId, language);
     const {
         localComfyVersion,
         setLocalComfyVersion,
@@ -319,6 +321,10 @@ const App: React.FC = () => {
                 activeEnvId={activeEnvId}
                 onSwitchEnvironment={handleSwitchEnvironment}
                 onManageEnvironment={() => setCurrentTab('settings')}
+                floatEnabled={floatEnabled}
+                onToggleFloat={() => {
+                    void toggleFloatWindow(!floatEnabled);
+                }}
                 chromeTokens={chromeTokens}
             />
 
