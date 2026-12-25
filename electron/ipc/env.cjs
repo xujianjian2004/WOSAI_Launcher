@@ -6,6 +6,7 @@ const { spawn, execFile } = require('child_process');
 const { dialog } = require('electron');
 const envService = require('../env-service.cjs');
 const customNodes = require('../custom-nodes-service.cjs');
+const pipQueue = require('../pip-queue.cjs');
 
 // The running pip task is shared by install, cancel and progress reporting.
 let envTask = null;
@@ -61,7 +62,11 @@ module.exports = function register(ctx) {
         settings,
         { label, buildArgs, timeoutMs = 1800000, officialFallback = false }
     ) {
-        if (envTask || updateScriptRunning || isBackupBusy()) return { ok: false, code: 'BUSY' };
+        // pipQueue.isBusy() covers extension tasks (install/update/checkout), which
+        // run their own pip inside the same site-packages; envTask/updateScriptRunning
+        // cover the env page and the core sync.
+        if (envTask || updateScriptRunning || isBackupBusy() || pipQueue.isBusy())
+            return { ok: false, code: 'BUSY' };
         // Same hazard the extension update path learned about on 2026-12-23: pip
         // replacing a .pyd/.dll that a running ComfyUI has loaded dies halfway
         // (WinError 5) after already uninstalling what it replaced. Package pip
@@ -388,8 +393,20 @@ module.exports = function register(ctx) {
         const { pythonExe } = resolvePythonForSettings(effective);
         const updateBatPath = path.join(comfyDir, 'update', 'update_comfyui.bat');
 
+        // Claim the core-sync slot before queueing, so a second switch (or an
+        // env-page pip task) is refused while we wait, not only while we run.
         updateScriptRunning = true;
+        let releasePip = null;
         try {
+            // The version switch fires this in the background while the user may
+            // already have a bulk extension update running. Both write the same
+            // site-packages (measured 2026-12-25: requirements sync vs extension
+            // pip → cv2.pyd WinError 5, `~omfy_kitchen` leftovers), so queue for
+            // the shared turn instead of running concurrently.
+            if (pipQueue.isBusy()) {
+                sendLog('[Update Script] 插件任务正在写入依赖环境，依赖同步排队等待其完成…', 'system');
+            }
+            releasePip = await pipQueue.acquire('core-sync');
             if (!fs.existsSync(updateBatPath)) {
                 // Only the portable package ships update/update_comfyui.bat. Desktop and
                 // 秋枼 / 绘世 installs manage ComfyUI as a git checkout, so the equivalent
@@ -443,6 +460,7 @@ module.exports = function register(ctx) {
                 });
             });
         } finally {
+            if (releasePip) releasePip();
             updateScriptRunning = false;
         }
     });

@@ -419,6 +419,49 @@ async function install({
     }
 }
 
+/** True when `refs/heads/<name>` exists locally. */
+async function hasLocalBranch(gitExe, dir, name) {
+    try {
+        await run(gitExe, ['-C', dir, 'rev-parse', '--verify', '--quiet', `refs/heads/${name}`], {
+            timeoutMs: 30000
+        });
+        return true;
+    } catch (_error) {
+        return false;
+    }
+}
+
+/**
+ * Default branch of `origin`, cheap first: the clone-time symbolic ref
+ * (`refs/remotes/origin/HEAD`) is exact for every normal clone; only when it
+ * is missing (older clones, remotes renamed) does this fall back to one
+ * `ls-remote --symref` round-trip. Returns '' when neither answers — the
+ * caller then reports DETACHED_HEAD instead of running a pull that must fail.
+ */
+async function resolveRemoteDefaultBranch(gitExe, dir) {
+    try {
+        const out = await run(gitExe, ['-C', dir, 'symbolic-ref', '--quiet', 'refs/remotes/origin/HEAD'], {
+            timeoutMs: 30000
+        });
+        const match = String(out || '')
+            .trim()
+            .match(/refs\/remotes\/origin\/(.+)$/);
+        if (match) return match[1].trim();
+    } catch (_error) {
+        /* no cached remote HEAD — try the network below */
+    }
+    try {
+        const out = await run(gitExe, ['-C', dir, 'ls-remote', '--symref', 'origin', 'HEAD'], {
+            timeoutMs: 60000
+        });
+        const match = String(out || '').match(/ref:\s+refs\/heads\/(.+?)\s+HEAD/);
+        if (match) return match[1].trim();
+    } catch (_error) {
+        /* unreachable remote or no HEAD symref */
+    }
+    return '';
+}
+
 async function update({ comfyRoot, gitExe, pythonExe, settings, dirName, onLog = () => {} }) {
     if (!gitExe) fail('MISSING_GIT', 'Git is required to update extensions');
     const root = nodesDir(comfyRoot);
@@ -466,17 +509,55 @@ async function update({ comfyRoot, gitExe, pythonExe, settings, dirName, onLog =
     const before = await readGitInfo(target, gitExe);
     const branch = before && before.branch && before.branch !== 'HEAD' ? before.branch : '';
 
+    // Detached HEAD (the normal state after 指定版本/回滚 checked out a commit):
+    // a bare `git pull --ff-only` can never work there — git refuses with
+    // "You are not currently on a branch", which is what failed the whole bulk
+    // update on 2026-12-25. Resolving the remote's default branch lets the
+    // update re-attach to it (keeping any local branch, fast-forward only) and
+    // then continue like any branch checkout.
+    let reattachBranch = '';
+    if (!branch) reattachBranch = await resolveRemoteDefaultBranch(gitExe, target);
+    if (!branch && !reattachBranch) {
+        fail(
+            'DETACHED_HEAD',
+            'Repository is pinned to a specific commit and its remote default branch could not be resolved. Return it to a branch (版本页 → 最新) before updating.'
+        );
+    }
+
     // Fast-forward from the configured mirror when one is enabled; when it is
     // not, still fall back to it if the direct connection fails (GitHub is not
     // reachable from every network).
     // Try the user's mirror first, then the accelerators, then the origin.
     const repoUrl = readRemoteUrl(target);
+    const effectiveBranch = branch || reattachBranch;
     const pullFrom = async (url) => {
-        if (url && branch) {
-            await run(gitExe, ['-C', target, 'fetch', '--no-tags', url, branch], {
+        if (url && effectiveBranch) {
+            await run(gitExe, ['-C', target, 'fetch', '--no-tags', url, effectiveBranch], {
                 timeoutMs: 600000,
                 onLog
             });
+            if (!branch) {
+                onLog(`[Extensions] Detached HEAD — re-attaching to default branch "${reattachBranch}"`);
+                const hasLocal = await hasLocalBranch(gitExe, target, reattachBranch);
+                if (hasLocal) {
+                    // Keep the existing branch and fast-forward it; never reset
+                    // over local commits (a divergence reports, like any ff fail).
+                    await run(gitExe, ['-C', target, 'checkout', reattachBranch], {
+                        timeoutMs: 300000,
+                        onLog
+                    });
+                    await run(gitExe, ['-C', target, 'merge', '--ff-only', 'FETCH_HEAD'], {
+                        timeoutMs: 300000,
+                        onLog
+                    });
+                } else {
+                    await run(gitExe, ['-C', target, 'checkout', '-b', reattachBranch, 'FETCH_HEAD'], {
+                        timeoutMs: 300000,
+                        onLog
+                    });
+                }
+                return;
+            }
             await run(gitExe, ['-C', target, 'merge', '--ff-only', 'FETCH_HEAD'], {
                 timeoutMs: 300000,
                 onLog
@@ -486,7 +567,7 @@ async function update({ comfyRoot, gitExe, pythonExe, settings, dirName, onLog =
         await run(gitExe, ['-C', target, 'pull', '--ff-only'], { timeoutMs: 600000, onLog });
     };
 
-    const candidates = branch ? cloneCandidates(repoUrl, settings) : [''];
+    const candidates = effectiveBranch ? cloneCandidates(repoUrl || 'origin', settings) : [''];
     let pulled = false;
     let lastError = null;
     for (const candidate of candidates) {

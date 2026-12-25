@@ -3,6 +3,7 @@
 // WOSAI-ComfyUI installation and custom node management
 const environment = require('../environment.cjs');
 const customNodes = require('../custom-nodes-service.cjs');
+const pipQueue = require('../pip-queue.cjs');
 
 // Extension state outlives a single IPC call, so it lives at module scope.
 let extensionBusy = false;
@@ -10,7 +11,7 @@ let extensionInstallProgress = null;
 
 module.exports = function register(ctx) {
     const ipcMain = require('electron').ipcMain;
-    const { sendLog, getSettings, getComfyDir, psBridgeService, isComfyRunning } = ctx;
+    const { sendLog, getSettings, getComfyDir, psBridgeService, isComfyRunning, isKernelBusy } = ctx;
 
     ipcMain.handle('get-ps-bridge-status', () => psBridgeService.getStatus());
 
@@ -67,14 +68,27 @@ module.exports = function register(ctx) {
         if (extensionBusy) {
             return { ok: false, code: 'BUSY', message: 'Another extension task is still running' };
         }
+        // A kernel upgrade rewrites ComfyUI/ and its requirements with its own
+        // pip; it refuses while the queue is held, so refuse the other way too.
+        if (typeof isKernelBusy === 'function' && isKernelBusy()) {
+            return { ok: false, code: 'BUSY', message: '内核升级进行中，请稍后再试' };
+        }
         extensionBusy = true;
+        let releasePip = null;
         try {
+            // Queue behind a core dependency sync (version switch) instead of
+            // racing it: two pips writing one site-packages half-mutate the venv.
+            if (pipQueue.isBusy()) {
+                sendLog('[Extensions] 依赖环境正被其他任务占用，排队等待…', 'info');
+            }
+            releasePip = await pipQueue.acquire('extension-task');
             return await task();
         } catch (error) {
             console.error('[Extensions]', error);
             sendLog(`[Extensions] ${error.message}`, 'error');
             return { ok: false, code: error.code || 'FAILED', message: error.message };
         } finally {
+            if (releasePip) releasePip();
             extensionBusy = false;
             // Any task that can change custom_nodes invalidates the list cache so the
             // next read reflects the install/update/checkout immediately.

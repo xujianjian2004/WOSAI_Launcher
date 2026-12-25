@@ -214,6 +214,7 @@ const App: React.FC = () => {
                 return (
                     <Dashboard
                         status={status}
+                        activeEnvId={activeEnvId}
                         mode={mode}
                         comfyVersion={localComfyVersion}
                         launcherVersion={launcherVersion}

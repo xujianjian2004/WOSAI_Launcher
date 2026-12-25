@@ -83,7 +83,10 @@ test('run-update-script locates ComfyUI/requirements.txt and mutually excludes p
     backupBusy = false;
 
     // Normal run on Desktop/非便携 layout: must find ComfyUI/requirements.txt.
+    // run-update-script now awaits the shared pip queue first, so give the
+    // microtask a turn before asserting the spawn happened.
     const p1 = runUpdate({});
+    await new Promise((resolve) => setImmediate(resolve));
     assert.strictEqual(spawned.length, 1, 'requirements install spawned');
     assert.deepStrictEqual(spawned[0].args, [
         '-m',
@@ -114,6 +117,7 @@ test('run-update-script locates ComfyUI/requirements.txt and mutually excludes p
     fs.writeFileSync(path.join(updateDir, 'update_comfyui.bat'), '@echo off\n', 'utf8');
 
     const p2 = runUpdate({});
+    await new Promise((resolve) => setImmediate(resolve));
     assert.strictEqual(spawned.length, 2, 'lock released after previous run finished');
     assert.strictEqual(spawned[1].cmd, 'cmd.exe');
     spawned[1].child.stdout.emit('data', Buffer.from('x'.repeat(70000)));
@@ -121,6 +125,76 @@ test('run-update-script locates ComfyUI/requirements.txt and mutually excludes p
     const done2 = await p2;
     assert.strictEqual(done2.success, true);
     assert.ok(done2.output.length <= 65536, 'captured output is capped');
+});
+
+test('run-update-script queues behind a held pip queue instead of racing it', async (t) => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'wosai-queue-'));
+    t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+    const comfyDir = path.join(root, 'pack');
+    const comfySource = path.join(comfyDir, 'ComfyUI');
+    const pythonExe = path.join(comfyDir, 'python_embeded', 'python.exe');
+    fs.mkdirSync(path.dirname(pythonExe), { recursive: true });
+    fs.writeFileSync(pythonExe, '', 'utf8');
+    fs.mkdirSync(comfySource, { recursive: true });
+    fs.writeFileSync(path.join(comfySource, 'requirements.txt'), 'torch\n', 'utf8');
+
+    const handlers = new Map();
+    const fakeElectron = { ipcMain: { handle: (ch, fn) => handlers.set(ch, fn) }, dialog: {} };
+    const spawned = [];
+    const fakeSpawn = (cmd, args, opts) => {
+        const child = new EventEmitter();
+        child.pid = 62000 + spawned.length;
+        child.stdout = new EventEmitter();
+        child.stderr = new EventEmitter();
+        spawned.push({ cmd, args, opts, child });
+        return child;
+    };
+
+    const pipQueue = require('../electron/pip-queue.cjs');
+    const originalLoad = Module._load;
+    Module._load = function (request, parent, isMain) {
+        if (request === 'electron') return fakeElectron;
+        if (request === 'child_process' && parent && parent.filename.endsWith('ipc\\env.cjs')) {
+            return { ...realChildProcess, spawn: fakeSpawn };
+        }
+        return originalLoad.call(this, request, parent, isMain);
+    };
+    const envFile = path.resolve(__dirname, '../electron/ipc/env.cjs');
+    delete require.cache[envFile];
+    t.after(() => {
+        Module._load = originalLoad;
+        delete require.cache[envFile];
+    });
+
+    const registerEnv = require(envFile);
+    registerEnv({
+        getMainWindow: () => null,
+        sendLog: () => {},
+        mergeWithSavedSettings: (s) => ({ ...(s || {}) }),
+        getComfyDir: () => comfyDir,
+        resolvePythonForSettings: () => ({ pythonExe, pythonReady: true }),
+        isBackupBusy: () => false,
+        isComfyRunning: () => false
+    });
+
+    // An extension task holds the shared queue: the core sync must wait for its
+    // turn (2026-12-25 regression: both ran pip over one site-packages at once).
+    const releaseExtension = await pipQueue.acquire('extension-task');
+    const pending = handlers.get('run-update-script')({});
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.strictEqual(spawned.length, 0, 'no pip spawn while the queue is held');
+
+    // While queued, the claimed core-sync slot also refuses env-page pip tasks.
+    const concurrentPip = await handlers.get('env-install')({}, {}, { spec: 'requests' });
+    assert.deepStrictEqual(concurrentPip, { ok: false, code: 'BUSY' });
+
+    releaseExtension();
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.strictEqual(spawned.length, 1, 'spawned once the queue turned over');
+    spawned[0].child.emit('close', 0);
+    const result = await pending;
+    assert.strictEqual(result.success, true);
+    assert.strictEqual(pipQueue.isBusy(), false, 'queue freed after the sync finished');
 });
 
 test('kernel-upgrade-inplace validates ref and running state and enforces single-flight', async (t) => {

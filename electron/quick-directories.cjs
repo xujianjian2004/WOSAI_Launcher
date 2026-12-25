@@ -15,6 +15,13 @@
  *   2. `ComfyUI-Shared/` candidates next to the install root.
  *   3. The local `ComfyUI/{input,output,models}` defaults.
  *
+ * Steps 1–2 only apply when the install is (or plausibly is) a Desktop
+ * layout. Portable packages (`python_embeded`) and 绘世 packages
+ * (`python/python.exe`) keep input/output/models inside the install itself,
+ * so for them resolution goes straight to the local defaults — the Desktop
+ * settings file is global and must never redirect another environment's
+ * quick entries.
+ *
  * When several candidates exist (normally shared + local), prefer the one
  * that actually holds user content, ignoring ComfyUI's placeholder files
  * (`put_*_here`, `_output_images_will_be_put_here`, `example.png`, desktop.ini).
@@ -29,6 +36,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const environment = require('./environment.cjs');
 
 const DESKTOP_APP_DIR = 'Comfy Desktop';
 const SHARED_DIR = 'ComfyUI-Shared';
@@ -60,6 +68,20 @@ function isFile(fsImpl, target) {
     } catch (_error) {
         return false;
     }
+}
+
+/**
+ * Whether a ComfyUI root may borrow the Desktop install's global shared-dir
+ * configuration. Portable (`python_embeded`) and 绘世 (`python/python.exe`)
+ * packages always keep input/output/models inside the install itself, and
+ * `%APPDATA%/Comfy Desktop/settings.json` is a *global* file — letting it
+ * redirect a portable package's quick entries would point them at another
+ * install's folders. Unknown layouts stay permissive so a relocated or
+ * partially-created Desktop install still resolves to its shared dirs.
+ */
+function usesDesktopSharedDirs(comfyRoot, fsImpl = fs) {
+    const layout = environment.detectLayout(comfyRoot, fsImpl);
+    return layout !== environment.LAYOUT.PORTABLE && layout !== environment.LAYOUT.HUISHI;
 }
 
 function normalizeKey(target) {
@@ -171,16 +193,18 @@ function sharedRootCandidates(comfyRoot, settings, fsImpl) {
     return unique;
 }
 
-function candidateList({ comfyRoot, key, sharedName, settings, fsImpl }) {
+function candidateList({ comfyRoot, key, sharedName, settings, fsImpl, useDesktopDirs = true }) {
     const list = [];
     if (sharedName) {
-        const desktopPaths =
-            key === 'modelsDir'
-                ? settings.modelsDirs
-                : [key === 'inputDir' ? settings.inputDir : settings.outputDir].filter(Boolean);
-        for (const target of desktopPaths) list.push({ path: target, source: 'desktop-settings' });
-        for (const sharedRoot of sharedRootCandidates(comfyRoot, settings, fsImpl)) {
-            list.push({ path: path.join(sharedRoot, sharedName), source: 'shared' });
+        if (useDesktopDirs) {
+            const desktopPaths =
+                key === 'modelsDir'
+                    ? settings.modelsDirs
+                    : [key === 'inputDir' ? settings.inputDir : settings.outputDir].filter(Boolean);
+            for (const target of desktopPaths) list.push({ path: target, source: 'desktop-settings' });
+            for (const sharedRoot of sharedRootCandidates(comfyRoot, settings, fsImpl)) {
+                list.push({ path: path.join(sharedRoot, sharedName), source: 'shared' });
+            }
         }
         list.push({ path: path.join(comfyRoot, 'ComfyUI', sharedName), source: 'local' });
     }
@@ -231,18 +255,39 @@ function hintFor(target, comfyRoot) {
     return parent ? `${parent}\\${leaf}` : leaf;
 }
 
-function resolveSharedDirectory({ comfyRoot, key, appDataDir, fsImpl = fs, settings, sharedName }) {
-    const desktopSettings = settings || readDesktopSettings({ appDataDir, fsImpl });
+function resolveSharedDirectory({
+    comfyRoot,
+    key,
+    appDataDir,
+    fsImpl = fs,
+    settings,
+    sharedName,
+    useDesktopDirs
+}) {
+    const desktop = useDesktopDirs ?? usesDesktopSharedDirs(comfyRoot, fsImpl);
+    const desktopSettings = desktop
+        ? settings || readDesktopSettings({ appDataDir, fsImpl })
+        : { inputDir: '', outputDir: '', modelsDirs: [] };
     const name = sharedName || SHARED_KEYS[key];
     if (!name) throw new Error(`unknown shared directory key: ${key}`);
-    const candidates = candidateList({ comfyRoot, key, sharedName: name, settings: desktopSettings, fsImpl });
+    const candidates = candidateList({
+        comfyRoot,
+        key,
+        sharedName: name,
+        settings: desktopSettings,
+        fsImpl,
+        useDesktopDirs: desktop
+    });
     return pickCandidate(fsImpl, candidates);
 }
 
 /** Resolve all six quick-entry directories in dashboard order. */
 function resolveQuickDirectories({ comfyRoot, appDataDir = defaultAppDataDir(), fsImpl = fs } = {}) {
     const root = path.resolve(comfyRoot || '.');
-    const settings = readDesktopSettings({ appDataDir, fsImpl });
+    const useDesktopDirs = usesDesktopSharedDirs(root, fsImpl);
+    const settings = useDesktopDirs
+        ? readDesktopSettings({ appDataDir, fsImpl })
+        : { inputDir: '', outputDir: '', modelsDirs: [] };
     const fixed = (key) => {
         const rel =
             key === 'rootDir'
@@ -315,11 +360,14 @@ function buildSharedLaunchArgs({
     if (!isDesktopLayout || !comfyRoot) return [];
     const settings = readDesktopSettings({ appDataDir, fsImpl });
     const args = [];
-    const input = resolveSharedDirectory({ comfyRoot, key: 'inputDir', appDataDir, fsImpl, settings });
+    // Only ever called for a Desktop layout: keep the shared scan explicit so
+    // launch args stay identical even if layout detection for the root is odd.
+    const shared = { appDataDir, fsImpl, settings, useDesktopDirs: true };
+    const input = resolveSharedDirectory({ comfyRoot, key: 'inputDir', ...shared });
     if (input.exists && input.source !== 'local' && !flagPresent(existingArgs, '--input-directory')) {
         args.push('--input-directory', input.path);
     }
-    const output = resolveSharedDirectory({ comfyRoot, key: 'outputDir', appDataDir, fsImpl, settings });
+    const output = resolveSharedDirectory({ comfyRoot, key: 'outputDir', ...shared });
     if (output.exists && output.source !== 'local' && !flagPresent(existingArgs, '--output-directory')) {
         args.push('--output-directory', output.path);
     }
@@ -336,6 +384,7 @@ module.exports = {
     QUICK_KEYS,
     SHARED_KEYS,
     readDesktopSettings,
+    usesDesktopSharedDirs,
     sharedRootCandidates,
     resolveSharedDirectory,
     resolveQuickDirectories,

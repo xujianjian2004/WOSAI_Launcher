@@ -139,6 +139,7 @@ test('portable installs without ComfyUI-Shared resolve to their local ComfyUI di
     const base = tmp('quick-portable');
     const comfyRoot = path.join(base, 'ComfyUI_windows_portable');
     const source = path.join(comfyRoot, 'ComfyUI');
+    fs.mkdirSync(path.join(comfyRoot, 'python_embeded'), { recursive: true });
     fs.mkdirSync(path.join(source, 'input'), { recursive: true });
     fs.mkdirSync(path.join(source, 'output'), { recursive: true });
     fs.mkdirSync(path.join(source, 'models'), { recursive: true });
@@ -156,6 +157,84 @@ test('portable installs without ComfyUI-Shared resolve to their local ComfyUI di
         assert.strictEqual(byKey[key].path.startsWith(source), true);
     }
     assert.strictEqual(byKey.inputDir.hint, 'input');
+});
+
+test('portable package ignores Desktop global settings and stays inside the install', () => {
+    const base = tmp('quick-portable-polluted');
+    const comfyRoot = path.join(base, 'ComfyUI_windows_portable');
+    const source = path.join(comfyRoot, 'ComfyUI');
+    fs.mkdirSync(path.join(comfyRoot, 'python_embeded'), { recursive: true });
+    fs.mkdirSync(path.join(source, 'input'), { recursive: true });
+    write(path.join(source, 'input', 'mine.png'), 'input');
+    fs.mkdirSync(path.join(source, 'output'), { recursive: true });
+    write(path.join(source, 'output', 'ComfyUI_00001_.png'), 'output');
+    fs.mkdirSync(path.join(source, 'models', 'checkpoints'), { recursive: true });
+    write(path.join(source, 'models', 'checkpoints', 'local.safetensors'), 'weights');
+
+    // A Desktop install elsewhere on the machine records global shared dirs in
+    // the same APPDATA; a portable quick entry must never follow them.
+    const appData = tmp('quick-portable-appdata');
+    const otherShared = path.join(base, 'Comfy-Desktop', 'ComfyUI-Shared');
+    writeDesktopSettings(appData, {
+        inputDir: path.join(otherShared, 'input'),
+        outputDir: path.join(otherShared, 'output'),
+        modelsDirs: [path.join(otherShared, 'models')]
+    });
+    write(path.join(otherShared, 'input', 'desktop.png'), 'other input');
+    write(path.join(otherShared, 'output', 'desktop.png'), 'other output');
+    write(path.join(otherShared, 'models', 'checkpoints', 'other.safetensors'), 'weights');
+
+    assert.strictEqual(quick.usesDesktopSharedDirs(comfyRoot), false);
+    const byKey = Object.fromEntries(
+        quick.resolveQuickDirectories({ comfyRoot, appDataDir: appData }).map((entry) => [entry.key, entry])
+    );
+    for (const key of ['inputDir', 'outputDir', 'modelsDir']) {
+        assert.strictEqual(byKey[key].source, 'local', key);
+        assert.strictEqual(
+            byKey[key].path,
+            path.join(source, key === 'inputDir' ? 'input' : key === 'outputDir' ? 'output' : 'models')
+        );
+        assert.strictEqual(byKey[key].exists, true);
+    }
+});
+
+test('huishi package resolves to its local ComfyUI dirs', () => {
+    const base = tmp('quick-huishi');
+    const comfyRoot = path.join(base, 'comfyui_huishi');
+    const source = path.join(comfyRoot, 'ComfyUI');
+    write(path.join(comfyRoot, 'python', 'python.exe'), '');
+    fs.mkdirSync(path.join(source, 'input'), { recursive: true });
+    write(path.join(source, 'input', 'a.png'), 'input');
+    fs.mkdirSync(path.join(source, 'output'), { recursive: true });
+
+    const appData = tmp('quick-huishi-appdata');
+    const otherShared = path.join(base, 'ComfyUI-Shared');
+    writeDesktopSettings(appData, { inputDir: path.join(otherShared, 'input') });
+    write(path.join(otherShared, 'input', 'desktop.png'), 'other input');
+
+    assert.strictEqual(quick.usesDesktopSharedDirs(comfyRoot), false);
+    const byKey = Object.fromEntries(
+        quick.resolveQuickDirectories({ comfyRoot, appDataDir: appData }).map((entry) => [entry.key, entry])
+    );
+    assert.strictEqual(byKey.inputDir.source, 'local');
+    assert.strictEqual(byKey.inputDir.path, path.join(source, 'input'));
+});
+
+test('Desktop layout marker keeps shared resolution', () => {
+    const fx = makeFixture();
+    fs.mkdirSync(path.join(fx.comfyRoot, 'standalone-env'), { recursive: true });
+    writeDesktopSettings(fx.appData, {
+        inputDir: path.join(fx.shared, 'input'),
+        outputDir: path.join(fx.shared, 'output')
+    });
+    assert.strictEqual(quick.usesDesktopSharedDirs(fx.comfyRoot), true);
+    const byKey = Object.fromEntries(
+        quick
+            .resolveQuickDirectories({ comfyRoot: fx.comfyRoot, appDataDir: fx.appData })
+            .map((e) => [e.key, e])
+    );
+    assert.strictEqual(byKey.inputDir.source, 'desktop-settings');
+    assert.strictEqual(byKey.outputDir.source, 'desktop-settings');
 });
 
 test('missing shared and local dirs report exists=false on the local default', () => {

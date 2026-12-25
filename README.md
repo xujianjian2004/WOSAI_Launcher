@@ -139,7 +139,7 @@ ComfyUI_windows_portable/
 
 ## 使用
 
-- **首页**：顶部横幅显示产品标题；左侧六格快捷入口分别打开 根目录 / 自定义插件 / 输入图片 / 输出图片 / 工作流 / 模型（ComfyUI 桌面版会自动扫描 `Comfy Desktop` 配置与 `ComfyUI-Shared`，并让快捷入口和启动参数指向真实的共享输入 / 输出 / 模型目录，无共享目录时回退本地）；底部显示当前 ComfyUI 版本（点击可跳转到版本页对应的稳定 / 开发分支）、CPU/GPU 开关、启动按钮与状态；硬件资源面板以显存 / 内存 / 处理器三个仪表实时显示占用率，并列出磁盘占用与全部 GPU（多卡 / eGPU 逐张展示：NVIDIA 经 nvidia-smi 采集实时显存、温度、功耗与驱动，AMD / Intel 经 CIM 采集型号、显存与驱动；内存卡片显示内存条型号与规格，磁盘卡片为每块盘标注 SSD / HDD / USB 类型，悬停可看型号与总线）；运行环境以三列网格展示 Python / PyTorch / CUDA / Transformers / Diffusers / cuDNN / SageAttention / FFmpeg / Git 版本（标签与数值紧邻、列间细竖线分隔）。
+- **首页**：顶部横幅显示产品标题；左侧六格快捷入口分别打开 根目录 / 自定义插件 / 输入图片 / 输出图片 / 工作流 / 模型（ComfyUI 桌面版会自动扫描 `Comfy Desktop` 配置与 `ComfyUI-Shared`，并让快捷入口和启动参数指向真实的共享输入 / 输出 / 模型目录，无共享目录时回退本地；便携包 / 绘世包始终指向包内自身目录，不受桌面版全局配置影响；切换环境后快捷入口自动重新解析）；底部显示当前 ComfyUI 版本（点击可跳转到版本页对应的稳定 / 开发分支）、CPU/GPU 开关、启动按钮与状态；硬件资源面板以显存 / 内存 / 处理器三个仪表实时显示占用率，并列出磁盘占用与全部 GPU（多卡 / eGPU 逐张展示：NVIDIA 经 nvidia-smi 采集实时显存、温度、功耗与驱动，AMD / Intel 经 CIM 采集型号、显存与驱动；内存卡片显示内存条型号与规格，磁盘卡片为每块盘标注 SSD / HDD / USB 类型，悬停可看型号与总线）；运行环境以三列网格展示 Python / PyTorch / CUDA / Transformers / Diffusers / cuDNN / SageAttention / FFmpeg / Git 版本（标签与数值紧邻、列间细竖线分隔）。
 - **控制台**：导出日志先弹确认框，可在同一对话框里选「导出文本 (.txt)」或「生成诊断包 (.zip)」——诊断包打包设置、环境信息、渲染守卫状态、卡顿探针与控制台缓冲，直存磁盘便于报障；清空后可 8 秒内撤销；「终止进程 / 一键启动」带文字，「打开终端 / 清空」只留图标。
 - **版本 → 插件**：列为 启用 / 插件名 / 仓库链接 / 版本 ID / 更新日期 / 操作，列宽可拖动调整；有更新的插件自动置顶并标注「待更新（N 个）」；「最新」灰色不可点，检测到新提交才变红色「更新」；网络异常导致远端不可达时如实标注「未知 / 不可达」，不会谎报最新；工具栏右侧「一键更新」带待更新数量角标，更新期间图标转动。
 - **维护 → 环境**：搜索框过滤已装包；右侧镜像源下拉选中即生效，测速结果显示各源延迟。
@@ -179,7 +179,8 @@ node --test scripts/*.test.cjs  # 同上
 | `environment.test.cjs`                                | 四种布局识别与 Python / Git 解析                                                    |
 | `custom-nodes-service.test.cjs`                       | 插件启停、更新、卸载、目录越界防护                                                  |
 | `custom-nodes-list-cache.test.cjs`                    | 插件列表 30s TTL 缓存与写操作失效                                                   |
-| `custom-nodes-updates.test.cjs`                       | 多源 ls-remote 兜底与不可达判定                                                     |
+| `custom-nodes-updates.test.cjs`                       | 多源 ls-remote 兜底与不可达判定、游离 HEAD 更新自动归队默认分支                     |
+| `pip-queue.test.cjs`、`maintenance-guards.test.cjs`   | 依赖环境互斥队列（FIFO / 排队 / 释放）、核心依赖同步与插件更新互斥、内核升级单飞    |
 | `git-meta.test.cjs`                                   | git 元数据直读（loose / packed / delta / 段落折叠）                                 |
 | `ps-bridge-service.test.cjs`                          | WOSAI-ComfyUI 安装、接管、校验与 ZIP 解包                                           |
 | `env-service.test.cjs`                                | pip 操作、版本查询、清单解析                                                        |

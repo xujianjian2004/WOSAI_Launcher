@@ -101,6 +101,8 @@ const AnnouncementBanner: React.FC = () => {
 
 interface DashboardProps {
     status: AppStatus;
+    /** Active environment id — quick directories re-resolve when it changes. */
+    activeEnvId?: string;
     mode: RunMode;
     comfyVersion: { hash: string; date: string };
     launcherVersion?: { version: string; buildDate: string };
@@ -151,6 +153,7 @@ const FALLBACK_DIRECTORY_SHORTCUTS: DirectoryShortcut[] = [
 
 export const Dashboard: React.FC<DashboardProps> = ({
     status,
+    activeEnvId,
     mode,
     comfyVersion,
     launcherVersion = buildInfo,
@@ -178,7 +181,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
     );
 
     // Resolve real folders from the main process: ComfyUI Desktop stores
-    // input/output/models under ComfyUI-Shared, not inside the install copy.
+    // input/output/models under ComfyUI-Shared, not inside the install copy,
+    // while portable packages keep them inside the install. Re-runs whenever the
+    // active environment switches so the cards never point at another install.
     useEffect(() => {
         const api = window.electronAPI;
         if (!api?.getQuickDirectories) return;
@@ -204,7 +209,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
         return () => {
             cancelled = true;
         };
-    }, []);
+    }, [activeEnvId]);
 
     // Load saved mode from localStorage
     useEffect(() => {

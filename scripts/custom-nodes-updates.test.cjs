@@ -134,3 +134,83 @@ test('real source edits still block the update', async () => {
         (err) => String(err.message).includes('local edits')
     );
 });
+
+// Regression (2026-12-25 bulk update): pin-version / rollback checkouts leave repos on a detached
+// HEAD, where a bare `git pull --ff-only` can never run. Update must re-attach
+// to the remote default branch and fast-forward it instead.
+function detachedFixture(t, prefix) {
+    const { execFileSync } = require('node:child_process');
+    const fsp = require('node:fs');
+    const os = require('node:os');
+    const pth = require('node:path');
+    const g = (cwd, ...args) =>
+        execFileSync(
+            'git',
+            ['-c', 'user.email=t@t', '-c', 'user.name=t', '-c', 'commit.gpgSign=false', ...args],
+            { cwd, encoding: 'utf8', stdio: 'pipe' }
+        ).toString();
+
+    const tmp = fsp.mkdtempSync(pth.join(os.tmpdir(), prefix));
+    t.after(() => fsp.rmSync(tmp, { recursive: true, force: true }));
+    const remote = pth.join(tmp, 'remote.git');
+    const seed = pth.join(tmp, 'seed');
+    const cnRoot = pth.join(tmp, 'install');
+    const nodesDir = pth.join(cnRoot, 'ComfyUI', 'custom_nodes');
+    const clone = pth.join(nodesDir, 'Plug');
+
+    execFileSync('git', ['init', '--bare', '--initial-branch=main', remote], { stdio: 'pipe' });
+    fsp.mkdirSync(seed, { recursive: true });
+    fsp.writeFileSync(pth.join(seed, 'a.py'), 'v1\n');
+    g(seed, 'init', '-b', 'main');
+    g(seed, 'add', '-A');
+    g(seed, 'commit', '-m', 'init');
+    g(seed, 'push', remote, 'main:main');
+    fsp.mkdirSync(nodesDir, { recursive: true });
+    g(tmp, 'clone', remote, clone);
+    // Upstream advances to c2.
+    fsp.writeFileSync(pth.join(clone, 'a.py'), 'v2\n');
+    g(clone, 'add', '-A');
+    g(clone, 'commit', '-m', 'upstream');
+    g(clone, 'push', 'origin', 'main');
+    return { g, fsp, pth, cnRoot, clone };
+}
+
+test('update re-attaches a detached HEAD repo to the default branch', async (t) => {
+    const { g, fsp, pth, cnRoot, clone } = detachedFixture(t, 'cn-detach-');
+    // Pin-style rewind to the first commit and detach.
+    g(clone, 'checkout', '--detach', 'HEAD~1');
+    assert.equal(g(clone, 'rev-parse', '--abbrev-ref', 'HEAD').trim(), 'HEAD');
+
+    const result = await cn.update({
+        comfyRoot: cnRoot,
+        gitExe: 'git',
+        pythonExe: null,
+        settings: {},
+        dirName: 'Plug',
+        onLog: () => {}
+    });
+    assert.equal(result.ok, true);
+    assert.equal(result.changed, true);
+    // Back on the branch and at the remote tip.
+    assert.equal(g(clone, 'rev-parse', '--abbrev-ref', 'HEAD').trim(), 'main');
+    assert.equal(fsp.readFileSync(pth.join(clone, 'a.py'), 'utf8').trim(), 'v2');
+});
+
+test('detached repo without a local branch is created at the remote tip', async (t) => {
+    const { g, fsp, pth, cnRoot, clone } = detachedFixture(t, 'cn-detach-nb-');
+    g(clone, 'checkout', '--detach', 'HEAD~1');
+    g(clone, 'branch', '-D', 'main');
+
+    const result = await cn.update({
+        comfyRoot: cnRoot,
+        gitExe: 'git',
+        pythonExe: null,
+        settings: {},
+        dirName: 'Plug',
+        onLog: () => {}
+    });
+    assert.equal(result.ok, true);
+    assert.equal(result.changed, true);
+    assert.equal(g(clone, 'rev-parse', '--abbrev-ref', 'HEAD').trim(), 'main');
+    assert.equal(fsp.readFileSync(pth.join(clone, 'a.py'), 'utf8').trim(), 'v2');
+});

@@ -73,6 +73,7 @@ function bootstrapIpc(base) {
         applyGitSafeDir,
         isEnvBusy: () => registerEnvIpc.isRunning(),
         isBackupBusy: () => registerBackupIpc.isRunning(),
+        isKernelBusy: () => registerKernelUpgradeIpc.isBusy(),
         getMainWindow,
         rememberWindowBackground,
         resetComfyDirCache,

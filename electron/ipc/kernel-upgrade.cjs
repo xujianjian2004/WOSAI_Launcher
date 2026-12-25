@@ -6,6 +6,7 @@
 const fs = require('fs');
 const path = require('path');
 const upgrade = require('../upgrade-service.cjs');
+const pipQueue = require('../pip-queue.cjs');
 
 // In-place upgrade and source sync both rewrite ComfyUI/ and must never overlap.
 let kernelBusy = false;
@@ -41,6 +42,13 @@ module.exports = function register(ctx) {
             (typeof isBackupBusy === 'function' && isBackupBusy())
         ) {
             return { ok: false, code: 'BUSY', message: '环境安装或备份任务进行中，请稍后再试', ...extra };
+        }
+        // Extension tasks and the core dependency sync hold the shared pip queue
+        // while they write site-packages; an in-place upgrade runs pip too, so it
+        // refuses rather than racing them (the extension side refuses a running
+        // upgrade through ctx.isKernelBusy).
+        if (pipQueue.isBusy()) {
+            return { ok: false, code: 'BUSY', message: '插件更新或依赖同步进行中，请稍后再试', ...extra };
         }
         return null;
     }
@@ -223,3 +231,7 @@ module.exports = function register(ctx) {
         return { ok: true, history: upgrade.pushFrontendHistory(getLauncherDir(), v) };
     });
 };
+
+// Read by the extension tasks: an upgrade rewrites ComfyUI/ + runs pip, so
+// extension work must not start while one is in flight.
+module.exports.isBusy = () => kernelBusy;
