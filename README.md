@@ -88,17 +88,17 @@
 
 <div align="center">
 
-|                                                   启动                                                    |                                                      控制台                                                      |
-| :-------------------------------------------------------------------------------------------------------: | :--------------------------------------------------------------------------------------------------------------: |
-|   <img src="docs/images/启动.webp" width="480" alt="启动页：一键启动、六个目录快捷入口与硬件资源面板">    | <img src="docs/images/控制台.webp" width="480" alt="控制台：实时日志、导出、清空（可撤销）、终止进程、一键启动"> |
-|    <img src="docs/images/稳定版本.webp" width="480" alt="版本 · 内核：Stable 分支提交历史与一键切换">     |         <img src="docs/images/开发版本.webp" width="480" alt="版本 · 开发版本：Dev 分支提交历史与切换">          |
-| <img src="docs/images/安全升级.webp" width="480" alt="版本 · 安全升级：就地升级回滚、源码同步、前端固定"> |        <img src="docs/images/插件.webp" width="480" alt="版本 · 插件：已装插件的启停、更新、换版与卸载">         |
-|     <img src="docs/images/安装插件.webp" width="480" alt="版本 · 安装插件：官方 Registry 搜索与安装">     |             <img src="docs/images/资源.webp" width="480" alt="资源：推荐安装 / 更新 WOSAI-ComfyUI">              |
-|     <img src="docs/images/工作流.webp" width="480" alt="工作流：分类、导入、API 导出与缺失节点检查">      |           <img src="docs/images/维护.webp" width="480" alt="维护 · 环境：已装 pip 包管理与镜像源测速">           |
-|            <img src="docs/images/备份.webp" width="480" alt="维护 · 备份：备份 / 还原 / 迁移">            |      <img src="docs/images/模型库.webp" width="480" alt="维护 · 模型库：extra_model_paths.yaml 多目录管理">      |
-|     <img src="docs/images/模型工具.webp" width="480" alt="维护 · 模型工具：重复清理与元数据 sidecar">     |             <img src="docs/images/整合包.webp" width="480" alt="维护 · 整合包：manifest 预览与应用">             |
-|    <img src="docs/images/设置.webp" width="480" alt="设置 · 通用：界面语言、镜像加速、模型共享、代理">    |         <img src="docs/images/设置_环境.webp" width="480" alt="设置 · 环境：多环境名册、目录与启动参数">         |
-|               <img src="docs/images/主题.webp" width="480" alt="主题：六套配色主题与横幅">                |                <img src="docs/images/关于.webp" width="480" alt="关于：产品信息、更新与社媒入口">                |
+|                                                   启动                                                    |                                                             控制台                                                             |
+| :-------------------------------------------------------------------------------------------------------: | :----------------------------------------------------------------------------------------------------------------------------: |
+|   <img src="docs/images/启动.webp" width="480" alt="启动页：一键启动、六个目录快捷入口与硬件资源面板">    | <img src="docs/images/控制台.webp" width="480" alt="控制台：端口占用探测、实时日志、导出、清空（可撤销）、终止进程、一键启动"> |
+|    <img src="docs/images/稳定版本.webp" width="480" alt="版本 · 内核：Stable 分支提交历史与一键切换">     |                <img src="docs/images/开发版本.webp" width="480" alt="版本 · 开发版本：Dev 分支提交历史与切换">                 |
+| <img src="docs/images/安全升级.webp" width="480" alt="版本 · 安全升级：就地升级回滚、源码同步、前端固定"> |               <img src="docs/images/插件.webp" width="480" alt="版本 · 插件：已装插件的启停、更新、换版与卸载">                |
+|     <img src="docs/images/安装插件.webp" width="480" alt="版本 · 安装插件：官方 Registry 搜索与安装">     |                    <img src="docs/images/资源.webp" width="480" alt="资源：推荐安装 / 更新 WOSAI-ComfyUI">                     |
+|     <img src="docs/images/工作流.webp" width="480" alt="工作流：分类、导入、API 导出与缺失节点检查">      |             <img src="docs/images/维护.webp" width="480" alt="维护 · 环境：已装 pip 包管理、镜像源测速与任务日志">             |
+|            <img src="docs/images/备份.webp" width="480" alt="维护 · 备份：备份 / 还原 / 迁移">            |             <img src="docs/images/模型库.webp" width="480" alt="维护 · 模型库：extra_model_paths.yaml 多目录管理">             |
+|     <img src="docs/images/模型工具.webp" width="480" alt="维护 · 模型工具：重复清理与元数据 sidecar">     |                    <img src="docs/images/整合包.webp" width="480" alt="维护 · 整合包：manifest 预览与应用">                    |
+|    <img src="docs/images/设置.webp" width="480" alt="设置 · 通用：界面语言、镜像加速、模型共享、代理">    |                <img src="docs/images/设置_环境.webp" width="480" alt="设置 · 环境：多环境名册、目录与启动参数">                |
+|    <img src="docs/images/主题.webp" width="480" alt="外观：六套配色、自定义横幅、窗口材质与渲染兼容">     |                       <img src="docs/images/关于.webp" width="480" alt="关于：产品信息、更新与社媒入口">                       |
 
 </div>
 
@@ -248,6 +248,16 @@ npm run docs:screenshots
 ```
 
 脚本会模拟全部 IPC 调用，因此不需要安装 ComfyUI，也不需要联网。
+
+若 Electron 离屏渲染无法启动（部分环境下 GPU 进程崩溃后窗口不产出画面），改用 Edge CDP 回退。该路径要求构建产物经 http 提供（Edge 会以 CORS 拦截 `file://` 的模块脚本）：
+
+```bash
+npm run build
+npx vite preview --port 4173 --host 127.0.0.1 --strictPort &
+npm run docs:screenshots:edge
+```
+
+两条路径共用同一份夹具（`scripts/capture-docs-fixtures.cjs`）与同一组镜头，产出逐张对应。
 
 ### 打包发布
 

@@ -291,6 +291,10 @@ function buildHandlers() {
             repositoryUrl: 'https://github.com/xujianjian2004/WOSAI-ComfyUI'
         }),
         'mirror-test': () => ({ ok: true, results: [] }),
+        // Console probes the port on mount. Without this stub it fell through to
+        // the CAPTURE_STUB fallback ({ ok: false }) and every console shot opened
+        // with a red "端口探测失败" line instead of the real idle state.
+        'port-status': () => ({ ok: true, port: 8188, runtime: false, inUse: false, owners: [] }),
         // Channels added with the later feature waves. The wizard must see a
         // healthy install (installed:true) or it would auto-open over every shot.
         'install-check-state': () => ({
@@ -448,6 +452,8 @@ async function main() {
     await shoot('稳定版本.webp');
     await clickTab('开发版本');
     await shoot('开发版本.webp');
+    await clickTab('安全升级');
+    await shoot('安全升级.webp');
     await clickTab('插件');
     await shoot('插件.webp');
     await clickTab('安装插件');
@@ -456,6 +462,9 @@ async function main() {
     await clickNav('资源');
     await shoot('资源.webp');
 
+    await clickNav('工作流');
+    await shoot('工作流.webp');
+
     await clickNav('维护');
     await clickTab('环境');
     await shoot('维护.webp');
@@ -463,6 +472,8 @@ async function main() {
     await shoot('备份.webp');
     await clickTab('模型库');
     await shoot('模型库.webp');
+    await clickTab('模型工具');
+    await shoot('模型工具.webp');
     await clickTab('整合包');
     await shoot('整合包.webp');
 
