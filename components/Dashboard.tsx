@@ -233,6 +233,20 @@ export const Dashboard: React.FC<DashboardProps> = ({
     };
 
     const isRunning = status === AppStatus.RUNNING || status === AppStatus.STARTING;
+    // Four visual states drive the launch control's motion language: stopped is
+    // still, starting/stopping spin (busy), running pulses. STOPPING counts as
+    // active so the control never flips back to a green Play while the child is
+    // still shutting down.
+    const btnState =
+        status === AppStatus.STARTING
+            ? 'starting'
+            : status === AppStatus.RUNNING
+              ? 'running'
+              : status === AppStatus.STOPPING
+                ? 'stopping'
+                : 'stopped';
+    const isActive = btnState !== 'stopped';
+    const isBusy = btnState === 'starting' || btnState === 'stopping';
     const comfyVersionFailed =
         !comfyVersion.hash || comfyVersion.hash === 'Error' || comfyVersion.hash === 'Unknown';
 
@@ -393,17 +407,21 @@ export const Dashboard: React.FC<DashboardProps> = ({
                     <div className="h-8 w-px bg-surface-hover" />
 
                     <div
-                        className={`text-sm font-bold leading-none transition-colors duration-150 ${
+                        className={`flex items-center gap-2 text-sm font-bold leading-none transition-colors duration-150 ${
                             status === AppStatus.RUNNING
-                                ? 'text-green-400'
-                                : status === AppStatus.STARTING
-                                  ? 'text-yellow-400'
-                                  : status === AppStatus.STOPPING
-                                    ? 'text-yellow-400'
-                                    : 'text-ink-faint'
+                                ? 'text-statusSuccess'
+                                : isBusy
+                                  ? 'text-statusWarning'
+                                  : 'text-ink-faint'
                         }`}
                         aria-live="polite"
                     >
+                        {/* Decorative dot, always mounted so the label row never
+                            shifts; the live/busy modifiers carry the motion. */}
+                        <span
+                            aria-hidden="true"
+                            className={`ui-status-dot ${status === AppStatus.RUNNING ? 'ui-status-dot--live' : isBusy ? 'ui-status-dot--busy' : ''}`}
+                        />
                         {status === AppStatus.RUNNING
                             ? t('dashboard.running')
                             : status === AppStatus.STARTING
@@ -414,21 +432,27 @@ export const Dashboard: React.FC<DashboardProps> = ({
                     </div>
 
                     <button
-                        onClick={isRunning ? onStop : onStart}
-                        title={isRunning ? t('dashboard.stop') : t('dashboard.start')}
+                        onClick={isActive ? onStop : onStart}
+                        disabled={status === AppStatus.STOPPING}
+                        title={isActive ? t('dashboard.stop') : t('dashboard.start')}
                         data-tip-placement="top"
-                        aria-label={isRunning ? t('dashboard.stop') : t('dashboard.start')}
-                        className={`w-12 h-12 rounded-full flex items-center justify-center shadow-lg transition-[background-color,transform] duration-150 hover:scale-105 active:scale-95 ${
-                            isRunning
-                                ? 'bg-red-500 hover:bg-red-600 text-[#FBF7F2] shadow-red-500/30'
-                                : 'bg-green-500 hover:bg-green-600 text-[#FBF7F2] shadow-green-500/30'
+                        aria-label={isActive ? t('dashboard.stop') : t('dashboard.start')}
+                        data-state={btnState}
+                        className={`ui-launch-btn w-12 h-12 rounded-full flex items-center justify-center shadow-lg transition-[background-color,transform,opacity] duration-150 enabled:hover:scale-105 enabled:active:scale-95 ${
+                            btnState === 'stopped'
+                                ? 'bg-green-500 enabled:hover:bg-green-600 text-[#FBF7F2] shadow-green-500/30'
+                                : btnState === 'starting'
+                                  ? 'bg-amber-500 enabled:hover:bg-amber-600 text-[#FBF7F2] shadow-amber-500/30'
+                                  : 'bg-red-500 enabled:hover:bg-red-600 text-[#FBF7F2] shadow-red-500/30'
                         }`}
                     >
-                        {isRunning ? (
-                            <Square fill="currentColor" size={18} />
-                        ) : (
-                            <Play fill="currentColor" size={20} className="ml-0.5" />
-                        )}
+                        <span key={isActive ? 'stop' : 'play'} className="ui-launch-icon" aria-hidden="true">
+                            {isActive ? (
+                                <Square fill="currentColor" size={18} />
+                            ) : (
+                                <Play fill="currentColor" size={20} className="ml-0.5" />
+                            )}
+                        </span>
                     </button>
                 </div>
             </div>

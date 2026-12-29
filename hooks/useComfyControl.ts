@@ -47,7 +47,10 @@ export function useComfyControl({ settings, addLog, notify, t }: ComfyControlOpt
     }, []);
 
     const handleStart = async () => {
-        if (status === AppStatus.RUNNING || status === AppStatus.STARTING) return;
+        // Also ignore while STOPPING: the child process is still alive, so a
+        // start request there would race the shutdown and spawn a second server.
+        if (status === AppStatus.RUNNING || status === AppStatus.STARTING || status === AppStatus.STOPPING)
+            return;
 
         setCrashed(false);
         notify(null);

@@ -97,6 +97,132 @@
     }
 }
 
+/* --------------------------------------------------------------------------
+   Launch control motion
+   --------------------------------------------------------------------------
+   Three rhythms make the four states readable without relying on colour alone:
+   stopped is still, starting/stopping spin (busy), running pulses like a slow
+   heartbeat. Everything rides on transform/opacity only (pseudo-elements and
+   the 8px status dot), so the button's own hover transform stays untouched and
+   no animation triggers layout or paint. The global prefers-reduced-motion and
+   .render-safe blocks collapse durations to instant/0, where the ring layers
+   simply sit at their final transparent frame — colour, icon and aria-live
+   still carry the state. */
+@keyframes ui-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+@keyframes ui-dot-halo {
+    0% {
+        transform: scale(1);
+        opacity: 0.55;
+    }
+    75%,
+    100% {
+        transform: scale(2.8);
+        opacity: 0;
+    }
+}
+@keyframes ui-dot-breathe {
+    from {
+        opacity: 0.3;
+        transform: scale(0.85);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+@keyframes ui-launch-halo {
+    0% {
+        transform: scale(1);
+        opacity: 0.5;
+    }
+    70%,
+    100% {
+        transform: scale(1.45);
+        opacity: 0;
+    }
+}
+@keyframes ui-icon-in {
+    from {
+        opacity: 0;
+        transform: scale(0.65) rotate(-30deg);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+/* Status dot: always mounted so the label row never shifts between states. */
+.ui-status-dot {
+    position: relative;
+    display: inline-block;
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 99px;
+    background: currentColor;
+}
+/* Running: outward halo, one pulse per 2.4s. */
+.ui-status-dot--live::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: currentColor;
+    animation: ui-dot-halo 2.4s var(--ease-standard) infinite;
+}
+/* Starting / stopping: the dot itself breathes (waiting, not ready yet). */
+.ui-status-dot--busy {
+    animation: ui-dot-breathe 0.9s ease-in-out infinite alternate;
+}
+
+.ui-launch-btn {
+    position: relative;
+}
+.ui-launch-btn::before,
+.ui-launch-btn::after {
+    content: '';
+    position: absolute;
+    border-radius: 99px;
+    pointer-events: none;
+}
+/* Starting: rotating arc — the button is busy but still cancellable.
+   Ring layers ride the theme's brand tokens (--brand-text draws the arc,
+   --brand-border the track) so all six palettes get their own accent and the
+   light monochrome theme no longer renders a white arc on white paper.
+   buildTokens() in services/theme.ts feeds both per theme and polarity. */
+.ui-launch-btn[data-state='starting']::before {
+    inset: -5px;
+    border: 2px solid var(--brand-border);
+    border-top-color: var(--brand-text);
+    animation: ui-spin 0.9s linear infinite;
+}
+/* Running: breathing halo in phase with the status dot. */
+.ui-launch-btn[data-state='running']::after {
+    inset: 0;
+    border: 2px solid var(--brand-text);
+    animation: ui-launch-halo 2.4s var(--ease-standard) infinite;
+}
+/* Stopping: reverse spin, dimmed and non-interactive. */
+.ui-launch-btn[data-state='stopping']::before {
+    inset: -5px;
+    border: 2px solid var(--brand-border);
+    border-bottom-color: var(--brand-text);
+    animation: ui-spin 1.1s linear infinite reverse;
+}
+.ui-launch-btn[data-state='stopping'] {
+    opacity: 0.8;
+    cursor: progress;
+}
+.ui-launch-icon {
+    display: inline-flex;
+    animation: ui-icon-in 220ms var(--ease-selection);
+}
+
 /* Scrollbars */
 .scrollbar-default::-webkit-scrollbar {
     width: 8px;
