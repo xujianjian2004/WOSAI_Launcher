@@ -2,7 +2,6 @@
 const { createWindowState } = require('./window-state.cjs');
 const { createTrayController } = require('./tray.cjs');
 const { createMainWindow } = require('./window-factory.cjs');
-const { createFloatWindowController } = require('./float-window.cjs');
 const path = require('path');
 const { sanitizeLogText } = require('./encoding.cjs');
 const proxyService = require('./proxy-service.cjs');
@@ -154,16 +153,6 @@ const windowState = createWindowState({
 const { readWindowConfig, readWindowBackground, rememberWindowBackground } = windowState;
 const { updateWindowConfig } = windowState;
 
-// Always-on-top desktop float window (task progress + ComfyUI status). It
-// outlives main-window minimize-to-tray; a real quit tears it down.
-const floatWindow = createFloatWindowController({
-    app,
-    getMainWindow: () => mainWindow,
-    readWindowConfig,
-    updateWindowConfig,
-    isQuitting: () => isQuitting
-});
-
 // Native window material (Win11 Mica/Acrylic). The choice lives in window.json
 // next to the remembered background — it is window cosmetics, not app settings —
 // and the resolver is the single source of truth shared with the renderer, so
@@ -203,7 +192,6 @@ function quitApp() {
         return;
     }
     isQuitting = true;
-    floatWindow.destroy();
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.close();
     else app.quit();
 }
@@ -238,7 +226,6 @@ function createWindow() {
         hideToTray,
         onClosed: () => {
             mainWindow = null;
-            if (isQuitting) floatWindow.destroy();
         }
     });
 }
@@ -269,7 +256,6 @@ function sendStatus(phase, detail = {}) {
     if (mainWindow && mainWindow.webContents && !mainWindow.webContents.isDestroyed()) {
         mainWindow.webContents.send('comfy-status', payload);
     }
-    floatWindow.sendComfyStatus(payload);
 }
 
 // App lifecycle
@@ -311,7 +297,6 @@ app.whenReady().then(async () => {
     // kernel upgrades, installer, the git-command IPC all copy process.env).
     applyGitSafeDir();
     createWindow();
-    floatWindow.init();
     // Register the user's global hotkeys (must run after app ready).
     try {
         hotkeyService.applyHotkeys(getSettings(), hotkeyHandlers);
@@ -380,7 +365,6 @@ const { wosaiService } = bootstrapIpc({
     resolvePythonForSettings,
     configPath,
     comfyIpc,
-    floatWindow,
     getMainWindow: () => mainWindow,
     applyGitSafeDir,
     rememberWindowBackground,

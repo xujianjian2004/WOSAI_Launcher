@@ -8,8 +8,6 @@ import type {
     EnvironmentSummary,
     ExtensionAction,
     ExtensionUpdateProgress,
-    FloatWindowSnapshot,
-    FloatWindowSyncPayload,
     ModelLibrary,
     QuickDirectory,
     RegistryResult,
@@ -254,15 +252,6 @@ declare global {
                 remember?: boolean;
                 rememberOnly?: boolean;
             }) => Promise<boolean>;
-            /** Desktop always-on-top task/status float window. */
-            getFloatWindow: () => Promise<FloatWindowSnapshot>;
-            setFloatWindow: (enabled: boolean) => Promise<{ enabled: boolean }>;
-            syncFloatWindow: (payload: FloatWindowSyncPayload) => Promise<boolean>;
-            resizeFloatWindow: (height: number) => Promise<boolean>;
-            focusMainWindow: () => Promise<boolean>;
-            closeFloatWindow: () => Promise<boolean>;
-            onFloatWindowState: (callback: (state: { enabled: boolean }) => void) => () => void;
-            onFloatSync: (callback: (state: FloatWindowSyncPayload) => void) => () => void;
             onCloseRequested: (callback: () => void) => () => void;
 
             // ComfyUI from-scratch installation

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Minus, PictureInPicture2, Square, X } from 'lucide-react';
+import { Minus, Square, X } from 'lucide-react';
 import { useTranslation } from '../i18n';
 import type { EnvironmentSummary } from '../types';
 import { dragStyle, noDragStyle, EnvSwitcher } from './AppChrome';
@@ -11,19 +11,8 @@ export const AppTitleBar: React.FC<{
     activeEnvId: string;
     onSwitchEnvironment: (id: string) => void;
     onManageEnvironment: () => void;
-    floatEnabled: boolean;
-    onToggleFloat: () => void;
     chromeTokens: React.CSSProperties;
-}> = ({
-    version,
-    environments,
-    activeEnvId,
-    onSwitchEnvironment,
-    onManageEnvironment,
-    floatEnabled,
-    onToggleFloat,
-    chromeTokens
-}) => {
+}> = ({ version, environments, activeEnvId, onSwitchEnvironment, onManageEnvironment, chromeTokens }) => {
     const { t } = useTranslation();
     return (
         <div
@@ -45,16 +34,6 @@ export const AppTitleBar: React.FC<{
                 />
             </div>
             <div className="flex items-center gap-1" style={noDragStyle}>
-                <button
-                    onClick={onToggleFloat}
-                    className={`w-10 h-9 rounded-md flex items-center justify-center transition-colors ${floatEnabled ? 'bg-brandSoft text-brand' : 'text-ink-muted hover:bg-wash hover:text-ink-bright'}`}
-                    title={t('window.floatWindow')}
-                    data-tip-placement="top"
-                    aria-label={t('window.floatWindow')}
-                    aria-pressed={floatEnabled}
-                >
-                    <PictureInPicture2 size={15} />
-                </button>
                 <button
                     onClick={() => {
                         void window.electronAPI?.minimizeWindow?.();

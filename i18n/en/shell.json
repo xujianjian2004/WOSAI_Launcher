@@ -213,11 +213,7 @@
     "window": {
         "minimize": "Minimize",
         "maximize": "Maximize",
-        "close": "Close",
-        "floatWindow": "Desktop float window",
-        "floatOpenMain": "Open main window",
-        "floatIdle": "No background tasks",
-        "floatCrashed": "ComfyUI exited unexpectedly"
+        "close": "Close"
     },
     "tasks": {
         "env": "Environment task",

@@ -207,7 +207,6 @@ function loadMainQuitHarness(t) {
     t.after(() => fs.rmSync(root, { recursive: true, force: true }));
 
     let busy = true;
-    let floatDestroyed = 0;
     const events = new Map();
     const handlers = new Map();
     const state = { vetoes: 0, cleanExits: 0 };
@@ -294,15 +293,6 @@ function loadMainQuitHarness(t) {
                     directoryToOpen: async () => ''
                 })
             },
-            './float-window.cjs': {
-                createFloatWindowController: () => ({
-                    destroy: () => {
-                        floatDestroyed += 1;
-                    },
-                    init() {},
-                    sendComfyStatus() {}
-                })
-            },
             './ipc/comfy.cjs': comfyRegistrar
         },
         () => loadFresh('../electron/main.cjs')
@@ -315,8 +305,7 @@ function loadMainQuitHarness(t) {
         state,
         setBusy: (value) => {
             busy = value;
-        },
-        floatDestroyed: () => floatDestroyed
+        }
     };
 }
 
@@ -328,9 +317,8 @@ test('quit is deferred while WOSAI nodes are busy and completes once the lock cl
     assert.equal(h.app.quit(), false);
     assert.equal(h.state.vetoes, 1);
 
-    // A user-initiated quit must not destroy the float window before the gate.
+    // A user-initiated quit must stay deferred until the gate clears.
     assert.equal(h.handlers.get('window-close-action')({}, { action: 'quit' }), true);
-    assert.equal(h.floatDestroyed(), 0);
     assert.equal(h.state.cleanExits, 0);
 
     // While the lock is held the deferred quit only watches, without re-entering
@@ -338,7 +326,6 @@ test('quit is deferred while WOSAI nodes are busy and completes once the lock cl
     await new Promise((resolve) => setTimeout(resolve, 1200));
     assert.equal(h.state.vetoes, 1);
     assert.equal(h.state.cleanExits, 0);
-    assert.equal(h.floatDestroyed(), 0);
 
     h.setBusy(false);
     const deadline = Date.now() + 3000;
@@ -346,7 +333,6 @@ test('quit is deferred while WOSAI nodes are busy and completes once the lock cl
         await new Promise((resolve) => setTimeout(resolve, 50));
     }
     assert.equal(h.state.cleanExits, 1, 'quit should complete automatically after busy clears');
-    assert.equal(h.floatDestroyed(), 0, 'no teardown happened while the exit was deferred');
 });
 
 test('deferred quit falls through after the 60s grace period instead of hanging forever', async (t) => {

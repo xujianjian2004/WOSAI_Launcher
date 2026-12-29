@@ -100,14 +100,6 @@ const { INVOKE_METHODS, EVENTS } = (function () {
       closeWindow: 'close-window',
       windowCloseAction: 'window-close-action',
   
-      // Desktop always-on-top float window
-      getFloatWindow: 'float-window-get',
-      setFloatWindow: 'float-window-set',
-      syncFloatWindow: 'float-window-sync',
-      resizeFloatWindow: 'float-window-resize',
-      focusMainWindow: 'float-window-focus-main',
-      closeFloatWindow: 'float-window-close',
-  
       // Version switch maintenance script
       runUpdateScript: 'run-update-script',
   
@@ -204,8 +196,6 @@ const { INVOKE_METHODS, EVENTS } = (function () {
       onWosaiProgress: 'wosai-progress',
       onExtensionInstallProgress: 'extension-install-progress',
       onExtensionUpdateProgress: 'extension-update-progress',
-      onFloatWindowState: 'float-window-state',
-      onFloatSync: 'float-sync',
       onCloseRequested: 'close-requested',
       onInstallLog: 'install-log',
       onInstallProgress: 'install-progress',

@@ -213,11 +213,7 @@
   "window": {
     "minimize": "最小化",
     "maximize": "最大化",
-    "close": "關閉",
-    "floatWindow": "桌面浮窗",
-    "floatOpenMain": "開啟主介面",
-    "floatIdle": "暫無後臺任務",
-    "floatCrashed": "ComfyUI 已意外退出"
+    "close": "關閉"
   },
   "tasks": {
     "env": "環境任務",

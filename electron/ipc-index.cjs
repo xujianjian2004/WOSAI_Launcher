@@ -24,7 +24,6 @@ const registerWorkflowIpc = require('./ipc/workflow.cjs');
 const registerModelToolsIpc = require('./ipc/modeltools.cjs');
 const registerKernelUpgradeIpc = require('./ipc/kernel-upgrade.cjs');
 const registerSnapshotIpc = require('./ipc/snapshot.cjs');
-const registerFloatWindowIpc = require('./ipc/float-window.cjs');
 
 function bootstrapIpc(base) {
     const {
@@ -38,7 +37,6 @@ function bootstrapIpc(base) {
         resolvePythonForSettings,
         configPath,
         comfyIpc,
-        floatWindow,
         getMainWindow,
         applyGitSafeDir,
         rememberWindowBackground,
@@ -71,7 +69,6 @@ function bootstrapIpc(base) {
         describeEnvironment,
         resolvePythonForSettings,
         configPath,
-        floatWindow,
         wosaiService,
         isComfyRunning: () => comfyIpc.isRunning(),
         getRuntimePort: () => comfyIpc.getRuntimePort(),
@@ -108,8 +105,7 @@ function bootstrapIpc(base) {
         registerWorkflowIpc,
         registerModelToolsIpc,
         registerKernelUpgradeIpc,
-        registerSnapshotIpc,
-        registerFloatWindowIpc
+        registerSnapshotIpc
     ];
     for (const register of registrars) register(ipcContext);
 
