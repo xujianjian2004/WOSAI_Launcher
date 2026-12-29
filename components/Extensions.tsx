@@ -50,6 +50,9 @@ export const InstalledExtensions: React.FC<{
     // Monotonic id for the tags fetch so a slow response for node A cannot land
     // after node B's dialog opened and leave A's tag list applied to B on checkout.
     const versionReqRef = useRef(0);
+    // Same guard for update checks: a slow network pass started before an update
+    // must not overwrite the optimistic "current" state afterwards.
+    const checkReqRef = useRef(0);
 
     // P1-6 GitHub metadata mirror: cache paints instantly, refresh streams in.
     const [repoMeta, setRepoMeta] = useState<Record<string, RepoMeta>>(readMirror);
@@ -78,6 +81,7 @@ export const InstalledExtensions: React.FC<{
     // (the main process caches it), so the column can label every row.
     const checkUpdates = useCallback(
         async (list: CustomNodeInfo[]) => {
+            const seq = ++checkReqRef.current;
             if (!window.electronAPI?.checkCustomNodeUpdates) return;
             const items = list
                 .filter((node) => node.isGit)
@@ -88,16 +92,21 @@ export const InstalledExtensions: React.FC<{
                     isGit: node.isGit,
                     remote: node.remote
                 }));
-            if (!items.length) return;
+            if (!items.length) {
+                setUpdates({});
+                setChecking(false);
+                return;
+            }
             setChecking(true);
             try {
                 const result = await window.electronAPI.checkCustomNodeUpdates(settings, items);
+                if (seq !== checkReqRef.current) return; // superseded by a newer pass
                 if (!result.ok) return;
                 const next: Record<string, 'behind' | 'current' | 'unknown' | 'unreachable'> = {};
                 for (const [dirName, value] of Object.entries(result.updates)) next[dirName] = value.status;
                 setUpdates(next);
             } finally {
-                setChecking(false);
+                if (seq === checkReqRef.current) setChecking(false);
             }
         },
         [settings]
@@ -191,6 +200,10 @@ export const InstalledExtensions: React.FC<{
                 onNotify(describe(result), 'error');
                 return;
             }
+            // Flip the row to "latest" immediately; the re-check keeps it there
+            // from cache (marked by the main process) instead of waiting on the
+            // network to answer.
+            setUpdates((prev) => ({ ...prev, [node.dirName]: 'current' }));
             onNotify(
                 t(result.changed ? 'extensions.updatedToast' : 'extensions.upToDateToast', {
                     name: node.name
@@ -246,6 +259,16 @@ export const InstalledExtensions: React.FC<{
                 return;
             }
             const updated = result.updated?.length || 0;
+            // Every target that did not fail is now at the fetched remote tip
+            // (including already-up-to-date ones), so drop their pinned badges now.
+            const failedNames = new Set((result.failed || []).map((item) => item.dirName));
+            setUpdates((prev) => {
+                const next = { ...prev };
+                for (const dirName of targets) {
+                    if (!failedNames.has(dirName)) next[dirName] = 'current';
+                }
+                return next;
+            });
             onNotify(t('extensions.bulkDone', { count: updated }), 'success');
             if (result.failed && result.failed.length) {
                 setFailure(t('extensions.bulkFailed', { count: result.failed.length }));

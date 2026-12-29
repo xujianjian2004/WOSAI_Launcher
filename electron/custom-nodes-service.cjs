@@ -429,7 +429,7 @@ async function checkout({
 
 const { createUpdateService } = require('./custom-nodes-updates.cjs');
 const updateService = createUpdateService({ nodesDir, resolveNode });
-const { checkUpdates, forgetUpdates, lsRemoteTargets } = updateService;
+const { checkUpdates, forgetUpdates, markUpdated, lsRemoteTargets } = updateService;
 
 const { createRequirementsService } = require('./custom-nodes-requirements.cjs');
 const requirementsService = createRequirementsService({
@@ -450,6 +450,7 @@ module.exports = {
     checkUpdates,
     lsRemoteTargets,
     forgetUpdates,
+    markUpdated,
     refs,
     checkout,
     searchRegistry,

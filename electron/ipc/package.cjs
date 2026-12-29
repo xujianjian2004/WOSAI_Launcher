@@ -225,13 +225,18 @@ module.exports = function register(ctx) {
                         customNodes.setEnabled({ comfyRoot, dirName: item.raw.spec, enabled: false });
                         report.succeeded++;
                     } else if (action === 'update') {
-                        await customNodes.update({
+                        const updated = await customNodes.update({
                             comfyRoot,
                             gitExe,
                             pythonExe,
                             settings,
                             dirName: item.detail || item.raw.spec,
                             onLog: (line) => sendLog(`[Pkg] ${line}`, 'info')
+                        });
+                        customNodes.markUpdated({
+                            comfyRoot,
+                            dirName: item.detail || item.raw.spec,
+                            hash: updated.hash
                         });
                         report.succeeded++;
                     }
@@ -305,7 +310,6 @@ module.exports = function register(ctx) {
 
             emitProgress({ type: 'done', ...report });
             customNodes.invalidateList();
-            customNodes.forgetUpdates();
             return { ok: true, ...report };
         } catch (error) {
             return { ok: false, code: error.code || 'FAILED', message: error.message };

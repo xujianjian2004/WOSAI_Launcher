@@ -9,6 +9,11 @@ const { run, readRemoteUrl, mapLimit } = require('./child-run.cjs');
 const { ACCELERATOR_HOSTS } = require('./shared-util.cjs');
 
 const UPDATE_TTL = 10 * 60 * 1000;
+// A successful update proves the repo now matches the remote branch head. Seed
+// that proof with a short TTL so the refresh that follows never waits on
+// ls-remote (which can take tens of seconds on a blocked network), while a
+// later manual refresh still re-verifies against the network.
+const SEEDED_TTL = 60 * 1000;
 // Long sessions across several environments can accumulate per-repo entries;
 // keep the cache bounded instead of growing with every switch/commit.
 const MAX_CACHE_ENTRIES = 500;
@@ -93,7 +98,7 @@ function createUpdateService({ nodesDir, resolveNode }) {
         await mapLimit(targets, 6, async (item) => {
             const key = `${scope}|${item.dirName}|${item.hash || ''}`;
             const cached = updateCache.get(key);
-            if (cached && Date.now() - cached.at < UPDATE_TTL) {
+            if (cached && Date.now() - cached.at < (cached.ttl || UPDATE_TTL)) {
                 updates[item.dirName] = cached.value;
                 if (cached.value.status === 'unreachable') unreachable += 1;
                 return;
@@ -136,7 +141,29 @@ function createUpdateService({ nodesDir, resolveNode }) {
         remoteCache.clear();
     }
 
-    return { checkUpdates, forgetUpdates, lsRemoteTargets };
+    /**
+     * Record a successful update: the freshly fetched merge proves the new local
+     * hash matches the remote tip (used right after an update so the list flips
+     * to "current" instantly instead of waiting for a network re-check).
+     * Old entries for the same node are dropped so stale statuses cannot leak
+     * into later hash-less lookups.
+     */
+    function markUpdated({ comfyRoot, dirName, hash }) {
+        if (!dirName) return;
+        const scope = String(comfyRoot || '');
+        const prefix = `${scope}|${dirName}|`;
+        for (const key of [...updateCache.keys()]) {
+            if (key.startsWith(prefix)) updateCache.delete(key);
+        }
+        if (!hash) return;
+        setBounded(updateCache, `${prefix}${hash}`, {
+            at: Date.now(),
+            ttl: SEEDED_TTL,
+            value: { status: 'current', remoteHash: hash }
+        });
+    }
+
+    return { checkUpdates, forgetUpdates, markUpdated, lsRemoteTargets };
 }
 
 module.exports = { createUpdateService, lsRemoteTargets };

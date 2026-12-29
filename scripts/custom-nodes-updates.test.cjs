@@ -7,6 +7,74 @@ const cn = require('../electron/custom-nodes-service.cjs');
 
 const GH = 'https://github.com/foo/bar';
 
+test('markUpdated seeds a scoped, short-lived current status so refresh skips network', async () => {
+    const { createUpdateService } = require('../electron/custom-nodes-updates.cjs');
+    const svc = createUpdateService({
+        nodesDir: () => '/never-used',
+        resolveNode: () => {
+            throw new Error('resolveNode must not run on a seeded cache hit');
+        }
+    });
+    const item = {
+        dirName: 'Plug',
+        hash: 'abc1234',
+        branch: 'main',
+        isGit: true,
+        remote: GH
+    };
+
+    svc.markUpdated({ comfyRoot: '/root', dirName: 'Plug', hash: 'abc1234' });
+    const hit = await svc.checkUpdates({
+        comfyRoot: '/root',
+        gitExe: 'git',
+        items: [item],
+        settings: {}
+    });
+    assert.equal(hit.updates.Plug.status, 'current');
+    assert.equal(hit.unreachable, 0);
+
+    // A newer hash replaces the old entry instead of leaving it behind.
+    svc.markUpdated({ comfyRoot: '/root', dirName: 'Plug', hash: 'def5678' });
+    const oldHash = await svc.checkUpdates({
+        comfyRoot: '/root',
+        gitExe: 'git',
+        items: [item],
+        settings: {}
+    });
+    assert.notEqual(oldHash.updates.Plug.status, 'current');
+    const newHash = await svc.checkUpdates({
+        comfyRoot: '/root',
+        gitExe: 'git',
+        items: [{ ...item, hash: 'def5678' }],
+        settings: {}
+    });
+    assert.equal(newHash.updates.Plug.status, 'current');
+
+    // Another environment with the same dirName/hash must not inherit the seed.
+    const other = await svc.checkUpdates({
+        comfyRoot: '/other',
+        gitExe: 'git',
+        items: [{ ...item, hash: 'def5678' }],
+        settings: {}
+    });
+    assert.notEqual(other.updates.Plug.status, 'current');
+
+    // Seeded proof expires quickly so a later refresh re-verifies the network.
+    const realNow = Date.now;
+    Date.now = () => realNow() + 61_000;
+    try {
+        const expired = await svc.checkUpdates({
+            comfyRoot: '/root',
+            gitExe: 'git',
+            items: [{ ...item, hash: 'def5678' }],
+            settings: {}
+        });
+        assert.notEqual(expired.updates.Plug.status, 'current');
+    } finally {
+        Date.now = realNow;
+    }
+});
+
 test('no mirror: origin is tried before any accelerator', () => {
     const targets = cn.lsRemoteTargets(GH, { useGithubMirror: false });
     assert.equal(targets[0], 'origin');

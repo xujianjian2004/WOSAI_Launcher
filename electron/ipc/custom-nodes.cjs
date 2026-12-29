@@ -233,6 +233,9 @@ module.exports = function register(ctx) {
                         if (progress.stage !== 'done') report(progress.stage, progress.percent);
                     }
                 });
+                // Seed the update cache so the list refresh right after this
+                // doesn't wait on ls-remote to turn the row "latest".
+                customNodes.markUpdated({ comfyRoot: ctx.comfyRoot, dirName, hash: result.hash });
                 sendLog(
                     `[Extensions] ${dirName} ${result.changed ? `updated to ${result.hash}` : 'is already up to date'}`,
                     'system'
@@ -329,6 +332,11 @@ module.exports = function register(ctx) {
                             }
                         });
                         if (result.changed) updated.push(dirName);
+                        customNodes.markUpdated({
+                            comfyRoot: ctx.comfyRoot,
+                            dirName,
+                            hash: result.hash
+                        });
                     } catch (error) {
                         console.error('[Extensions] update failed:', dirName, error);
                         sendLog(`[Extensions] ${dirName}: ${error.message}`, 'error');
@@ -336,7 +344,9 @@ module.exports = function register(ctx) {
                     }
                 }
 
-                customNodes.forgetUpdates();
+                // Each successful node was seeded via markUpdated; clearing the whole
+                // cache here used to force every plugin through a slow network
+                // re-check right after a bulk update.
                 sendLog(
                     `[Extensions] Bulk update finished: ${updated.length} updated, ${failed.length} failed`,
                     'system'
