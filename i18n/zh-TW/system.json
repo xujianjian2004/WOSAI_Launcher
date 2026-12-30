@@ -14,6 +14,7 @@
     "other": "其他佔用",
     "free": "可用",
     "unavailable": "無法獲取",
+    "detecting": "偵測中…",
     "noGpu": "未檢測到獨立顯示卡",
     "detectingGpu": "正在檢測顯示卡…",
     "runtime": "執行環境",
@@ -38,6 +39,7 @@
     "mirrorDisabled": "映象未啟用，安裝依賴時不會附加索引源。",
     "noMatch": "無匹配的包",
     "empty": "該環境沒有 Python 包",
+    "emptyHint": "可在右側安裝套件，或點擊「重新整理」重新讀取。",
     "openSettings": "去設定",
     "timeout": "超時",
     "errors": {
@@ -65,6 +67,7 @@
     "installSource": "原始碼安裝",
     "installHint": "輸入包名自動查詢可用版本。",
     "installedHint": "已安裝 {{version}}，選擇其他版本即可升級。",
+    "doubleClickFill": "雙擊填入右側輸入框",
     "toolsTitle": "工具",
     "checkConflicts": "衝突檢測",
     "exportList": "匯出清單",

@@ -21,6 +21,9 @@ export function useComfyControl({ settings, addLog, notify, t }: ComfyControlOpt
     const [status, setStatus] = useState<AppStatus>(AppStatus.STOPPED);
     const [mode, setMode] = useState<RunMode>(RunMode.GPU);
     const [crashed, setCrashed] = useState(false);
+    // Distinguishes the initial "not running" state from a session that has
+    // already been started and is now stopped/crashed.
+    const [hasStopped, setHasStopped] = useState(false);
 
     // The backend tells us exactly when the server is up or down.
     useEffect(() => {
@@ -32,12 +35,17 @@ export function useComfyControl({ settings, addLog, notify, t }: ComfyControlOpt
                 setCrashed(false);
                 notify(null);
             }
-            if (event.phase === 'stopping') setStatus(AppStatus.STOPPING);
+            if (event.phase === 'stopping') {
+                setHasStopped(true);
+                setStatus(AppStatus.STOPPING);
+            }
             if (event.phase === 'stopped') {
+                setHasStopped(true);
                 setStatus(AppStatus.STOPPED);
                 setCrashed(false);
             }
             if (event.phase === 'crashed') {
+                setHasStopped(true);
                 setStatus(AppStatus.STOPPED);
                 setCrashed(true);
             }
@@ -74,6 +82,7 @@ export function useComfyControl({ settings, addLog, notify, t }: ComfyControlOpt
     };
 
     const handleStop = async (): Promise<boolean> => {
+        setHasStopped(true);
         setStatus(AppStatus.STOPPING);
         if (!window.electronAPI) {
             setTimeout(() => setStatus(AppStatus.STOPPED), 1000);
@@ -124,5 +133,5 @@ export function useComfyControl({ settings, addLog, notify, t }: ComfyControlOpt
         }
     };
 
-    return { status, mode, setMode, crashed, setCrashed, handleStart, handleStop, handleOpenCmd };
+    return { status, mode, setMode, crashed, setCrashed, hasStopped, handleStart, handleStop, handleOpenCmd };
 }

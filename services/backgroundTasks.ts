@@ -138,6 +138,8 @@ export function reduce(
         }
     } else if (action.source === 'env') {
         const e = action.event;
+        // Quick in-page checks report through the notice toast instead.
+        if (e.dock === false) return state;
         const id = `env:${e.taskId}`;
         const label = e.label || '';
         const labelKey = label ? undefined : 'tasks.env';

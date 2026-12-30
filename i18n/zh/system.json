@@ -14,6 +14,7 @@
         "other": "其他占用",
         "free": "可用",
         "unavailable": "无法获取",
+        "detecting": "检测中…",
         "noGpu": "未检测到独立显卡",
         "detectingGpu": "正在检测显卡…",
         "runtime": "运行环境",
@@ -38,6 +39,7 @@
         "mirrorDisabled": "镜像未启用，安装依赖时不会附加索引源。",
         "noMatch": "无匹配的包",
         "empty": "该环境没有 Python 包",
+        "emptyHint": "可在右侧安装包，或点击「刷新」重新读取。",
         "openSettings": "去设置",
         "timeout": "超时",
         "errors": {
@@ -65,6 +67,7 @@
         "installSource": "源码安装",
         "installHint": "输入包名自动查询可用版本。",
         "installedHint": "已安装 {{version}}，选择其他版本即可升级。",
+        "doubleClickFill": "双击填入右侧输入框",
         "toolsTitle": "工具",
         "checkConflicts": "冲突检测",
         "exportList": "导出清单",

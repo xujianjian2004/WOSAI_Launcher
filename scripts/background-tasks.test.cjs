@@ -69,6 +69,23 @@ test('env task id keys start/done pairs', () => {
     assert.equal(activeCount(s), 0);
 });
 
+test('env events flagged dock:false stay out of the background dock', () => {
+    let s = reduce(
+        emptyState,
+        { source: 'env', event: { taskId: 'check-1', type: 'start', label: 'pip check', dock: false } },
+        1000
+    );
+    s = reduce(
+        s,
+        {
+            source: 'env',
+            event: { taskId: 'check-1', type: 'done', ok: true, code: 'OK', dock: false }
+        },
+        1500
+    );
+    assert.equal(s.tasks.length, 0);
+});
+
 test('extension install per-url tasks with indeterminate->done', () => {
     let s = reduce(
         emptyState,

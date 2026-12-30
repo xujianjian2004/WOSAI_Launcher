@@ -236,10 +236,12 @@ module.exports = function register(ctx) {
         const { pythonExe, pythonReady } = resolvePythonForSettings(settings);
         if (!pythonReady) return { ok: false, code: 'MISSING_PYTHON' };
         const taskId = `env-${Date.now().toString(36)}`;
-        sendEnvTask(event, { taskId, type: 'start', label: 'pip check' });
+        // pip check is a short in-page check: keep its task log, but let the
+        // notice toast be the only floating result (no background dock card).
+        sendEnvTask(event, { taskId, type: 'start', label: 'pip check', dock: false });
         // Nothing to release afterwards: pip check is short and not cancellable by design.
         const result = await envService.runStreaming(pythonExe, envService.pipArgs('check'), {
-            onLine: (line) => sendEnvTask(event, { taskId, type: 'log', line }),
+            onLine: (line) => sendEnvTask(event, { taskId, type: 'log', line, dock: false }),
             timeoutMs: 300000
         });
         const conflicts = envService.parseCheck(result.output);
@@ -248,7 +250,8 @@ module.exports = function register(ctx) {
             type: 'done',
             ok: result.code === 0,
             code: result.code === 0 ? 'OK' : 'CONFLICTS',
-            conflicts: conflicts.length
+            conflicts: conflicts.length,
+            dock: false
         });
         return { ok: result.code === 0, taskId, conflicts };
     });

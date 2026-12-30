@@ -231,6 +231,11 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({
             onNotify?.(t('environment.conflictsNone'), 'success');
         } else if (result.conflicts?.length) {
             onNotify?.(t('environment.conflictsFound', { count: result.conflicts.length }), 'error');
+        } else if (result.code !== 'BUSY') {
+            onNotify?.(
+                resolveError('environment.errors', result.code, result.message || result.code || 'failed', t),
+                'error'
+            );
         }
     };
 
@@ -294,10 +299,14 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({
                         <span>{layoutLabel}</span>
                     </>
                 )}
-                <span className="text-ink-fainter">·</span>
-                <span>
-                    {packages.length} {t('environment.packages')}
-                </span>
+                {!loading && (
+                    <>
+                        <span className="text-ink-fainter">·</span>
+                        <span>
+                            {packages.length} {t('environment.packages')}
+                        </span>
+                    </>
+                )}
                 <span className="text-ink-fainter">·</span>
                 <span className="truncate tabular-nums" title={pythonPath}>
                     {pythonPath || '—'}
@@ -335,8 +344,25 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({
                     )}
 
                     {!failure && !(loading && packages.length === 0) && filtered.length === 0 && (
-                        <div className="flex flex-1 items-center justify-center text-sm text-ink-faint">
-                            {packages.length ? t('environment.noMatch') : t('environment.empty')}
+                        <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center text-sm text-ink-faint">
+                            {packages.length ? (
+                                <>
+                                    <span>{t('environment.noMatch')}</span>
+                                    {query && (
+                                        <button
+                                            onClick={() => setQuery('')}
+                                            className="ui-btn-secondary px-3 py-1.5"
+                                        >
+                                            {t('common.clearSearch')}
+                                        </button>
+                                    )}
+                                </>
+                            ) : (
+                                <>
+                                    <span>{t('environment.empty')}</span>
+                                    <span className="text-xs">{t('environment.emptyHint')}</span>
+                                </>
+                            )}
                         </div>
                     )}
 
@@ -346,9 +372,13 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({
                                 key={pkg.name}
                                 className="group grid grid-cols-[minmax(0,1fr)_150px_40px] items-center gap-3 border-b border-line/60 px-4 py-2 text-[13px] transition-colors duration-150 hover:bg-wash"
                             >
-                                <div className="flex min-w-0 items-center gap-2">
+                                <div
+                                    className="flex min-w-0 select-none items-center gap-2"
+                                    onDoubleClick={() => setPkgName(pkg.name)}
+                                    title={`${pkg.name} · ${t('environment.doubleClickFill')}`}
+                                >
                                     <Package size={13} className="shrink-0 text-ink-faint" />
-                                    <span className="truncate text-ink" title={pkg.name}>
+                                    <span className="min-w-0 truncate text-ink transition-colors hover:text-brandInk hover:underline">
                                         {pkg.name}
                                     </span>
                                     {pkg.editable && (

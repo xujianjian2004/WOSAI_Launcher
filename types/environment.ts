@@ -24,6 +24,8 @@ export interface EnvTaskEvent {
     ok?: boolean;
     code?: string;
     conflicts?: number;
+    /** Mirror this task in the background dock; quick in-page checks set false. */
+    dock?: boolean;
 }
 
 export interface EnvActionResult {

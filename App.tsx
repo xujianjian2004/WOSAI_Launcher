@@ -112,7 +112,7 @@ const App: React.FC = () => {
         switchEnvironment,
         reloadFromBackend
     } = useEnvironment({ settings, setSettings, detectLocalVersion, notify: setNotice, t });
-    const { status, mode, setMode, crashed, setCrashed, handleStart, handleStop, handleOpenCmd } =
+    const { status, mode, setMode, crashed, setCrashed, hasStopped, handleStart, handleStop, handleOpenCmd } =
         useComfyControl({ settings, addLog, notify: setNotice, t });
     // A stopped or freshly started ComfyUI loads the current plugin tree, so any
     // previously pending restart hint is no longer needed. Clearing on STARTING
@@ -337,6 +337,8 @@ const App: React.FC = () => {
                 activeEnvId={activeEnvId}
                 onSwitchEnvironment={handleSwitchEnvironment}
                 onManageEnvironment={() => setCurrentTab('settings')}
+                status={status}
+                hasStopped={hasStopped}
                 chromeTokens={chromeTokens}
             />
 

@@ -1,8 +1,46 @@
 import React from 'react';
 import { Minus, Square, X } from 'lucide-react';
 import { useTranslation } from '../i18n';
+import { AppStatus } from '../types';
 import type { EnvironmentSummary } from '../types';
 import { dragStyle, noDragStyle, EnvSwitcher } from './AppChrome';
+
+type RuntimeState = 'notRunning' | 'starting' | 'running' | 'stopped';
+
+const RUNTIME_STYLE: Record<RuntimeState, { pill: string; dot: string; labelKey: string }> = {
+    notRunning: {
+        pill: 'border-line bg-surface-card text-ink-muted',
+        dot: '',
+        labelKey: 'window.notRunning'
+    },
+    starting: {
+        // Title bar sits on the dark chrome, while the dashboard status label
+        // resolves the warning token on the light canvas. Match that orange hue
+        // with a light variant so both read as the same status family.
+        pill: 'border-orange-400/40 bg-orange-500/10 text-orange-300',
+        dot: 'ui-status-dot--busy',
+        labelKey: 'window.starting'
+    },
+    running: {
+        pill: 'border-statusSuccessBorder bg-statusSuccessSoft text-statusSuccess',
+        dot: 'ui-status-dot--live',
+        labelKey: 'window.running'
+    },
+    stopped: {
+        // Dashboard renders the stopped label with the neutral faint ink; keep
+        // the title-bar pill in the same neutral family instead of red.
+        pill: 'border-line bg-surface-card text-ink-faint',
+        dot: '',
+        labelKey: 'window.stopped'
+    }
+};
+
+function runtimeStateOf(status: AppStatus, hasStopped: boolean): RuntimeState {
+    if (status === AppStatus.STARTING) return 'starting';
+    if (status === AppStatus.RUNNING) return 'running';
+    if (status === AppStatus.STOPPING || hasStopped) return 'stopped';
+    return 'notRunning';
+}
 
 /** Custom title bar — double height so the product name reads as a header. */
 export const AppTitleBar: React.FC<{
@@ -11,9 +49,22 @@ export const AppTitleBar: React.FC<{
     activeEnvId: string;
     onSwitchEnvironment: (id: string) => void;
     onManageEnvironment: () => void;
+    status: AppStatus;
+    hasStopped: boolean;
     chromeTokens: React.CSSProperties;
-}> = ({ version, environments, activeEnvId, onSwitchEnvironment, onManageEnvironment, chromeTokens }) => {
+}> = ({
+    version,
+    environments,
+    activeEnvId,
+    onSwitchEnvironment,
+    onManageEnvironment,
+    status,
+    hasStopped,
+    chromeTokens
+}) => {
     const { t } = useTranslation();
+    const runtimeState = runtimeStateOf(status, hasStopped);
+    const runtimeStyle = RUNTIME_STYLE[runtimeState];
     return (
         <div
             className="mat-chrome mat-titlebar h-16 text-ink flex items-center justify-between px-6 shrink-0 select-none"
@@ -34,6 +85,13 @@ export const AppTitleBar: React.FC<{
                 />
             </div>
             <div className="flex items-center gap-1" style={noDragStyle}>
+                <div
+                    role="status"
+                    className={`mr-2 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${runtimeStyle.pill}`}
+                >
+                    <span aria-hidden="true" className={`ui-status-dot ${runtimeStyle.dot}`} />
+                    {t(runtimeStyle.labelKey)}
+                </div>
                 <button
                     onClick={() => {
                         void window.electronAPI?.minimizeWindow?.();
