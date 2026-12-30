@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>WOSAI 万象启动器 · UI/UX 验收式走查报告</title>
+<style>
+  :root {
+    --bg: #0f141c;
+    --panel: #161d29;
+    --line: #2a3446;
+    --ink: #e8eef7;
+    --muted: #93a1b5;
+    --brand: #4d9fff;
+    --ok: #34c98a;
+    --warn: #f0a23b;
+    --danger: #f2727a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 14px/1.75 "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+  }
+  main { max-width: 1120px; margin: 0 auto; padding: 40px 28px 72px; }
+  h1 { font-size: 26px; margin: 0 0 6px; letter-spacing: 0.2px; }
+  h2 { font-size: 18px; margin: 44px 0 14px; padding-left: 12px; border-left: 3px solid var(--brand); }
+  h3 { font-size: 15px; margin: 26px 0 10px; }
+  p, li { color: #cbd5e3; }
+  .lede { color: var(--muted); margin: 0 0 22px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
+  .chip { border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 3px 11px; font-size: 12px; color: var(--muted); }
+  .chip.ok { color: var(--ok); border-color: rgba(52, 201, 138, 0.35); }
+  .grid { display: grid; gap: 14px; }
+  .cards { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .card b { display: block; font-size: 22px; color: var(--ink); }
+  .card span { color: var(--muted); font-size: 12px; }
+  table { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); font-size: 13px; }
+  th { background: #1b2433; color: var(--muted); font-weight: 600; white-space: nowrap; }
+  tr:last-child td { border-bottom: none; }
+  code { background: #101722; border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; font-size: 12px; color: #b9d4ff; }
+  .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 12px 0 26px; }
+  .compare figure { margin: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .compare figure.wide { grid-column: 1 / -1; }
+  .compare figcaption { padding: 9px 12px; font-size: 12px; color: var(--muted); border-bottom: 1px solid var(--line); }
+  .compare figcaption b { color: var(--ink); }
+  .compare img { display: block; width: 100%; height: auto; }
+  .gif { width: 100%; max-width: 900px; display: block; border: 1px solid var(--line); border-radius: 10px; margin: 10px 0 24px; }
+  .note { background: rgba(240, 162, 59, 0.08); border: 1px solid rgba(240, 162, 59, 0.35); border-radius: 8px; padding: 12px 14px; color: #e9c894; font-size: 13px; }
+  .pass { color: var(--ok); font-weight: 600; }
+  .warn { color: var(--warn); font-weight: 600; }
+  ul { padding-left: 20px; }
+  a { color: #8fc0ff; }
+</style>
+</head>
+<body>
+<main>
+  <h1>WOSAI 万象启动器 · UI/UX 验收式走查报告</h1>
+  <p class="lede">保持原有设计风格、业务逻辑与功能不变，基于真实 Electron 渲染层灌入固定测试数据进行全页面走查、修复与回归复测。</p>
+  <div class="meta">
+    <span class="chip">2026-12-30</span>
+    <span class="chip">9 个主导航页面 / 10 个子标签页</span>
+    <span class="chip">1280×960 · 1000×700</span>
+    <span class="chip">长文本 · 慢加载 · 空态 · 异常态</span>
+    <span class="chip ok">npm run check · 510/510 通过</span>
+  </div>
+
+  <div class="grid cards">
+    <div class="card"><b>9 / 10</b><span>覆盖的页面与子标签页</span></div>
+    <div class="card"><b>11</b><span>本次收敛的 UX 问题（跨 4 类场景）</span></div>
+    <div class="card"><b>0 px</b><span>最小宽度下插件表格横向溢出（整改后）</span></div>
+    <div class="card"><b>0</b><span>脚本化交互验证中的渲染层报错</span></div>
+  </div>
+
+  <h2>一、走查范围与方法</h2>
+  <ul>
+    <li><b>页面：</b>启动、控制台、版本（内核/开发版本/插件/安装插件/安全升级）、资源、工作流、维护（环境/环境快照/备份/模型库/模型工具/整合包）、设置（通用/环境）、外观、关于。</li>
+    <li><b>核心链路：</b>ComfyUI 启停与运行状态、控制台清空/撤销/导出、插件启用/更新/切换版本/卸载/搜索安装、内核版本切换与安全升级、环境包搜索与双击填入、工作流加载/导入/缺失节点检查、备份与快照、模型库/模型工具、整合包预览应用。</li>
+    <li><b>数据与场景：</b>固定 fixture 灌入（模拟 5 个已安装插件、14 个 Python 包、版本列表、工作流、模型库等）；叠加超长插件名/包名/工作流名/分类名/CPU 名；慢加载（IPC 延迟 2.5s）；空列表；加载失败（EACCES）；窗口宽度 1280 与最小宽度 1000。</li>
+    <li><b>验证方式：</b>Electron 离屏真实渲染 + 截图对照；脚本化点击/键盘/输入断言；<code>npm run check</code> 全量门禁。</li>
+  </ul>
+
+  <h2>二、关键页面前后对比</h2>
+
+  <h3>1. 启动页 · 最小宽度（1000×700）快捷入口</h3>
+  <p>问题：6 列固定网格在最小宽度下每列仅约 131px，“自定义节点”被压成两行，行高与提示文字错位。<br/>
+  修复：<code>grid-cols-3 xl:grid-cols-6</code> 响应式降列，标签单行截断并保留完整目录提示；1000px 下为 3×2 均衡布局，1280px 及以上仍为 6 列。</p>
+  <div class="compare">
+    <figure><figcaption><b>整改前</b> · 6 列挤压，标签换行</figcaption><img src="before/dashboard-min.webp" alt="启动页最小宽度整改前" /></figure>
+    <figure><figcaption><b>整改后</b> · 3 列均衡，标签单行</figcaption><img src="after/dashboard-min.webp" alt="启动页最小宽度整改后" /></figure>
+  </div>
+
+  <h3>2. 版本 → 插件 · 最小宽度（1000×700）列宽</h3>
+  <p>问题：固定列宽合计约 938px，大于可用宽度约 853px，右侧“操作”列被裁切并出现横向滚动条，主操作不可见。<br/>
+  修复：在公共列宽 Hook 中把非名称列改为 <code>minmax(最小宽度, 用户设定宽度)</code>，名称列保持弹性；默认宽度仍按原值展示，窄窗口自动收缩到可容纳，操作列始终可见。</p>
+  <div class="compare">
+    <figure><figcaption><b>整改前</b> · 右侧操作列被裁切、横向滚动条</figcaption><img src="before/extensions-min.webp" alt="插件列表最小宽度整改前" /></figure>
+    <figure><figcaption><b>整改后</b> · 操作列完整可见，无横向溢出</figcaption><img src="after/extensions-min.webp" alt="插件列表最小宽度整改后" /></figure>
+  </div>
+
+  <h3>3. 启动页 · 硬件信息慢加载</h3>
+  <p>问题：首次采样未返回时，CPU 显示“无法获取”、内存/磁盘显示“—”，而显卡显示“正在检测显卡…”，同一卡片区域状态不一致；“复制信息”按钮可点但静默无响应。<br/>
+  修复：统一为“检测中…”弱化占位（公共 <code>HardwareTile</code> / <code>HardwareDiskTile</code> 增加 <code>loading</code>），采样完成后才显示“无法获取”；未就绪时禁用“复制信息”。</p>
+  <div class="compare">
+    <figure><figcaption><b>整改前</b> · CPU“无法获取”，与显卡加载态不一致</figcaption><img src="before/hardware-loading.webp" alt="硬件慢加载整改前" /></figure>
+    <figure><figcaption><b>整改后</b> · 统一“检测中…”，复制按钮禁用</figcaption><img src="after/hardware-loading.webp" alt="硬件慢加载整改后" /></figure>
+  </div>
+
+  <h3>4. 工作流 · 慢加载与加载失败</h3>
+  <p>问题：列表请求未返回时直接显示“暂无工作流”，把加载中误报成空态；加载失败只弹 toast，列表区仍是空态文案，缺少原因与重试入口。<br/>
+  修复：加载中显示旋转指示与“加载中…”；失败时在列表区常驻错误原因（如 EACCES 路径）和“重试”按钮，已有数据时改为顶部错误条；不再叠加同文案 toast。</p>
+  <div class="compare">
+    <figure><figcaption><b>整改前</b> · 慢加载时误显示“暂无工作流”</figcaption><img src="before/workflows-loading.webp" alt="工作流慢加载整改前" /></figure>
+    <figure><figcaption><b>整改后</b> · 明确的加载中状态</figcaption><img src="after/workflows-loading.webp" alt="工作流慢加载整改后" /></figure>
+    <figure class="wide"><figcaption><b>整改后</b> · 加载失败：原因 + 重试，无重复 toast</figcaption><img src="after/workflows-error.webp" alt="工作流错误态" /></figure>
+  </div>
+
+  <h3>5. 空状态 · 可执行指引</h3>
+  <p>问题：空列表只说明“没有”，不告诉用户下一步怎么做。<br/>
+  修复：插件列表、插件商店、环境包列表补充可执行指引；搜索无结果时提供“清除搜索”按钮，避免用户手动清空输入框。</p>
+  <div class="compare">
+    <figure><figcaption><b>整改前</b> · 仅一句“尚未安装插件”</figcaption><img src="before/extensions-empty.webp" alt="插件空态整改前" /></figure>
+    <figure><figcaption><b>整改后</b> · 指引前往“安装插件”搜索或粘贴仓库地址</figcaption><img src="after/extensions-empty.webp" alt="插件空态整改后" /></figure>
+    <figure><figcaption><b>整改前</b> · 仅一句“该环境没有 Python 包”</figcaption><img src="before/environment-empty.webp" alt="环境空态整改前" /></figure>
+    <figure><figcaption><b>整改后</b> · 指引右侧安装或点击刷新重新读取</figcaption><img src="after/environment-empty.webp" alt="环境空态整改后" /></figure>
+  </div>
+
+  <h3>6. 长文本 · 标题提示与分类收敛</h3>
+  <p>插件名/仓库链接此前截断后无完整提示，补齐 <code>title</code> 自定义 tooltip；工作流分类标签限制最大宽度并截断，避免挤压名称与时间列，悬停可看完整分类。</p>
+  <div class="compare">
+    <figure><figcaption><b>整改前</b> · 长插件名截断不可回溯</figcaption><img src="before/long-extensions.webp" alt="长插件名整改前" /></figure>
+    <figure><figcaption><b>整改后</b> · 悬停显示完整名称</figcaption><img src="after/long-extensions.webp" alt="长插件名整改后" /></figure>
+    <figure class="wide"><figcaption><b>整改后</b> · 长工作流分类截断，名称/时间列稳定</figcaption><img src="after/long-workflows.webp" alt="长工作流整改后" /></figure>
+  </div>
+
+  <h2>三、交互变更与录屏</h2>
+  <p>以下动图为脚本驱动真实渲染层生成的帧序列录屏（非系统级桌面录制），用于直观展示状态变化；每项均同步执行了 DOM 断言验证。</p>
+
+  <h3>1. 控制台清空：去掉重复确认，改为直接清空 + 8 秒撤销</h3>
+  <p>原流程“确认弹窗 + 撤销条”属于重复保护，且撤销时长实际仅 2 秒与文案“8 秒”不符；现直接清空并保留 8 秒撤销，文案与行为一致。</p>
+  <img class="gif" src="console-clear-undo.gif" alt="控制台清空与撤销录屏" />
+
+  <h3>2. 弹窗 Esc 关闭 / 搜索清除 / 模型检索无结果</h3>
+  <ul>
+    <li>公共 <code>Dialog</code>、版本切换、环境卸载、备份确认、关闭确认、导出弹窗统一支持 <code>Esc</code> 关闭；关闭按钮补全 i18n 无障碍标签。</li>
+    <li>已安装插件、环境包列表搜索无结果时点击“清除搜索”即可恢复列表。</li>
+    <li>模型元数据检索无结果改为面板内常驻提示“三个来源均无结果”，不再用一次性 toast 替代状态。</li>
+  </ul>
+  <img class="gif" src="dialogs-and-search.gif" alt="弹窗与搜索交互录屏" />
+
+  <h2>四、整改清单（优先公共组件层）</h2>
+  <table>
+    <thead><tr><th>类别</th><th>问题</th><th>整改</th><th>位置</th></tr></thead>
+    <tbody>
+      <tr><td>最小宽度适配</td><td>启动页快捷入口挤压换行</td><td>3/6 列响应式网格，标签单行截断</td><td><code>components/Dashboard.tsx</code></td></tr>
+      <tr><td>最小宽度适配</td><td>插件表格右侧操作列被裁切</td><td>列宽改为 minmax 可收缩，保留拖拽与默认宽度</td><td><code>hooks/useColumnResize.ts</code>、<code>components/ExtensionsShared.tsx</code></td></tr>
+      <tr><td>最小宽度适配</td><td>插件工具栏在窄宽度可能溢出</td><td>工具栏、商店搜索栏允许换行</td><td><code>components/Extensions.tsx</code>、<code>components/ExtensionStore.tsx</code></td></tr>
+      <tr><td>加载态</td><td>硬件首次加载状态不一致、复制按钮静默无响应</td><td>公共 Tile 支持 loading，统一“检测中…”，未就绪禁用复制</td><td><code>components/HardwareTile.tsx</code>、<code>HardwareDiskTile.tsx</code>、<code>HardwarePanel.tsx</code></td></tr>
+      <tr><td>加载态 / 异常</td><td>工作流慢加载误显示空态；失败无重试入口</td><td>加载中态 + 常驻错误原因与重试；移除重复 toast</td><td><code>components/Workflows.tsx</code></td></tr>
+      <tr><td>空状态</td><td>空列表无下一步指引；搜索无结果需手动清空</td><td>补充指引文案与“清除搜索”按钮</td><td><code>ExtensionListStates.tsx</code>、<code>ExtensionStore.tsx</code>、<code>EnvironmentPage.tsx</code></td></tr>
+      <tr><td>长文本</td><td>插件名/仓库/分类截断后不可回溯；行内分类挤压列</td><td>悬停完整标题；分类标签限宽截断</td><td><code>ExtensionRow.tsx</code>、<code>ExtensionStore.tsx</code>、<code>Workflows.tsx</code></td></tr>
+      <tr><td>操作链路</td><td>清空控制台“确认弹窗 + 撤销”重复保护，撤销时长与文案不符</td><td>移除确认弹窗，撤销延长至 8 秒，提示文案同步</td><td><code>components/Console.tsx</code>、<code>ConsoleDialogs.tsx</code>、<code>hooks/useLogs.ts</code></td></tr>
+      <tr><td>弹窗一致性</td><td>多类弹窗不支持 Esc 关闭；关闭按钮 aria 标签硬编码英文</td><td>新增公共 <code>useEscapeKey</code> Hook 并接入全部弹窗</td><td><code>hooks/useEscapeKey.ts</code> 及各弹窗</td></tr>
+      <tr><td>控件一致性</td><td>复选框混用原生 accent 与公共样式；错误/告警配色语义不一致</td><td>统一 <code>ui-checkbox</code>；错误用 Danger、告警用 Warning 语义色</td><td><code>AppOverlays.tsx</code>、<code>BackupPage.tsx</code>、<code>ModelToolsPage.tsx</code>、<code>PackagePage.tsx</code>、<code>ModelsPage.tsx</code></td></tr>
+      <tr><td>操作预期</td><td>插件“全部更新”禁用时仍为高亮主色，像可点击</td><td>移除禁用态强制不透明，统一弱化禁用视觉</td><td><code>components/Extensions.tsx</code></td></tr>
+      <tr><td>点击热区</td><td>插件商店“安装”按钮高度偏小（约 24px）</td><td>提升至 <code>py-1.5 text-xs</code>，与其它行内按钮一致</td><td><code>components/ExtensionStore.tsx</code></td></tr>
+      <tr><td>状态反馈</td><td>扩展检索无结果仅一次性 toast；控制台新日志胶囊相对定位缺失</td><td>改为面板内常驻结果态；控制台容器补 <code>relative</code></td><td><code>components/ModelToolsPage.tsx</code>、<code>components/Console.tsx</code></td></tr>
+    </tbody>
+  </table>
+
+  <h2>五、回归验证</h2>
+  <ul>
+    <li><b>质量门禁：</b><code>npm run check</code> 通过 —— ESLint、TypeScript、510 项 Node 测试（510 passed / 0 failed）、安全审计、Prettier 全部通过。</li>
+    <li><b>脚本化交互（最终构建）：</b>
+      <ul>
+        <li>控制台：注入 3 条日志 → 点击清空 → 无弹窗、显示空态与撤销 → 点击撤销 → 日志恢复且撤销条消失。<span class="pass">通过</span></li>
+        <li>插件版本切换弹窗：打开后派发 <code>Esc</code> → 弹窗关闭。<span class="pass">通过</span></li>
+        <li>环境包搜索无结果 → 显示“无匹配的包”+“清除搜索” → 点击后输入清空。<span class="pass">通过</span></li>
+        <li>已安装插件搜索无结果 → “清除搜索”恢复。<span class="pass">通过</span></li>
+        <li>模型检索无结果 → 面板内显示“三个来源均无结果”。<span class="pass">通过</span></li>
+        <li>1000×700 启动页：快捷入口计算为 3 列，标签高度 20px 单行。<span class="pass">通过</span></li>
+        <li>1000×700 插件表格：横向溢出 0px，“切换”操作按钮完整位于可视区。<span class="pass">通过</span></li>
+        <li>渲染层 console error：0 条。<span class="pass">通过</span></li>
+      </ul>
+    </li>
+  </ul>
+
+  <h2>六、无法验证项与备注</h2>
+  <div class="note">
+    <ul>
+      <li><b>真实外部副作用未执行：</b>走查使用固定 fixture，未实际触发 Git 克隆/拉取、pip 安装、内核升级、备份归档、快照恢复等会改写本机环境的链路；这些链路的行为仍依赖现有 510 项自动化测试与既有逻辑，未在本次 UI 走查中做真实网络/磁盘操作。</li>
+      <li><b>录屏形式：</b>动图为离屏渲染帧序列合成的 GIF，不含系统鼠标指针，不等同于桌面录屏；交互正确性以脚本断言为准。</li>
+      <li><b>多语言与 DPI：</b>英文/繁体仅完成键值补齐与检查，未逐页截图复核；高 DPI / 系统缩放未单独验证。</li>
+      <li><b>特殊弹窗：</b>关闭确认、备份确认等需要主进程事件触发的弹窗仅做代码层接入与类型检查，未逐一截图；Esc 关闭的公共 Hook 逻辑已通过版本切换弹窗实测。</li>
+      <li><b>队列繁忙状态：</b>安装/更新进行中的禁用与进度态沿用原有逻辑，本次未模拟长时间进度事件叠加。</li>
+    </ul>
+  </div>
+</main>
+</body>
+</html>
