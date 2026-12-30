@@ -257,6 +257,26 @@ export async function fetchAllVersions(
     return { stable, dev };
 }
 
+/**
+ * Cached stable+dev pair for the active checkout, or null when nothing usable
+ * is cached. Lets the version page paint cached rows before its background
+ * refresh without starting a second, duplicate fetch on a cold cache.
+ */
+export async function getCachedVersions(
+    settings?: AppSettings
+): Promise<{ stable: VersionInfo[]; dev: VersionInfo[] } | null> {
+    try {
+        const info = await getRepoInfo(settings || emptySettings);
+        const cached = getAllCache(info.cacheKey);
+        if (cached && cached.stable.length > 0 && cached.dev.length > 0) {
+            return { stable: cached.stable, dev: cached.dev };
+        }
+    } catch (error) {
+        console.error('[getCachedVersions] Error:', error);
+    }
+    return null;
+}
+
 /** Stable releases from GitHub API (only valid for a GitHub-hosted origin). */
 async function fetchStableFromGitHub(settings: AppSettings): Promise<VersionInfo[]> {
     try {
@@ -377,7 +397,9 @@ async function fetchDevFromLocal(settings: AppSettings, allowApiFallback: boolea
         let logOutput = '';
         for (const ref of refs) {
             try {
-                logOutput = await git(`log ${ref} --format=%H|%s|%ci`, settings);
+                // Unit separator cannot appear in a commit subject (a subject with
+                // `|` used to truncate the message when splitting on that char).
+                logOutput = await git(`log ${ref} --format=%H%x1f%s%x1f%ci`, settings);
                 if (logOutput && logOutput.trim()) break;
             } catch (error) {
                 console.warn(`[fetchDevFromLocal] git log ${ref} failed:`, error);
@@ -391,11 +413,11 @@ async function fetchDevFromLocal(settings: AppSettings, allowApiFallback: boolea
 
         const versions: VersionInfo[] = [];
         for (const line of logOutput.trim().split('\n')) {
-            if (!line.includes('|')) continue;
-            const parts = line.split('|');
-            const fullId = (parts[0] || '').trim();
-            const message = (parts[1] || '').trim();
-            const date = (parts.slice(2).join('|') || '').trim();
+            if (!line.includes('\x1f')) continue;
+            const [rawId = '', rawMessage = '', rawDate = ''] = line.split('\x1f');
+            const fullId = rawId.trim();
+            const message = rawMessage.trim();
+            const date = rawDate.trim();
             if (/^[0-9a-f]{40}$/i.test(fullId)) {
                 versions.push({
                     id: fullId.substring(0, 7),

@@ -68,8 +68,9 @@ export function useLogs() {
 
     const handleUndoClear = useCallback(() => {
         // Never call setLogs inside another state updater (React requires pure updaters).
+        // Keep log lines that arrived during the undo window instead of discarding them.
         if (clearedSnapshot) {
-            setLogs(clearedSnapshot);
+            setLogs((current) => (current.length ? [...clearedSnapshot, ...current] : clearedSnapshot));
             setClearedSnapshot(null);
         }
     }, [clearedSnapshot]);

@@ -45,11 +45,15 @@ export type TaskAction =
               message?: string;
               done?: number;
               total?: number;
+              failed?: number;
           };
       }
     | { source: 'env'; event: EnvTaskEvent }
     | { source: 'backup'; event: BackupTaskEvent }
-    | { source: 'extension'; event: { url: string; stage: string; percent: number } }
+    | {
+          source: 'extension';
+          event: { url: string; stage: string; percent: number; message?: string };
+      }
     | { source: 'extension-update'; event: ExtensionUpdateProgress };
 
 const INSTALL_ID = 'install';
@@ -116,7 +120,7 @@ export function reduce(
                 label: '',
                 labelKey: 'tasks.packageUpdate',
                 percent: 100,
-                state: 'done',
+                state: (e.failed ?? 0) > 0 ? 'failed' : 'done',
                 startedAt: startedAtOf(tasks, PACKAGE_ID, now)
             });
         } else {
@@ -200,15 +204,17 @@ export function reduce(
     } else if (action.source === 'extension') {
         const e = action.event;
         const id = `${EXTENSION_PREFIX}${e.url}`;
+        const failed = e.stage === 'failed';
+        const done = e.stage === 'done';
         tasks = upsert(tasks, {
             id,
             kind: 'extension',
             label: '',
             labelKey: 'tasks.installPlugin',
             labelVars: { name: shortName(e.url) },
-            percent: e.stage === 'done' ? 100 : e.percent,
-            detail: e.stage,
-            state: e.stage === 'done' ? 'done' : 'running',
+            percent: done ? 100 : e.percent,
+            detail: failed ? e.message || e.stage : e.stage,
+            state: failed ? 'failed' : done ? 'done' : 'running',
             startedAt: startedAtOf(tasks, id, now)
         });
     } else if (action.source === 'extension-update') {

@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
-import type { AppSettings, VersionInfo } from '../types';
+import { AppStatus, type AppSettings, type VersionInfo } from '../types';
 import type { LocalComfyVersion } from './useLocalVersion';
 import { errorMessage } from '../services/errorText';
 import type { AddLog } from './useLogs';
@@ -13,12 +13,17 @@ export interface VersionSwitchOptions {
     t: Translate;
     setCurrentVersionId: Dispatch<SetStateAction<string>>;
     setLocalComfyVersion: Dispatch<SetStateAction<LocalComfyVersion>>;
+    refreshKernelChannel: (targetSettings: AppSettings) => Promise<void>;
+    status: AppStatus;
+    stopComfy: () => Promise<boolean>;
 }
 
 /**
  * Switching the ComfyUI checkout to another commit/tag: validates the target
  * ref before it reaches git, fetches only when the commit is missing locally,
- * then refreshes the reported version and syncs dependencies in the background.
+ * then refreshes the reported version and syncs dependencies. A running server
+ * is stopped first so the checkout cannot race live modules and the dependency
+ * sync is not refused with COMFY_RUNNING.
  */
 export function useVersionSwitch({
     settings,
@@ -26,12 +31,17 @@ export function useVersionSwitch({
     notify,
     t,
     setCurrentVersionId,
-    setLocalComfyVersion
+    setLocalComfyVersion,
+    refreshKernelChannel,
+    status,
+    stopComfy
 }: VersionSwitchOptions) {
     const [isUpdating, setIsUpdating] = useState(false);
     // Ref guard keeps handleVersionUpdate stable, so the version list rows are
     // not re-rendered on every unrelated state change.
     const updatingRef = useRef(false);
+    const runtimeRef = useRef({ status, stopComfy });
+    runtimeRef.current = { status, stopComfy };
 
     const handleVersionUpdate = useCallback(
         async (version: VersionInfo) => {
@@ -43,6 +53,19 @@ export function useVersionSwitch({
 
             try {
                 addLog(t('app.switchPreparing', { version: version.id }), 'system');
+
+                // The dependency sync rejects COMFY_RUNNING and a live Python
+                // process holds modules from the old checkout. Stop first so
+                // both git checkout and requirements install can complete.
+                const { status: currentStatus, stopComfy: stopCurrentComfy } = runtimeRef.current;
+                if (currentStatus === AppStatus.STOPPING) {
+                    throw new Error(t('app.switchStopping'));
+                }
+                if (currentStatus === AppStatus.RUNNING || currentStatus === AppStatus.STARTING) {
+                    addLog(t('app.switchStopComfy'), 'system');
+                    const stopped = await stopCurrentComfy();
+                    if (!stopped) throw new Error(t('app.switchStopFailed'));
+                }
 
                 if (window.electronAPI) {
                     // Use the full hash when available: a short hash from a different
@@ -124,6 +147,9 @@ export function useVersionSwitch({
                             fullHash: fullHash,
                             date: formattedDate
                         });
+                        // Keep the footer's version deep-link in sync with the new commit:
+                        // switching between a tagged release and a dev commit changes tab.
+                        await refreshKernelChannel(settings);
 
                         addLog(t('app.switchUpdated', { version: shortHash }), 'system');
                         notify({ text: t('app.switchNotice', { version: shortHash }), tone: 'success' });
@@ -138,9 +164,12 @@ export function useVersionSwitch({
                         const result = await window.electronAPI.runUpdateScript();
                         if (result && !result.success && result.message) {
                             addLog(t('app.depsSkipped', { message: result.message }), 'info');
+                            notify({ text: t('app.depsFailed', { message: result.message }), tone: 'error' });
                         }
                     } catch (depError) {
-                        addLog(t('app.depsFailed', { message: errorMessage(depError) }), 'error');
+                        const message = errorMessage(depError);
+                        addLog(t('app.depsFailed', { message }), 'error');
+                        notify({ text: t('app.depsFailed', { message }), tone: 'error' });
                     }
                 } else {
                     // Let the shared finally release updatingRef only after the demo
@@ -158,7 +187,7 @@ export function useVersionSwitch({
                 setIsUpdating(false);
             }
         },
-        [addLog, settings, t, notify, setCurrentVersionId, setLocalComfyVersion]
+        [addLog, settings, t, notify, setCurrentVersionId, setLocalComfyVersion, refreshKernelChannel]
     );
 
     return { isUpdating, handleVersionUpdate };

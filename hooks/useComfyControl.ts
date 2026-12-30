@@ -73,17 +73,18 @@ export function useComfyControl({ settings, addLog, notify, t }: ComfyControlOpt
         }
     };
 
-    const handleStop = async () => {
+    const handleStop = async (): Promise<boolean> => {
         setStatus(AppStatus.STOPPING);
         if (!window.electronAPI) {
             setTimeout(() => setStatus(AppStatus.STOPPED), 1000);
-            return;
+            return true;
         }
         try {
             await window.electronAPI.stopComfy();
             // The comfy-status('stopped') push also lands here; only advance when
             // still in STOPPING so we never stomp a newer status event.
             setStatus((prev) => (prev === AppStatus.STOPPING ? AppStatus.STOPPED : prev));
+            return true;
         } catch (e) {
             // The backend keeps the live child handle and emits the real current
             // phase (running / stopped) on failure. Forcing STOPPED here would
@@ -91,6 +92,7 @@ export function useComfyControl({ settings, addLog, notify, t }: ComfyControlOpt
             const message = errorMessage(e);
             addLog(t('app.operationFailed', { message }), 'error');
             notify({ text: message, tone: 'error' });
+            return false;
         }
     };
 

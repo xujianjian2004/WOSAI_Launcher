@@ -440,7 +440,7 @@ app.on('before-quit', (event) => {
     quitRequested = false;
     quitRequestedAt = 0;
     // app.quit() 不只来自 quitApp()（如自更新安装后重启），这里统一标记真实退出，
-    // 让主窗口与浮窗的关闭拦截放行，否则浮窗会取消整个退出流程。
+    // 标记真实退出，让主窗口的关闭拦截放行。
     isQuitting = true;
     // Start the fallback only once the exit is actually allowed, so a deferred
     // quit never gets killed by the 5s cleanup timer while the lock is held.

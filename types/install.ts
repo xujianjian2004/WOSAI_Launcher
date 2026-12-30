@@ -65,6 +65,8 @@ export interface PackageProgressEvent {
     done?: number;
     total?: number;
     message?: string;
+    /** Present on `done`: how many items failed to apply (partial success). */
+    failed?: number;
 }
 
 export interface PackageApplyReport {

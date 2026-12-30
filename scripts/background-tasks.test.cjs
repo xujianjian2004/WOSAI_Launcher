@@ -84,6 +84,35 @@ test('extension install per-url tasks with indeterminate->done', () => {
     assert.equal(activeCount(s), 0);
 });
 
+test('failed extension install and partially failed package update mark tasks failed', () => {
+    let s = reduce(
+        emptyState,
+        { source: 'extension', event: { url: 'https://github.com/a/b', stage: 'clone', percent: 40 } },
+        1000
+    );
+    s = reduce(
+        s,
+        {
+            source: 'extension',
+            event: {
+                url: 'https://github.com/a/b',
+                stage: 'failed',
+                percent: 40,
+                message: 'clone failed'
+            }
+        },
+        1500
+    );
+    const ext = s.tasks.find((t) => t.id === 'ext:https://github.com/a/b');
+    assert.equal(ext.state, 'failed');
+    assert.equal(ext.detail, 'clone failed');
+    assert.equal(activeCount(s), 0);
+
+    let p = reduce(emptyState, { source: 'package', event: { type: 'item', done: 1, total: 2 } }, 2000);
+    p = reduce(p, { source: 'package', event: { type: 'done', failed: 1 } }, 2500);
+    assert.equal(p.tasks.find((t) => t.kind === 'package').state, 'failed');
+});
+
 test('extension update progress tracks single and batch tasks through failure/done', () => {
     let s = reduce(
         emptyState,

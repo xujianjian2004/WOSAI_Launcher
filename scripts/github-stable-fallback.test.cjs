@@ -16,7 +16,7 @@ const fakeGit = async (cmd) => {
         return '+refs/heads/*:refs/remotes/origin/*\n';
     if (cmd.startsWith('fetch')) return '';
     if (cmd.startsWith('for-each-ref')) return `v0.3.40|${TAG_SHA}|${TAG_SHA}|2026-12-01\n`;
-    if (cmd.startsWith('log')) return `${HEAD_SHA}|fix: something|2026-12-02 +0800\n`;
+    if (cmd.startsWith('log')) return `${HEAD_SHA}\x1ffix: something\x1f2026-12-02 +0800\n`;
     throw new Error('unexpected git command: ' + cmd);
 };
 
@@ -67,7 +67,7 @@ test('dev list includes commits that only exist on origin/<branch>', async () =>
         if (cmd.startsWith('fetch')) return '';
         if (cmd.startsWith('for-each-ref')) return '';
         if (cmd.startsWith('log origin/master master'))
-            return `${NEW}|feat: newest upstream|2026-12-22 +0800\n${LOCAL}|older local|2026-12-19 +0800\n`;
+            return `${NEW}\x1ffeat: handle a|b nodes\x1f2026-12-22 +0800\n${LOCAL}\x1folder local\x1f2026-12-19 +0800\n`;
         throw new Error('unexpected git command: ' + cmd);
     };
     globalThis.window = { electronAPI: { gitCommand: runner } };
@@ -77,6 +77,7 @@ test('dev list includes commits that only exist on origin/<branch>', async () =>
     try {
         const { dev } = await svc.fetchAllVersions(true, {});
         assert.equal(dev[0].fullId, NEW, 'newest upstream commit must be listed');
+        assert.equal(dev[0].message, 'feat: handle a|b nodes', 'pipe chars in a subject stay intact');
         assert.equal(dev[1].fullId, LOCAL);
     } finally {
         globalThis.fetch = realFetch;
@@ -101,7 +102,7 @@ test('remote refresh adds branch refspec for tag-only origin checkouts', async (
         if (cmd.startsWith('fetch')) return '';
         if (cmd.startsWith('for-each-ref')) return '';
         if (cmd.startsWith('log origin/master'))
-            return `${UPSTREAM}|feat: fresh upstream|2026-12-25 07:59:19 +0000\n`;
+            return `${UPSTREAM}\x1ffeat: fresh upstream\x1f2026-12-25 07:59:19 +0000\n`;
         throw new Error('unexpected git command: ' + cmd);
     };
     globalThis.window = { electronAPI: { gitCommand: runner } };

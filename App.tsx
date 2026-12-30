@@ -77,6 +77,9 @@ const App: React.FC = () => {
     // request is consumed once by Versions so later manual visits keep the user's
     // own last choice.
     const [versionJump, setVersionJump] = useState<'stable' | 'dev' | null>(null);
+    // Plugin changes made while ComfyUI is alive are not hot-loaded; only mark
+    // this after a successful mutation so a cold/boot-adopted session stays quiet.
+    const [extensionRestartRequired, setExtensionRestartRequired] = useState(false);
 
     // Launcher Version Info
     const [launcherVersion, setLauncherVersion] = useState<{ version: string; buildDate: string }>(buildInfo);
@@ -96,7 +99,8 @@ const App: React.FC = () => {
         currentVersionId,
         setCurrentVersionId,
         kernelChannel,
-        detectLocalVersion
+        detectLocalVersion,
+        refreshKernelChannel
     } = useLocalVersion({ addLog, t });
     const {
         environments,
@@ -110,13 +114,25 @@ const App: React.FC = () => {
     } = useEnvironment({ settings, setSettings, detectLocalVersion, notify: setNotice, t });
     const { status, mode, setMode, crashed, setCrashed, handleStart, handleStop, handleOpenCmd } =
         useComfyControl({ settings, addLog, notify: setNotice, t });
+    // A stopped or freshly started ComfyUI loads the current plugin tree, so any
+    // previously pending restart hint is no longer needed. Clearing on STARTING
+    // covers changes made while stopped (or after a crash): otherwise starting
+    // would inherit the stale flag and immediately claim another restart is needed.
+    useEffect(() => {
+        if (status === AppStatus.STOPPED || status === AppStatus.STARTING || status === AppStatus.RUNNING) {
+            setExtensionRestartRequired(false);
+        }
+    }, [status]);
     const { isUpdating, handleVersionUpdate } = useVersionSwitch({
         settings,
         addLog,
         notify: setNotice,
         t,
         setCurrentVersionId,
-        setLocalComfyVersion
+        setLocalComfyVersion,
+        refreshKernelChannel,
+        status,
+        stopComfy: handleStop
     });
 
     useEffect(() => {
@@ -261,6 +277,8 @@ const App: React.FC = () => {
                         localVersion={localComfyVersion}
                         settings={settings}
                         comfyRunning={status === AppStatus.RUNNING || status === AppStatus.STARTING}
+                        restartRequired={extensionRestartRequired}
+                        onExtensionChanged={() => setExtensionRestartRequired(true)}
                         onNotify={(text, tone) => setNotice({ text, tone: tone || 'info' })}
                     />
                 );

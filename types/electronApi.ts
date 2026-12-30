@@ -200,13 +200,14 @@ declare global {
             getExtensionInstallStatus: () => Promise<{
                 ok: boolean;
                 busy: boolean;
-                progress: { url: string; stage: string; percent: number } | null;
+                progress: { url: string; stage: string; percent: number; message?: string } | null;
             }>;
             onExtensionInstallProgress: (
                 callback: (progress: {
                     url: string;
-                    stage: 'clone' | 'deps' | 'done';
+                    stage: 'clone' | 'deps' | 'done' | 'failed';
                     percent: number;
+                    message?: string;
                 }) => void
             ) => () => void;
             onExtensionUpdateProgress: (callback: (progress: ExtensionUpdateProgress) => void) => () => void;

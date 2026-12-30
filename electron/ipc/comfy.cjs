@@ -320,16 +320,20 @@ function registerComfyIpc(ctx) {
 
             // Handle process exit
             child.on('close', (code) => {
-                const userRequested = intentionalStop;
-                intentionalStop = false;
                 emitLines(stdoutDecoder.flush(), 'info');
                 emitLines(stderrDecoder.flush(), 'info');
+                // A start that raced ahead after stop-comfy replaced this child:
+                // never reset the new session's port/probe/log or report it stopped.
+                if (comfyProcess !== child) {
+                    sendLog(`ComfyUI 进程已退出，退出码: ${code}`, 'system');
+                    return;
+                }
+                const userRequested = intentionalStop;
+                intentionalStop = false;
                 if (comfyLog) comfyLog.writeLine(`[launcher] process exited code=${code}`);
                 const deadPid = child.pid;
                 sendLog(`ComfyUI 进程已退出，退出码: ${code}`, 'system');
-                // Only clear the global when it still points at this child, so a
-                // start that raced ahead and replaced it is not stomped.
-                if (comfyProcess === child) comfyProcess = null;
+                comfyProcess = null;
                 runtimePort = 0;
                 teardownSession(deadPid);
                 sendStatus(userRequested || code === 0 ? 'stopped' : 'crashed', { code });
@@ -338,7 +342,8 @@ function registerComfyIpc(ctx) {
             // Handle process error
             child.on('error', (err) => {
                 sendLog(`启动失败: ${err.message}`, 'error');
-                if (comfyProcess === child) comfyProcess = null;
+                if (comfyProcess !== child) return;
+                comfyProcess = null;
                 runtimePort = 0;
                 teardownSession(0);
                 sendStatus('stopped', { code: null });
@@ -347,7 +352,17 @@ function registerComfyIpc(ctx) {
             sendStatus('starting');
         } catch (error) {
             sendLog(`启动出错: ${error.message}`, 'error');
+            // If the failure happened after spawn (pidfile/probe setup), kill the
+            // half-started process so it cannot linger as an orphan.
+            const orphan = comfyProcess;
             comfyProcess = null;
+            if (orphan) {
+                try {
+                    orphan.kill();
+                } catch (_killError) {
+                    /* already gone */
+                }
+            }
             runtimePort = 0;
             teardownSession(0);
             throw error;

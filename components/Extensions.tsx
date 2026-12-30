@@ -28,7 +28,19 @@ export const InstalledExtensions: React.FC<{
     onRefresh: () => void;
     onNotify: Notify;
     comfyRunning?: boolean;
-}> = ({ settings, nodes, loading, error, onRefresh, onNotify, comfyRunning }) => {
+    restartRequired?: boolean;
+    onExtensionChanged?: () => void;
+}> = ({
+    settings,
+    nodes,
+    loading,
+    error,
+    onRefresh,
+    onNotify,
+    comfyRunning,
+    restartRequired,
+    onExtensionChanged
+}) => {
     const { t } = useTranslation();
     const [query, setQuery] = useState('');
     const [busy, setBusy] = useState('');
@@ -184,6 +196,7 @@ export const InstalledExtensions: React.FC<{
                 t(enabled ? 'extensions.enabledToast' : 'extensions.disabledToast', { name: node.name }),
                 'success'
             );
+            onExtensionChanged?.();
             onRefresh();
         } finally {
             setBusy('');
@@ -210,6 +223,7 @@ export const InstalledExtensions: React.FC<{
                 }),
                 'success'
             );
+            if (result.changed) onExtensionChanged?.();
             onRefresh();
         } finally {
             setBusy('');
@@ -273,6 +287,7 @@ export const InstalledExtensions: React.FC<{
             if (result.failed && result.failed.length) {
                 setFailure(t('extensions.bulkFailed', { count: result.failed.length }));
             }
+            if (updated > 0) onExtensionChanged?.();
             onRefresh();
         } finally {
             setBusy('');
@@ -291,6 +306,7 @@ export const InstalledExtensions: React.FC<{
                 return;
             }
             onNotify(t('extensions.uninstalledToast', { name: node.name }), 'success');
+            onExtensionChanged?.();
             onRefresh();
         } finally {
             setBusy('');
@@ -330,6 +346,7 @@ export const InstalledExtensions: React.FC<{
                 t('extensions.checkedOutToast', { name: versionTarget.name, ref: selectedRef }),
                 'success'
             );
+            onExtensionChanged?.();
             onRefresh();
         } finally {
             setBusy('');
@@ -357,7 +374,7 @@ export const InstalledExtensions: React.FC<{
                     </span>
                 )}
                 <div className="ml-auto flex items-center gap-2">
-                    {comfyRunning && (
+                    {comfyRunning && restartRequired && (
                         <span className="flex items-center gap-1 text-xs text-statusWarning">
                             <AlertTriangle size={12} /> {t('extensions.restartHint')}
                         </span>

@@ -161,6 +161,17 @@ module.exports = function register(ctx) {
             if (blocked) return blocked;
             const ctx = customNodeContext(settings);
             sendLog(`[Extensions] Installing ${url}`, 'system');
+            const report = (progress) => {
+                const payload = { url, ...progress };
+                extensionInstallProgress = payload;
+                try {
+                    if (event && event.sender && !event.sender.isDestroyed()) {
+                        event.sender.send('extension-install-progress', payload);
+                    }
+                } catch (_error) {
+                    /* window closed mid-install */
+                }
+            };
             let result;
             try {
                 result = await customNodes.install({
@@ -170,12 +181,17 @@ module.exports = function register(ctx) {
                     settings: ctx.settings,
                     url,
                     onLog: (line) => sendLog(`[Extensions] ${line}`, 'info'),
-                    onProgress: (progress) => {
-                        extensionInstallProgress = { url, ...progress };
-                        if (!event.sender.isDestroyed())
-                            event.sender.send('extension-install-progress', { url, ...progress });
-                    }
+                    onProgress: report
                 });
+            } catch (error) {
+                // Without a terminal event the background dock would keep showing
+                // this install as running forever after a failed clone/pip step.
+                report({
+                    stage: 'failed',
+                    percent: extensionInstallProgress?.percent ?? 0,
+                    message: error && error.message ? error.message : String(error)
+                });
+                throw error;
             } finally {
                 extensionInstallProgress = null;
             }

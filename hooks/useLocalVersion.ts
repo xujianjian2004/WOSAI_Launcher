@@ -22,6 +22,7 @@ export interface LocalVersionState {
     /** 'stable' when HEAD sits exactly on a release tag, 'dev' otherwise. */
     kernelChannel: KernelChannel | null;
     detectLocalVersion: (targetSettings: AppSettings) => Promise<void>;
+    refreshKernelChannel: (targetSettings: AppSettings) => Promise<void>;
 }
 
 /** ComfyUI checkout version (hash + date + release channel) of the active environment. */
@@ -37,6 +38,16 @@ export function useLocalVersion({ addLog, t }: { addLog: AddLog; t: Translate })
     // Rapid environment switches (or a switch racing the bootstrap detection) can
     // resolve out of order; only the newest request may write state.
     const requestSeq = useRef(0);
+
+    const refreshKernelChannel = useCallback(async (targetSettings: AppSettings) => {
+        const seq = requestSeq.current;
+        try {
+            const channel = await detectKernelChannel(targetSettings);
+            if (channel && seq === requestSeq.current) setKernelChannel(channel);
+        } catch (error) {
+            console.error('[Version Detection] kernel channel failed:', error);
+        }
+    }, []);
 
     // ComfyUI version detection is reused by the mount effect and after an
     // environment switch, so it lives in a callback keyed on the target settings.
@@ -81,13 +92,7 @@ export function useLocalVersion({ addLog, t }: { addLog: AddLog; t: Translate })
                     setCurrentVersionId(trimmedHash);
                     // Remember which version list this commit belongs to (tagged release vs
                     // dev history) so the footer hash can deep-link into the right tab.
-                    void detectKernelChannel(targetSettings)
-                        .then((channel) => {
-                            if (channel && seq === requestSeq.current) setKernelChannel(channel);
-                        })
-                        .catch((error) => {
-                            console.error('[Version Detection] kernel channel failed:', error);
-                        });
+                    void refreshKernelChannel(targetSettings);
                 } else {
                     setLocalComfyVersion({ hash: 'Unknown', fullHash: '', date: '' });
                     setCurrentVersionId('Unknown');
@@ -100,7 +105,7 @@ export function useLocalVersion({ addLog, t }: { addLog: AddLog; t: Translate })
                 addLog(t('app.versionDetectFailed', { message: errorMessage(e) }), 'error');
             }
         },
-        [addLog, t]
+        [addLog, t, refreshKernelChannel]
     );
 
     return {
@@ -109,6 +114,7 @@ export function useLocalVersion({ addLog, t }: { addLog: AddLog; t: Translate })
         currentVersionId,
         setCurrentVersionId,
         kernelChannel,
-        detectLocalVersion
+        detectLocalVersion,
+        refreshKernelChannel
     };
 }

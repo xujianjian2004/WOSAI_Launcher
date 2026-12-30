@@ -179,6 +179,13 @@ module.exports = function register(ctx) {
                 safetyPath,
                 seconds
             };
+        } catch (error) {
+            // Surface a terminal event so the background dock cannot stay stuck on
+            // a running backup after an unexpected filesystem/robocopy failure.
+            const code = error.code || 'FAILED';
+            sendLog(`[Backup] ${mode} failed: ${error.message}`, 'error');
+            sendBackupEvent(event, { type: 'done', ok: false, code, copied: 0, bytes: 0, seconds: 0 });
+            return { ok: false, code, message: error.message, safetyPath };
         } finally {
             backupTask = null;
         }

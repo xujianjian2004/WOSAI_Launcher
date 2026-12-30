@@ -25,7 +25,9 @@ export const ExtensionStore: React.FC<{
     onRefresh: () => void;
     onNotify: Notify;
     comfyRunning?: boolean;
-}> = ({ settings, nodes, onRefresh, onNotify, comfyRunning }) => {
+    restartRequired?: boolean;
+    onExtensionChanged?: () => void;
+}> = ({ settings, nodes, onRefresh, onNotify, comfyRunning, restartRequired, onExtensionChanged }) => {
     const { t } = useTranslation();
     const [query, setQuery] = useState('');
     const [items, setItems] = useState<RegistryExtension[]>([]);
@@ -132,6 +134,7 @@ export const ExtensionStore: React.FC<{
             }
             setManualUrl('');
             onNotify(t('extensions.installedToast', { name: result.name || name }), 'success');
+            onExtensionChanged?.();
             onRefresh();
         } catch (error: unknown) {
             const message = errorMessage(error);
@@ -197,7 +200,7 @@ export const ExtensionStore: React.FC<{
                         </>
                     )}
                 </button>
-                {comfyRunning && (
+                {comfyRunning && restartRequired && (
                     <span
                         className="shrink-0 text-statusWarning"
                         title={t('extensions.restartHint')}

@@ -1,7 +1,13 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ExternalLink, AlertTriangle, Cpu, Puzzle, PackagePlus, ShieldCheck } from 'lucide-react';
 import { AppSettings, CustomNodeInfo, VersionInfo } from '../types';
-import { fetchAllVersions, getRepoInfo, commitUrl, RepoInfo } from '../services/githubService';
+import {
+    fetchAllVersions,
+    getCachedVersions,
+    getRepoInfo,
+    commitUrl,
+    RepoInfo
+} from '../services/githubService';
 import { useTranslation } from '../i18n';
 import { InstalledExtensions } from './Extensions';
 import { ExtensionStore } from './ExtensionStore';
@@ -19,6 +25,8 @@ interface VersionsProps {
     localVersion?: { hash: string; fullHash: string; date: string };
     settings: AppSettings;
     comfyRunning?: boolean;
+    restartRequired?: boolean;
+    onExtensionChanged?: () => void;
     onNotify?: (text: string, tone?: 'info' | 'error' | 'success') => void;
     /** Deep link from the dashboard footer: open this kernel tab once. */
     initialChannel?: 'stable' | 'dev' | null;
@@ -50,6 +58,8 @@ export const Versions: React.FC<VersionsProps> = ({
     localVersion,
     settings,
     comfyRunning,
+    restartRequired,
+    onExtensionChanged,
     onNotify,
     initialChannel,
     onInitialChannelConsumed
@@ -158,11 +168,26 @@ export const Versions: React.FC<VersionsProps> = ({
     const initialDeps = useRef({ refreshAll, settings });
     initialDeps.current = { refreshAll, settings };
     useEffect(() => {
-        initialDeps.current.refreshAll(false);
-        initialDeps.current.refreshAll(true, true);
+        let cancelled = false;
+        (async () => {
+            try {
+                const cached = await getCachedVersions(initialDeps.current.settings);
+                if (!cancelled && cached) {
+                    setStableVersions(cached.stable);
+                    setDevVersions(cached.dev);
+                }
+            } catch (_error) {
+                /* cache read is best effort */
+            }
+            // One forced refresh per mount; on a cold cache this is the only fetch.
+            if (!cancelled) await initialDeps.current.refreshAll(true, true);
+        })();
         getRepoInfo(initialDeps.current.settings)
             .then(setRepoInfo)
             .catch((error) => console.error('[Versions] Repo info failed:', error));
+        return () => {
+            cancelled = true;
+        };
     }, []);
 
     // Track which row is being switched so the row itself shows progress.
@@ -180,8 +205,12 @@ export const Versions: React.FC<VersionsProps> = ({
     };
 
     const confirmSwitch = () => {
-        if (!pendingSwitch) return;
+        if (!pendingSwitch || isUpdating) return;
         const target = pendingSwitch;
+        // Stamp the row before the dialog closes: pendingSwitch is cleared in the
+        // same batch, so the isUpdating effect would otherwise see null and the
+        // row's "switching" spinner would never appear.
+        setSwitchingId(target.id);
         setPendingSwitch(null);
         onUpdate(target);
     };
@@ -244,6 +273,8 @@ export const Versions: React.FC<VersionsProps> = ({
                     onRefresh={refreshNodes}
                     onNotify={(text, tone) => onNotify?.(text, tone)}
                     comfyRunning={comfyRunning}
+                    restartRequired={restartRequired}
+                    onExtensionChanged={onExtensionChanged}
                 />
             )}
 
@@ -254,6 +285,8 @@ export const Versions: React.FC<VersionsProps> = ({
                     onRefresh={refreshNodes}
                     onNotify={(text, tone) => onNotify?.(text, tone)}
                     comfyRunning={comfyRunning}
+                    restartRequired={restartRequired}
+                    onExtensionChanged={onExtensionChanged}
                 />
             )}
 

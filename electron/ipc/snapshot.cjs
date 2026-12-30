@@ -316,7 +316,7 @@ module.exports = function register(ctx) {
                                     timeoutMs: 300000
                                 }
                             );
-                            return;
+                            if (await hasCommit(repoDir, commit)) return;
                         } catch (error) {
                             lastError = error;
                         }
@@ -337,13 +337,16 @@ module.exports = function register(ctx) {
                             await run(c.gitExe, ['-C', repoDir, 'fetch', '--no-tags', candidate], {
                                 timeoutMs: 600000
                             });
-                            return;
+                            // A checkout whose origin refspec maps only a tag (or a
+                            // candidate URL fetched by HEAD) can succeed without
+                            // bringing the wanted commit; only stop when it is present.
+                            if (await hasCommit(repoDir, commit)) return;
                         } catch (error) {
                             lastError = error;
                         }
                     }
                 }
-                throw lastError || new Error('fetch failed');
+                throw lastError || new Error(`commit ${commit} not found after fetch`);
             };
 
             const report = await snapshot.restore({
