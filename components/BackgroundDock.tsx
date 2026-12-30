@@ -33,7 +33,7 @@ export const BackgroundDock: React.FC<BackgroundDockProps> = ({ tasks, onNavigat
     const { t } = useTranslation();
     if (!tasks.length) return null;
     return (
-        <div className="pointer-events-auto flex w-72 flex-col gap-1.5">
+        <div className="pointer-events-auto flex w-[426px] flex-col gap-1.5">
             {tasks.map((task) => {
                 const Icon = KIND_ICON[task.kind];
                 const pct = task.percent;

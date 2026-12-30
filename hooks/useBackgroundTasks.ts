@@ -36,16 +36,8 @@ export function useBackgroundTasks() {
         off.push(
             window.electronAPI.onBackupTask?.((e) => dispatch({ source: 'backup', event: e })) || (() => {})
         );
-        off.push(
-            window.electronAPI.onExtensionInstallProgress?.((p) =>
-                dispatch({ source: 'extension', event: p })
-            ) || (() => {})
-        );
-        off.push(
-            window.electronAPI.onExtensionUpdateProgress?.((p) =>
-                dispatch({ source: 'extension-update', event: p })
-            ) || (() => {})
-        );
+        // Plugin install/update feedback uses the top notice toast, so those
+        // progress streams stay out of the background dock.
         return () =>
             off.forEach((fn) => {
                 try {
