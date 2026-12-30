@@ -12,7 +12,7 @@ export interface LogBatchEntry {
 export type AddLog = (message: string, type?: LogTone) => void;
 
 const MAX_LOGS = 5000;
-const UNDO_CLEAR_MS = 2000;
+const UNDO_CLEAR_MS = 8000;
 
 const pad2 = (n: number): string => (n < 10 ? `0${n}` : String(n));
 

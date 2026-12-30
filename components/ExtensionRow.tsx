@@ -62,7 +62,9 @@ export const ExtensionRow: React.FC<{
                 />
             </div>
             <div className="flex min-w-0 items-center gap-1.5">
-                <div className="truncate text-ink-bright">{node.name}</div>
+                <div className="truncate text-ink-bright" title={node.name}>
+                    {node.name}
+                </div>
                 {flags.orphaned && (
                     <span
                         className="shrink-0 rounded border border-amber-500/40 bg-amber-500/10 px-1 text-[10px] leading-4 text-amber-500"
@@ -86,6 +88,7 @@ export const ExtensionRow: React.FC<{
                         href={repoHref}
                         target="_blank"
                         rel="noreferrer"
+                        title={repoText}
                         className="group/repo flex items-center gap-1 text-[12px] text-brandInk hover:underline"
                     >
                         <span className="truncate">{repoText}</span>

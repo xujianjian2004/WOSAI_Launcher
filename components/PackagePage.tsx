@@ -162,7 +162,7 @@ export const PackagePage: React.FC<PackagePageProps> = ({ onNotify, compactTop }
 
                 {/* Preview result */}
                 {preview && !preview.ok && (
-                    <div className="mt-4 flex items-start gap-2 rounded-lg border border-red-600/40 bg-surface-inset px-4 py-3 text-sm text-statusWarning">
+                    <div className="mt-4 flex items-start gap-2 rounded-lg border border-statusDangerBorder bg-statusDangerSoft px-4 py-3 text-sm text-statusDanger">
                         <XCircle size={16} className="mt-0.5 shrink-0" />
                         <div>
                             <div className="font-medium">{preview.code}</div>

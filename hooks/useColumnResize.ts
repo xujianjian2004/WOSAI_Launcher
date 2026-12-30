@@ -12,12 +12,17 @@ import {
 export function useColumnResize() {
     const [colWidths, setColWidths] = useState<number[]>(readColumnWidths);
     const dragRef = useRef<{ target: number; sign: number; startX: number; startWidth: number } | null>(null);
-    // The name column absorbs the leftover width, so the table always fills the
-    // panel; every other column keeps the exact px width the user dragged to.
+    // The name column absorbs the leftover width; the other columns use the
+    // dragged width as a preferred maximum and may shrink down to COLUMN_MIN
+    // on narrow windows so the action column is never pushed out of view.
     const gridColumns = useMemo(
         () =>
             colWidths
-                .map((width, index) => (index === 1 ? `minmax(${width}px, 1fr)` : `${width}px`))
+                .map((width, index) => {
+                    if (index === 1) return `minmax(${COLUMN_MIN[1]}px, 1fr)`;
+                    if (index === 0) return `${width}px`;
+                    return `minmax(${Math.min(COLUMN_MIN[index], width)}px, ${width}px)`;
+                })
                 .join(' '),
         [colWidths]
     );

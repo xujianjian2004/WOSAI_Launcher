@@ -132,6 +132,8 @@ export const HardwarePanel: React.FC<HardwarePanelProps> = ({ busy = false }) =>
         return gpu ? [gpu] : [];
     }, [stats?.gpus, gpu]);
     const cpu = stats?.cpu || null;
+    const loading = !stats;
+    const statsReady = Boolean(stats && stats.ok !== false);
 
     // The VRAM dial aggregates every GPU that reports live memory: a 2-card
     // rig shows total occupancy; static CIM-only adapters are skipped.
@@ -146,7 +148,7 @@ export const HardwarePanel: React.FC<HardwarePanelProps> = ({ busy = false }) =>
     }, [gpus]);
 
     const copyReport = useCallback(async () => {
-        if (!stats) return;
+        if (!stats || stats.ok === false) return;
         const lines: string[] = [];
         lines.push(`${t('app.title')}${launcherVersion ? ` ${launcherVersion}` : ''}`);
         lines.push('');
@@ -218,7 +220,8 @@ export const HardwarePanel: React.FC<HardwarePanelProps> = ({ busy = false }) =>
                 <button
                     type="button"
                     onClick={copyReport}
-                    className="flex items-center gap-1.5 rounded-md border border-line px-2 py-1 text-[11px] text-ink-muted transition-colors duration-150 hover:border-line-strong hover:text-ink"
+                    disabled={!statsReady}
+                    className="flex items-center gap-1.5 rounded-md border border-line px-2 py-1 text-[11px] text-ink-muted transition-colors duration-150 hover:border-line-strong hover:text-ink disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:border-line disabled:hover:text-ink-muted"
                 >
                     {copied ? <Check size={12} className="text-green-500" /> : <Copy size={12} />}
                     {copied ? t('hardware.copied') : t('hardware.copy')}
@@ -231,8 +234,11 @@ export const HardwarePanel: React.FC<HardwarePanelProps> = ({ busy = false }) =>
                         <Tile
                             label={t('hardware.processor')}
                             icon={<Cpu size={12} />}
-                            value={cpu ? cpu.name : t('hardware.unavailable')}
+                            value={
+                                cpu ? cpu.name : loading ? t('hardware.detecting') : t('hardware.unavailable')
+                            }
                             sub={cpu && cpu.ghz ? `${cpu.ghz.toFixed(2)} GHz` : undefined}
+                            loading={loading}
                             compact
                             wrap
                             tone="brand"
@@ -241,7 +247,13 @@ export const HardwarePanel: React.FC<HardwarePanelProps> = ({ busy = false }) =>
                         <Tile
                             label={t('hardware.memory')}
                             icon={<MemoryStick size={12} />}
-                            value={memory ? `${gb(memory.used)} / ${gb(memory.total)} GB` : '—'}
+                            value={
+                                memory
+                                    ? `${gb(memory.used)} / ${gb(memory.total)} GB`
+                                    : loading
+                                      ? t('hardware.detecting')
+                                      : '—'
+                            }
                             sub={
                                 memory
                                     ? `${t('hardware.free')} ${gb(Math.max(memory.total - memory.used, 0))} GB`
@@ -250,15 +262,16 @@ export const HardwarePanel: React.FC<HardwarePanelProps> = ({ busy = false }) =>
                             meta={memory?.model || undefined}
                             metaTitle={memory?.modelDetail || memory?.model || undefined}
                             percent={memory?.percent ?? null}
+                            loading={loading}
                             compact
                             tone="green"
                             mono={monochrome}
                         />
                         <div className={`min-w-0 ${gpus.length > 1 ? 'col-span-2' : ''}`}>
-                            <HardwareDiskTile disks={disks} homeDisk={disk} />
+                            <HardwareDiskTile disks={disks} homeDisk={disk} loading={loading} />
                         </div>
                         <div className={`min-w-0 ${gpus.length > 1 ? 'col-span-2' : ''}`}>
-                            <HardwareGpuTile gpus={gpus} pytorch={stats?.pytorch} loading={!stats} />
+                            <HardwareGpuTile gpus={gpus} pytorch={stats?.pytorch} loading={loading} />
                         </div>
                     </div>
 

@@ -147,7 +147,7 @@ export const ExtensionStore: React.FC<{
 
     return (
         <div className="h-full flex flex-col px-6 pt-4 pb-6 overflow-hidden">
-            <form onSubmit={submitSearch} className="flex items-center gap-2 mb-3">
+            <form onSubmit={submitSearch} className="flex flex-wrap items-center gap-2 mb-3">
                 <div className="relative">
                     <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-faint" />
                     <input
@@ -262,13 +262,17 @@ export const ExtensionStore: React.FC<{
                                                 href={safeHttpUrl(extension.repository)}
                                                 target="_blank"
                                                 rel="noreferrer"
+                                                title={extension.name}
                                                 className="flex items-center gap-1 text-sm text-ink-bright hover:text-brandInk hover:underline"
                                             >
                                                 <span className="truncate">{extension.name}</span>
                                                 <ExternalLink size={10} className="shrink-0 opacity-60" />
                                             </a>
                                         ) : (
-                                            <span className="text-sm text-ink-bright truncate">
+                                            <span
+                                                className="block truncate text-sm text-ink-bright"
+                                                title={extension.name}
+                                            >
                                                 {extension.name}
                                             </span>
                                         )}
@@ -293,7 +297,7 @@ export const ExtensionStore: React.FC<{
                                         ) : installJob && installJob.url === extension.repository ? (
                                             <button
                                                 disabled
-                                                className="ui-btn-secondary px-3 py-1 text-[11px] tabular-nums"
+                                                className="ui-btn-secondary px-3 py-1.5 text-xs tabular-nums"
                                             >
                                                 <Loader2 size={12} className="animate-spin" />{' '}
                                                 {installJob.percent}%
@@ -304,7 +308,7 @@ export const ExtensionStore: React.FC<{
                                                     startInstall(extension.repository, extension.name)
                                                 }
                                                 disabled={!extension.repository || !!installJob}
-                                                className="ui-btn-secondary px-3 py-1 text-[11px]"
+                                                className="ui-btn-secondary px-3 py-1.5 text-xs"
                                                 title={
                                                     installFailure &&
                                                     installFailure.url === extension.repository

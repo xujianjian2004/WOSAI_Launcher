@@ -8,6 +8,8 @@ interface HardwareDiskTileProps {
     disks: HardwareDisk[];
     /** The active environment's own drive, tagged and warm-coloured. */
     homeDisk: HardwareDisk | null;
+    /** 首次采样尚未返回。 */
+    loading?: boolean;
 }
 
 /**
@@ -15,7 +17,7 @@ interface HardwareDiskTileProps {
  * warm-coloured; more than four drives fold into two columns so the tile
  * stays short.
  */
-export const HardwareDiskTile: React.FC<HardwareDiskTileProps> = ({ disks, homeDisk }) => {
+export const HardwareDiskTile: React.FC<HardwareDiskTileProps> = ({ disks, homeDisk, loading = false }) => {
     const { t } = useTranslation();
 
     return (
@@ -67,7 +69,9 @@ export const HardwareDiskTile: React.FC<HardwareDiskTileProps> = ({ disks, homeD
                     })}
                 </div>
             ) : (
-                <div className="mt-1 text-xs text-ink-soft">—</div>
+                <div className={`mt-1 text-xs ${loading ? 'animate-pulse text-ink-faint' : 'text-ink-soft'}`}>
+                    {loading ? t('hardware.detecting') : '—'}
+                </div>
             )}
         </div>
     );

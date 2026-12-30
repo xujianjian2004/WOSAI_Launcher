@@ -9,6 +9,8 @@ interface ExtensionListStatesProps {
     nodeCount: number;
     filteredCount: number;
     pinnedCount: number;
+    query: string;
+    onClearQuery: () => void;
     onRefresh: () => void;
 }
 
@@ -19,6 +21,8 @@ export const ExtensionListStates: React.FC<ExtensionListStatesProps> = ({
     nodeCount,
     filteredCount,
     pinnedCount,
+    query,
+    onClearQuery,
     onRefresh
 }) => {
     const { t } = useTranslation();
@@ -54,8 +58,13 @@ export const ExtensionListStates: React.FC<ExtensionListStatesProps> = ({
                 })()}
 
             {!error && !(loading && nodeCount === 0) && filteredCount === 0 && (
-                <div className="flex items-center justify-center py-16 text-sm text-ink-faint">
-                    {nodeCount ? t('extensions.noMatch') : t('extensions.emptyInstalled')}
+                <div className="flex flex-col items-center justify-center gap-3 px-6 py-16 text-center text-sm text-ink-faint">
+                    <span>{nodeCount ? t('extensions.noMatch') : t('extensions.emptyInstalled')}</span>
+                    {nodeCount > 0 && query && (
+                        <button onClick={onClearQuery} className="ui-btn-secondary px-3 py-1.5">
+                            {t('common.clearSearch')}
+                        </button>
+                    )}
                 </div>
             )}
 

@@ -188,7 +188,7 @@ export const ModelsPage: React.FC<ModelsPageProps> = ({
                 </div>
 
                 {foreign && (
-                    <div className="mt-3 flex items-center gap-2 rounded-lg border border-red-600/40 bg-surface-inset px-4 py-2.5 text-xs text-statusWarning">
+                    <div className="mt-3 flex items-center gap-2 rounded-lg border border-statusWarningBorder bg-statusWarningSoft px-4 py-2.5 text-xs text-statusWarning">
                         <AlertCircle size={14} />
                         <span>{t('models.foreignDetected')}</span>
                         <button

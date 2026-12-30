@@ -359,7 +359,7 @@ export const BackupPage: React.FC<{
                             type="checkbox"
                             checked={safetyBackup}
                             onChange={(event) => setSafetyBackup(event.target.checked)}
-                            className="mt-0.5 accent-[color:var(--brand)]"
+                            className="ui-checkbox mt-0.5"
                         />
                         <span>
                             <span className="flex items-center gap-1.5 font-medium text-ink">

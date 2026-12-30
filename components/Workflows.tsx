@@ -34,6 +34,7 @@ export const Workflows: React.FC<Props> = ({ settings, onNotify }) => {
     const [root, setRoot] = useState('');
     const [category, setCategory] = useState('');
     const [loading, setLoading] = useState(false);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [missing, setMissing] = useState<Record<string, string[]>>({});
     const [scanning, setScanning] = useState(false);
     const [renaming, setRenaming] = useState<{ file: string; value: string } | null>(null);
@@ -44,17 +45,23 @@ export const Workflows: React.FC<Props> = ({ settings, onNotify }) => {
     const refresh = useCallback(async () => {
         if (!window.electronAPI?.listWorkflows) return;
         setLoading(true);
+        setLoadError(null);
         try {
             const res = await window.electronAPI.listWorkflows(settings);
             if (res?.ok) {
                 setItems(res.items);
                 setCategories(res.categories);
                 setRoot(res.root || '');
-            } else onNotify?.(t('workflows.loadFailed', { error: res?.message || '' }), 'error');
+            } else {
+                // 面板内有常驻错误条和重试按钮，不再叠加同文案的 toast。
+                setLoadError(res?.message || t('workflows.loadUnknown'));
+            }
+        } catch (error: unknown) {
+            setLoadError(errorMessage(error));
         } finally {
             setLoading(false);
         }
-    }, [settings, t, onNotify]);
+    }, [settings, t]);
 
     // Re-scan when the active environment changes — not on every App render:
     // onNotify is an inline prop and would otherwise re-trigger the whole list
@@ -177,6 +184,7 @@ export const Workflows: React.FC<Props> = ({ settings, onNotify }) => {
                     <button
                         type="button"
                         onClick={() => void refresh()}
+                        disabled={loading}
                         className="ui-icon-btn"
                         title={t('workflows.refresh')}
                         data-tip-placement="top"
@@ -252,16 +260,51 @@ export const Workflows: React.FC<Props> = ({ settings, onNotify }) => {
                         key={cat}
                         type="button"
                         onClick={() => setCategory(cat === category ? '' : cat)}
-                        className={`rounded-full border px-2.5 py-1 text-xs transition-colors ${category === cat ? 'border-brand bg-brandSoft text-ink' : 'border-line text-ink-muted hover:bg-wash'}`}
+                        title={cat}
+                        className={`max-w-[200px] truncate rounded-full border px-2.5 py-1 text-xs transition-colors ${category === cat ? 'border-brand bg-brandSoft text-ink' : 'border-line text-ink-muted hover:bg-wash'}`}
                     >
                         {cat}
                     </button>
                 ))}
             </div>
 
+            {loadError && visible.length > 0 && (
+                <div className="mt-2 flex shrink-0 items-center gap-2 rounded-md border border-statusDangerBorder bg-statusDangerSoft px-3 py-1.5 text-xs text-statusDanger">
+                    <AlertTriangle size={13} className="shrink-0" />
+                    <span className="min-w-0 break-words">
+                        {t('workflows.loadFailed', { error: loadError })}
+                    </span>
+                    <button
+                        type="button"
+                        onClick={() => void refresh()}
+                        className="ui-btn-secondary ml-auto shrink-0 px-2.5 py-1"
+                    >
+                        {t('versions.retry')}
+                    </button>
+                </div>
+            )}
+
             <div className="ui-panel mt-3 flex min-h-0 flex-1 flex-col">
                 <div className="min-h-0 flex-1 overflow-y-auto scrollbar-default px-3 py-2">
-                    {!visible.length ? (
+                    {loading && !visible.length ? (
+                        <div className="mt-10 flex items-center justify-center gap-2 text-sm text-ink-muted">
+                            <RefreshCw size={14} className="animate-spin" /> {t('common.loading')}
+                        </div>
+                    ) : loadError && !visible.length ? (
+                        <div className="mt-10 flex flex-col items-center justify-center gap-3 px-6 text-center text-ink-muted">
+                            <AlertTriangle size={20} className="text-statusWarning" />
+                            <p className="max-w-[520px] break-words text-sm">
+                                {t('workflows.loadFailed', { error: loadError })}
+                            </p>
+                            <button
+                                type="button"
+                                onClick={() => void refresh()}
+                                className="ui-btn-secondary px-4 py-1.5"
+                            >
+                                {t('versions.retry')}
+                            </button>
+                        </div>
+                    ) : !visible.length ? (
                         <div className="mt-10 text-center text-sm text-ink-muted">{t('workflows.empty')}</div>
                     ) : (
                         visible.map((item) => (
@@ -292,7 +335,10 @@ export const Workflows: React.FC<Props> = ({ settings, onNotify }) => {
                                     )}
                                 </span>
                                 {item.category && (
-                                    <span className="shrink-0 rounded bg-surface-inset px-1.5 py-0.5 text-[10px] text-ink-faint">
+                                    <span
+                                        className="max-w-[160px] shrink-0 truncate rounded bg-surface-inset px-1.5 py-0.5 text-[10px] text-ink-faint"
+                                        title={item.category}
+                                    >
                                         {item.category}
                                     </span>
                                 )}
@@ -301,7 +347,7 @@ export const Workflows: React.FC<Props> = ({ settings, onNotify }) => {
                                 )}
                                 {missing[item.file]?.length ? (
                                     <span
-                                        className="shrink-0 rounded-full bg-red-600/15 px-2 py-0.5 text-[10px] text-statusWarning"
+                                        className="shrink-0 rounded-full bg-statusWarningSoft px-2 py-0.5 text-[10px] text-statusWarning"
                                         title={missing[item.file].join(', ')}
                                     >
                                         {t('workflows.missingNodes', { count: missing[item.file].length })}
@@ -315,7 +361,7 @@ export const Workflows: React.FC<Props> = ({ settings, onNotify }) => {
                                         type="button"
                                         onClick={() => void doExportApi(item.file)}
                                         data-tip-placement="top"
-                                        className="ui-icon-btn opacity-0 group-hover:opacity-100"
+                                        className="ui-icon-btn opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
                                         title={t('workflows.exportApi')}
                                     >
                                         <Download size={13} />
@@ -325,7 +371,7 @@ export const Workflows: React.FC<Props> = ({ settings, onNotify }) => {
                                     type="button"
                                     onClick={() => setRenaming({ file: item.file, value: item.name })}
                                     data-tip-placement="top"
-                                    className="ui-icon-btn opacity-0 group-hover:opacity-100"
+                                    className="ui-icon-btn opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
                                     title={t('workflows.rename')}
                                 >
                                     <Pencil size={13} />
@@ -334,7 +380,7 @@ export const Workflows: React.FC<Props> = ({ settings, onNotify }) => {
                                     type="button"
                                     onClick={() => setConfirmFile(item.file)}
                                     data-tip-placement="top"
-                                    className={`ui-icon-btn ${confirmFile === item.file ? 'text-statusDanger' : 'opacity-0 group-hover:opacity-100'}`}
+                                    className={`ui-icon-btn ${confirmFile === item.file ? 'text-statusDanger' : 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100'}`}
                                     title={t('workflows.delete')}
                                 >
                                     <Trash2 size={13} />

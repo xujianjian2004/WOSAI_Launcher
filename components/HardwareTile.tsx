@@ -44,6 +44,8 @@ export const Tile: React.FC<{
     wrap?: boolean;
     tone?: Tone;
     mono?: boolean;
+    /** 首次采样尚未返回：用弱化的“检测中…”占位，而不是显示“无法获取”。 */
+    loading?: boolean;
 }> = ({
     label,
     icon,
@@ -55,7 +57,8 @@ export const Tile: React.FC<{
     compact,
     wrap,
     tone = 'neutral',
-    mono = false
+    mono = false,
+    loading = false
 }) => (
     <div className={`min-w-0 rounded-lg border px-3 py-1.5 ${mono ? TILE_TONE.neutral : TILE_TONE[tone]}`}>
         <div className="mb-1 flex items-center gap-1 text-[11px] text-ink-muted" title={label}>
@@ -63,7 +66,7 @@ export const Tile: React.FC<{
             <span className="truncate">{label}</span>
         </div>
         <div
-            className={`mt-1 text-ink-bright ${compact ? 'text-xs leading-4 font-medium' : 'text-lg leading-6 font-semibold'} ${wrap ? 'line-clamp-2 break-words' : 'truncate'}`}
+            className={`mt-1 ${loading ? 'animate-pulse text-ink-faint' : 'text-ink-bright'} ${compact ? 'text-xs leading-4 font-medium' : 'text-lg leading-6 font-semibold'} ${wrap ? 'line-clamp-2 break-words' : 'truncate'}`}
             title={value}
         >
             {value}

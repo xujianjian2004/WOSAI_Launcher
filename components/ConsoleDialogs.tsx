@@ -1,37 +1,34 @@
 import React from 'react';
-import { Download, FileArchive, Loader2, Trash2, X } from 'lucide-react';
+import { Download, FileArchive, Loader2, X } from 'lucide-react';
 import { useTranslation } from '../i18n';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 
 interface ConsoleDialogsProps {
     showExport: boolean;
-    showClearConfirm: boolean;
     exporting: boolean;
     bundling: boolean;
     logCount: number;
     onCloseExport: () => void;
-    onCloseClear: () => void;
     onExport: () => void;
     onBundle: () => void;
-    onConfirmClear: () => void;
 }
 
-/** Export (raw text / diagnostic bundle) and clear-console confirmation dialogs. */
+/** Export dialog: raw text log or a full diagnostic bundle. */
 export const ConsoleDialogs: React.FC<ConsoleDialogsProps> = ({
     showExport,
-    showClearConfirm,
     exporting,
     bundling,
     logCount,
     onCloseExport,
-    onCloseClear,
     onExport,
-    onBundle,
-    onConfirmClear
+    onBundle
 }) => {
     const { t } = useTranslation();
+    useEscapeKey(showExport, () => {
+        if (!exporting && !bundling) onCloseExport();
+    });
     return (
         <>
-            {/* Export confirmation dialog */}
             {showExport && (
                 <div
                     className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-md animate-backdrop-in"
@@ -106,50 +103,6 @@ export const ConsoleDialogs: React.FC<ConsoleDialogsProps> = ({
                                     <FileArchive size={13} />
                                 )}
                                 {bundling ? t('console.bundling') : t('console.bundleConfirm')}
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
-
-            {/* Clear confirmation dialog */}
-            {showClearConfirm && (
-                <div
-                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-md animate-backdrop-in"
-                    onClick={onCloseClear}
-                >
-                    <div
-                        role="dialog"
-                        aria-modal="true"
-                        aria-label={t('console.clearTitle')}
-                        className="w-[400px] rounded-xl border border-line bg-surface-card shadow-2xl animate-modal-in"
-                        onClick={(event) => event.stopPropagation()}
-                    >
-                        <div className="flex items-center justify-between px-5 py-3 border-b border-line">
-                            <div className="flex items-center gap-2 text-ink-bright font-semibold">
-                                <Trash2 size={16} className="text-red-400" />
-                                {t('console.clearTitle')}
-                            </div>
-                            <button
-                                onClick={onCloseClear}
-                                className="text-ink-faint hover:text-ink-soft transition-colors"
-                                aria-label={t('common.cancel')}
-                            >
-                                <X size={16} />
-                            </button>
-                        </div>
-
-                        <div className="px-5 py-4 space-y-2 text-sm">
-                            <p className="text-ink-soft">{t('console.clearDesc', { count: logCount })}</p>
-                            <p className="text-ink-faint text-xs">{t('console.clearUndoHint')}</p>
-                        </div>
-
-                        <div className="flex justify-end gap-2 px-5 py-3 border-t border-line">
-                            <button onClick={onCloseClear} className="ui-btn-secondary px-4 py-1.5">
-                                {t('common.cancel')}
-                            </button>
-                            <button onClick={onConfirmClear} autoFocus className="ui-btn-danger px-4 py-1.5">
-                                {t('console.clearConfirm')}
                             </button>
                         </div>
                     </div>

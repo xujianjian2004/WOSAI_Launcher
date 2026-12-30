@@ -314,7 +314,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 {/* Folders */}
                 <section className="flex-1 min-w-0 flex flex-col overflow-y-auto scrollbar-default pr-1">
                     <h2 className="ui-section-title mb-2">{t('dashboard.folders')}</h2>
-                    <div className="grid grid-cols-6 gap-3 content-start">
+                    <div className="grid grid-cols-3 gap-3 content-start xl:grid-cols-6">
                         {directoryShortcuts.map((dir) => (
                             <button
                                 key={dir.key}
@@ -323,7 +323,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                                 title={dir.path || 'ComfyUI'}
                             >
                                 <span className="min-w-0 flex-1">
-                                    <span className="block text-sm text-ink transition-colors duration-150 group-hover:text-ink-bright">
+                                    <span className="block truncate text-sm text-ink transition-colors duration-150 group-hover:text-ink-bright">
                                         {t(dir.labelKey)}
                                     </span>
                                     <span className="block truncate text-xs text-ink-faint">{dir.hint}</span>

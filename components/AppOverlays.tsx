@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { AlertCircle, CheckCircle2, Info, Undo2, X } from 'lucide-react';
 import { useTranslation } from '../i18n';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 import type { AppSettings, LogEntry, Notice } from '../types';
 import { FEEDBACK_TTL_MS, type BackgroundTaskState } from '../services/backgroundTasks';
 import { BackgroundDock } from './BackgroundDock';
@@ -133,6 +134,7 @@ export const AppOverlays: React.FC<AppOverlaysProps> = ({
     onInstalled
 }) => {
     const { t } = useTranslation();
+    useEscapeKey(closeDialog, onDismissCloseDialog);
     return (
         <>
             {/* Crash notice: the launcher is exactly the tool users reach for after
@@ -198,7 +200,7 @@ export const AppOverlays: React.FC<AppOverlaysProps> = ({
                                     type="checkbox"
                                     checked={closeRemember}
                                     onChange={(event) => onCloseRememberChange(event.target.checked)}
-                                    className="h-4 w-4 accent-brand"
+                                    className="ui-checkbox"
                                 />
                                 {t('app.closeRemember')}
                             </label>

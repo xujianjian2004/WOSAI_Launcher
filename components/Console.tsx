@@ -56,7 +56,6 @@ export const Console: React.FC<ConsoleProps> = ({
     const [showExport, setShowExport] = useState(false);
     const [exporting, setExporting] = useState(false);
     const [bundling, setBundling] = useState(false);
-    const [showClearConfirm, setShowClearConfirm] = useState(false);
     const [autoScroll, setAutoScroll] = useState(true);
     const [hiddenCount, setHiddenCount] = useState(0);
 
@@ -203,19 +202,6 @@ export const Console: React.FC<ConsoleProps> = ({
         logsEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
     };
 
-    useEffect(() => {
-        if (!showExport && !showClearConfirm) return;
-        const onKeyDown = (event: KeyboardEvent) => {
-            if (event.key === 'Escape') {
-                if (exporting || bundling) return;
-                setShowExport(false);
-                setShowClearConfirm(false);
-            }
-        };
-        window.addEventListener('keydown', onKeyDown);
-        return () => window.removeEventListener('keydown', onKeyDown);
-    }, [showExport, showClearConfirm, exporting, bundling]);
-
     const isRunning = status === AppStatus.RUNNING || status === AppStatus.STARTING;
 
     const buildLogContent = () =>
@@ -249,11 +235,6 @@ export const Console: React.FC<ConsoleProps> = ({
         }
     };
 
-    const confirmClear = () => {
-        onClearLogs();
-        setShowClearConfirm(false);
-    };
-
     // Generate the full diagnostic bundle. Reuses the same visible console buffer the
     // .txt export writes, so both outputs come from one place in the UI.
     const handleBundle = async () => {
@@ -285,7 +266,7 @@ export const Console: React.FC<ConsoleProps> = ({
     };
 
     return (
-        <div className="h-full flex flex-col bg-gray-950">
+        <div className="relative h-full flex flex-col bg-gray-950">
             {/* Header */}
             <div className="h-14 bg-surface-page border-b border-line-faint flex items-center justify-between px-6 shrink-0">
                 <div className="flex items-center gap-2 text-ink font-semibold">
@@ -350,7 +331,7 @@ export const Console: React.FC<ConsoleProps> = ({
                     </button>
 
                     <button
-                        onClick={() => setShowClearConfirm(true)}
+                        onClick={onClearLogs}
                         disabled={!logs.length}
                         className="ui-icon-btn"
                         title={t('console.clearTip')}
@@ -444,17 +425,14 @@ export const Console: React.FC<ConsoleProps> = ({
 
             <ConsoleDialogs
                 showExport={showExport}
-                showClearConfirm={showClearConfirm}
                 exporting={exporting}
                 bundling={bundling}
                 logCount={logs.length}
                 onCloseExport={() => {
                     if (!exporting && !bundling) setShowExport(false);
                 }}
-                onCloseClear={() => setShowClearConfirm(false)}
                 onExport={handleExport}
                 onBundle={handleBundle}
-                onConfirmClear={confirmClear}
             />
         </div>
     );

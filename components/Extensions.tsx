@@ -355,7 +355,7 @@ export const InstalledExtensions: React.FC<{
 
     return (
         <div className="h-full flex flex-col px-6 pt-4 pb-6 overflow-hidden">
-            <div className="flex items-center gap-2 mb-3">
+            <div className="flex flex-wrap items-center gap-2 mb-3">
                 <div className="relative">
                     <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-faint" />
                     <input
@@ -365,9 +365,11 @@ export const InstalledExtensions: React.FC<{
                         className="ui-field pl-7 w-64"
                     />
                 </div>
-                <span className="text-xs text-ink-muted">
-                    {t('extensions.installedCount', { enabled: enabledCount, total: nodes.length })}
-                </span>
+                {!(loading && !nodes.length) && (
+                    <span className="text-xs text-ink-muted">
+                        {t('extensions.installedCount', { enabled: enabledCount, total: nodes.length })}
+                    </span>
+                )}
                 {checking && (
                     <span className="ui-checking flex items-center gap-1 text-xs">
                         <Loader2 size={11} className="animate-spin" /> {t('extensions.checking')}
@@ -406,9 +408,7 @@ export const InstalledExtensions: React.FC<{
                     <button
                         onClick={() => setBulkOpen(true)}
                         disabled={Boolean(busy) || loading || !behindNodes.length}
-                        // Keep the primary accent solid even when there is nothing
-                        // to update, so it always matches the active tab colour.
-                        className="ui-btn-primary px-3 py-1.5 disabled:opacity-100"
+                        className="ui-btn-primary px-3 py-1.5"
                         title={
                             behindNodes.length
                                 ? t('extensions.updateAllTip', { count: behindNodes.length })
@@ -438,7 +438,7 @@ export const InstalledExtensions: React.FC<{
                     <button
                         onClick={() => setFailure(null)}
                         className="ml-auto text-ink-muted hover:text-ink"
-                        aria-label="dismiss"
+                        aria-label={t('common.close')}
                     >
                         <X size={13} />
                     </button>
@@ -459,6 +459,8 @@ export const InstalledExtensions: React.FC<{
                         nodeCount={nodes.length}
                         filteredCount={filtered.length}
                         pinnedCount={pinnedCount}
+                        query={query}
+                        onClearQuery={() => setQuery('')}
                         onRefresh={onRefresh}
                     />
                     {ordered.map((node) => (

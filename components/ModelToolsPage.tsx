@@ -111,6 +111,7 @@ export const ModelToolsPage: React.FC<{
     // ── metadata ──────────────────────────────────────────────────────────────
     const [query, setQuery] = useState('');
     const [searching, setSearching] = useState(false);
+    const [searched, setSearched] = useState(false);
     const [candidates, setCandidates] = useState<MetaCandidate[]>([]);
     const [searchErrors, setSearchErrors] = useState<Record<string, string>>({});
     const [picked, setPicked] = useState<MetaCandidate | null>(null);
@@ -120,8 +121,11 @@ export const ModelToolsPage: React.FC<{
     const search = useCallback(async () => {
         const name = query.trim() || '';
         setSearching(true);
+        setSearched(false);
         setPicked(null);
         setVersions(null);
+        setCandidates([]);
+        setSearchErrors({});
         try {
             const res = await window.electronAPI?.searchModelMeta?.(name);
             if (res?.ok) {
@@ -130,7 +134,7 @@ export const ModelToolsPage: React.FC<{
                     merged.push(...(list as MetaCandidate[]));
                 setCandidates(merged);
                 setSearchErrors(res.errors || {});
-                if (!merged.length) onNotify?.(t('modeltools.noCandidates'), 'info');
+                setSearched(true);
             } else {
                 onNotify?.(res?.message || t('modeltools.opFailed'), 'error');
             }
@@ -273,7 +277,7 @@ export const ModelToolsPage: React.FC<{
                                         checked={selected.has(file)}
                                         onChange={() => toggle(file)}
                                         disabled={index === 0}
-                                        className="accent-current"
+                                        className="ui-checkbox"
                                     />
                                     <span className={index === 0 ? 'opacity-70' : ''} title={file}>
                                         {index === 0
@@ -320,9 +324,14 @@ export const ModelToolsPage: React.FC<{
                     </div>
                 </div>
                 <div className="min-h-0 flex-1 overflow-y-auto scrollbar-default px-5 pb-3">
-                    {candidates.length === 0 && !picked && (
+                    {searching && (
+                        <div className="py-6 text-center text-xs text-ink-muted">
+                            {t('modeltools.searching')}
+                        </div>
+                    )}
+                    {candidates.length === 0 && !picked && !searching && (
                         <div className="py-6 text-center text-xs text-ink-faint">
-                            {t('modeltools.metaIdle')}
+                            {t(searched ? 'modeltools.noCandidates' : 'modeltools.metaIdle')}
                         </div>
                     )}
                     {Object.entries(searchErrors)

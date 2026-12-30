@@ -1,6 +1,7 @@
 import React from 'react';
 import { AlertTriangle, RefreshCw, X } from 'lucide-react';
 import { useTranslation } from '../i18n';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 import type { VersionInfo } from '../types';
 
 interface VersionSwitchDialogProps {
@@ -18,6 +19,7 @@ export const VersionSwitchDialog: React.FC<VersionSwitchDialogProps> = ({
     onConfirm
 }) => {
     const { t } = useTranslation();
+    useEscapeKey(Boolean(pendingSwitch), () => onCancel());
     return (
         <>
             {/* Switch confirmation */}

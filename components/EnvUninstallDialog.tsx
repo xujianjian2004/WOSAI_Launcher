@@ -1,6 +1,7 @@
 import React from 'react';
 import { Trash2, X } from 'lucide-react';
 import { useTranslation } from '../i18n';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 
 /** Confirmation modal before uninstalling a Python package from the env. */
 export const EnvUninstallDialog: React.FC<{
@@ -9,6 +10,7 @@ export const EnvUninstallDialog: React.FC<{
     onConfirm: () => void;
 }> = ({ name, onCancel, onConfirm }) => {
     const { t } = useTranslation();
+    useEscapeKey(true, onCancel);
     return (
         <div
             role="dialog"

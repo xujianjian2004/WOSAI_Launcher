@@ -1,6 +1,7 @@
 import React from 'react';
 import { Archive, X } from 'lucide-react';
 import { useTranslation } from '../i18n';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 import { BackupMode } from '../types';
 
 interface BackupConfirmDialogProps {
@@ -22,6 +23,7 @@ export const BackupConfirmDialog: React.FC<BackupConfirmDialogProps> = ({
     safetyBackup
 }) => {
     const { t } = useTranslation();
+    useEscapeKey(open, () => onCancel());
     return (
         <>
             {open && (
