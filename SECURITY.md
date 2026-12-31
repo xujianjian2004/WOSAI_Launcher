@@ -2,7 +2,7 @@
 
 ## Supported Versions / 支持版本
 
-See [release and security checks](docs/SecurityRemediation.md). Run `npm run security:install-hooks` in every new clone. Local pre-commit/pre-push scans must pass before uploading; GitHub checks are additional protection.
+Run `npm run security:install-hooks` in every new clone. Local pre-commit/pre-push scans must pass before uploading; GitHub checks are additional protection.
 
 Security fixes are handled on the latest `main` branch and the latest public release.
 

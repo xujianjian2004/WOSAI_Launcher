@@ -17,7 +17,7 @@
  *
  * rollout status: the keypair embedded below is a TEST pair. The chain is fully
  * wired and tested, but ENFORCE_UPDATE_SIGNATURE stays false until a real keypair
- * is provisioned (see docs/Signing.md). While false a valid signed manifest is
+ * is provisioned. While false a valid signed manifest is
  * used when present, and a missing/invalid one falls back to the existing
  * (hardened) index + sha256 path rather than refusing to update. Flipping it to
  * true makes a missing OR invalid manifest a HARD STOP with no bypass.

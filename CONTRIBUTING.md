@@ -62,23 +62,3 @@ Keep changes focused. Include a short summary, validation commands, and screensh
 Use `launcher-settings.example.json` as the template for the launcher settings, and copy the values into the ignored `launcher-settings.json` for development. The launcher reads no secrets from the environment, so `.env.example` stays empty.
 
 请使用 `launcher-settings.example.json` 作为启动器设置的模板，把真实值复制到已忽略的 `launcher-settings.json` 中用于开发。启动器不从环境变量读取任何密钥，因此 `.env.example` 保持为空。
-
-## Documentation Images / 文档配图
-
-The screenshots in `docs/images/` are generated from the current build, not captured by hand:
-
-```powershell
-npm run build
-npm run docs:screenshots
-```
-
-The script stubs every IPC call, so it needs no ComfyUI install and no network. Rerun it whenever the interface changes, and only when it does.
-
-`docs/images/` 里的截图由当前构建自动生成，不是手工截取的：
-
-```powershell
-npm run build
-npm run docs:screenshots
-```
-
-脚本会模拟全部 IPC 调用，因此不需要安装 ComfyUI，也不需要联网。界面有变化时重新生成一次即可。

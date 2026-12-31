@@ -86,23 +86,11 @@ Dialogs, popovers and toasts float over the content with a frosted liquid-glass 
 
 ## Screenshots
 
-<div align="center">
+<p align="center">
+  <img src="docs/images/dashboard-elegant-white.webp" width="760" alt="Dashboard in the Frost White theme: one-click launch, six directory shortcuts and the live hardware panel">
+</p>
 
-|                                                              Dashboard                                                               |                                                                 Console                                                                  |
-| :----------------------------------------------------------------------------------------------------------------------------------: | :--------------------------------------------------------------------------------------------------------------------------------------: |
-| <img src="docs/images/启动.webp" width="480" alt="Dashboard: one-click launch, six directory shortcuts and the live hardware panel"> |  <img src="docs/images/控制台.webp" width="480" alt="Console: live logs, export, clear with undo, terminate process, one-click launch">  |
-|        <img src="docs/images/稳定版本.webp" width="480" alt="Versions · Kernel: Stable branch commit history and switching">         |             <img src="docs/images/开发版本.webp" width="480" alt="Versions · Dev: Dev branch commit history and switching">              |
-|    <img src="docs/images/安全升级.webp" width="480" alt="Versions · Safe Upgrade: in-place rollback, source sync, frontend pin">     | <img src="docs/images/插件.webp" width="480" alt="Versions · Extensions: enable, update, switch tag and uninstall installed extensions"> |
-|       <img src="docs/images/安装插件.webp" width="480" alt="Versions · Store: search and install from the official registry">        |             <img src="docs/images/资源.webp" width="480" alt="Resources: install and update the recommended WOSAI-ComfyUI">              |
-|         <img src="docs/images/工作流.webp" width="480" alt="Workflows: categories, import, API export, missing-node check">          |       <img src="docs/images/维护.webp" width="480" alt="Maintenance · Environment: installed pip packages and mirror speed test">        |
-|                <img src="docs/images/备份.webp" width="480" alt="Maintenance · Backup: back up, restore and migrate">                |                <img src="docs/images/模型库.webp" width="480" alt="Maintenance · Models: multi-directory model library">                 |
-|      <img src="docs/images/模型工具.webp" width="480" alt="Maintenance · Model Tools: duplicate cleanup and metadata sidecars">      |                 <img src="docs/images/整合包.webp" width="480" alt="Maintenance · Package: manifest preview and apply">                  |
-|           <img src="docs/images/设置.webp" width="480" alt="Settings · General: language, mirrors, model sharing, proxy">            |           <img src="docs/images/设置_环境.webp" width="480" alt="Settings · Environment: roster, paths and launch arguments">            |
-|               <img src="docs/images/主题.webp" width="480" alt="Appearance: six colour themes with matching banners">                |                      <img src="docs/images/关于.webp" width="480" alt="About: product info, update & social links">                      |
-
-</div>
-
-The screenshots are generated from the current build with `npm run docs:screenshots`, with no ComfyUI install, no network and no GPU required.
+<p align="center">Frost White theme · Dashboard</p>
 
 ---
 
@@ -149,8 +137,6 @@ Double-click `WOSAI_Launcher_1.0.0_windows_x64_<date>.exe` (the file name ends w
 - **Resources**: **Recommended plugin** installs and updates WOSAI-ComfyUI in one click, showing the installed version, commit and directory; restart ComfyUI afterwards.
 - **About**: below the product info a row of five cards (Bilibili, QQ group, WeChat, Xiaohongshu, Sponsor), with GitHub as a repository link. Hovering a card previews its QR code; clicking opens a centered lightbox (the composite sponsor image is shown in full); Bilibili and Xiaohongshu open the profile pages.
 - **Closing**: closing the window offers Quit / Minimize to tray / Cancel and can remember the choice; once minimized the app stays in the system tray, restored by a single click and quit from its right-click menu.
-
-See [docs/UserGuide.md](docs/UserGuide.md) and [docs/UserGuide_CN.md](docs/UserGuide_CN.md) for the full walkthrough.
 
 ---
 
@@ -237,17 +223,6 @@ npm run security:check          # scan the source tree
 npm run security:history        # scan the commit history
 npm run security:install-hooks  # enable the local pre-commit / pre-push hooks
 ```
-
-### Documentation images
-
-The screenshots in `docs/images/` are generated from the current build:
-
-```bash
-npm run build
-npm run docs:screenshots
-```
-
-Every IPC call is stubbed, so it needs no ComfyUI install and no network.
 
 ### Release build
 
@@ -339,7 +314,7 @@ services/           front-end services (themes, GitHub, mirrors, background task
 scripts/            build, audit, test and release scripts
 i18n/               zh/ · zh-TW/ · en/ (shell / settings / system groups)
 public/             icon, logo, six theme banners, social & sponsor QR images
-docs/               design documents and user manuals
+docs/images/        README preview screenshot
 ```
 
 ---

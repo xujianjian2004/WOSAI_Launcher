@@ -40,8 +40,6 @@
         "icon:build": "node scripts/make-icon.cjs",
         "verify:wosai:live": "node scripts/verify-wosai-live.cjs",
         "verify:wosai:ui": "electron scripts/verify-wosai-ui.cjs",
-        "docs:screenshots": "electron scripts/capture-docs.cjs",
-        "docs:screenshots:edge": "node scripts/capture-docs-edge.cjs",
         "build:preload": "node scripts/build-preload.cjs"
     },
     "dependencies": {

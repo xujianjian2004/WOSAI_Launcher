@@ -8,7 +8,7 @@ description: 打包启动器（单文件 EXE + 解压版 ZIP），设置图标�
 
 1. 确认发布版本，更新 package.json 和 package-lock.json。
 2. 主页版本使用 generate-build-info.cjs 生成的 build-info.json。
-3. 确认本次包含的项目改动；界面有变化时重新生成 docs/images 里的截图。
+3. 确认本次包含的项目改动。
 4. 执行 `npm run security:install-hooks` 安装本地钩子。先运行 `npm run security:check` 和 `npm run security:history`，通过后才能提交或推送；GitHub 检查只是第二道防线。
 
 ## 构建
@@ -41,4 +41,4 @@ npm run release:build
 
 上传前执行 `npm run release:verify -- <发布目录>`。只上传核验过的指定文件，核对 GitHub 返回的 SHA-256 后再公开 Release。不要上传审计缓存、本地历史备份或整个工作区。源码 ZIP 如提供，也必须单独扫描；GitHub 自动源码下载应指向已扫描的 tag。
 
-所有文本和 JSON 文件明确使用 UTF-8。具体版本的改动与验证见 docs/Release_<version>.md。
+所有文本和 JSON 文件明确使用 UTF-8。
