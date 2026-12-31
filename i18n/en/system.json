@@ -1,6 +1,6 @@
 {
     "hardware": {
-        "title": "Hardware",
+        "title": "Hardware Resources",
         "processor": "Processor",
         "vram": "VRAM",
         "memory": "RAM",

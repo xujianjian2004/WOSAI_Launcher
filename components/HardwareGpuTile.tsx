@@ -54,7 +54,7 @@ const GpuCard: React.FC<GpuCardProps> = ({ gpu, pytorch }) => {
     const vendor = gpu.vendor && gpu.vendor !== 'other' ? VENDOR_LABELS[gpu.vendor] || '' : '';
 
     return (
-        <div className="min-w-0 rounded-lg border border-line/60 bg-surface-page/50 px-3 py-2">
+        <div className="h-full min-w-0 rounded-lg border border-line/60 bg-surface-page/50 px-3 py-2">
             <div className="flex min-w-0 items-center gap-1.5">
                 <Gpu size={12} className="shrink-0 text-ink-faint" />
                 <span className="min-w-0 flex-1 truncate text-xs text-ink" title={gpu.name}>
@@ -131,7 +131,7 @@ export const HardwareGpuTile: React.FC<HardwareGpuTileProps> = ({ gpus, pytorch,
     const { t } = useTranslation();
     if (!gpus.length) {
         return (
-            <div className="min-w-0 rounded-lg border border-line/60 bg-surface-page/50 px-3 py-2">
+            <div className="h-full min-w-0 rounded-lg border border-line/60 bg-surface-page/50 px-3 py-2">
                 <div className="flex min-w-0 items-center gap-1.5">
                     <Gpu size={12} className="shrink-0 text-ink-faint" />
                     <span className="truncate text-xs text-ink">
@@ -146,7 +146,7 @@ export const HardwareGpuTile: React.FC<HardwareGpuTileProps> = ({ gpus, pytorch,
     // one in order; fall back to the legacy top-level reservation for card 0.
     let cudaOrdinal = 0;
     return (
-        <div className={`grid min-w-0 gap-2 ${gpus.length > 1 ? 'sm:grid-cols-2' : ''}`}>
+        <div className={`grid h-full min-w-0 gap-2 ${gpus.length > 1 ? 'sm:grid-cols-2' : ''}`}>
             {gpus.map((gpu, index) => {
                 let device: { reserved: number; total: number } | null = null;
                 if (gpu.vendor === 'nvidia' && gpu.live) {

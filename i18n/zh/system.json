@@ -1,6 +1,6 @@
 {
     "hardware": {
-        "title": "硬件",
+        "title": "硬件资源",
         "processor": "处理器",
         "vram": "显存",
         "memory": "内存",

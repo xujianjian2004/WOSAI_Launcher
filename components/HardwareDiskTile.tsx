@@ -21,7 +21,7 @@ export const HardwareDiskTile: React.FC<HardwareDiskTileProps> = ({ disks, homeD
     const { t } = useTranslation();
 
     return (
-        <div className="min-w-0 rounded-lg border border-line/60 bg-surface-page/50 px-3 py-2">
+        <div className="h-full min-w-0 rounded-lg border border-line/60 bg-surface-page/50 px-3 py-2">
             <div className="flex items-center gap-1 text-[11px] text-ink-muted">
                 <HardDrive size={12} className="shrink-0 text-ink-faint" />
                 <span className="truncate">{t('hardware.disk')}</span>

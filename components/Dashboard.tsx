@@ -314,23 +314,25 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 {/* Folders */}
                 <section className="flex-1 min-w-0 flex flex-col overflow-y-auto scrollbar-default pr-1">
                     <h2 className="ui-section-title mb-2">{t('dashboard.folders')}</h2>
-                    <div className="grid grid-cols-3 gap-3 content-start xl:grid-cols-6">
+                    <div className="grid grid-cols-6 gap-2 content-start xl:gap-3">
                         {directoryShortcuts.map((dir) => (
                             <button
                                 key={dir.key}
                                 onClick={() => handleOpenDirectory(dir.path)}
-                                className="group flex items-center gap-3 rounded-lg border border-line bg-surface-card px-4 py-2 text-left transition-[background-color,border-color] duration-150 hover:bg-wash hover:border-brand"
+                                className="group flex min-w-0 items-center gap-1.5 rounded-lg border border-line bg-surface-card px-2 py-2 text-left transition-[background-color,border-color] duration-150 hover:bg-wash hover:border-brand xl:gap-3 xl:px-4"
                                 title={dir.path || 'ComfyUI'}
                             >
                                 <span className="min-w-0 flex-1">
-                                    <span className="block truncate text-sm text-ink transition-colors duration-150 group-hover:text-ink-bright">
+                                    <span className="block truncate text-xs text-ink transition-colors duration-150 group-hover:text-ink-bright xl:text-sm">
                                         {t(dir.labelKey)}
                                     </span>
-                                    <span className="block truncate text-xs text-ink-faint">{dir.hint}</span>
+                                    <span className="block truncate text-[11px] text-ink-faint xl:text-xs">
+                                        {dir.hint}
+                                    </span>
                                 </span>
                                 <ChevronRight
                                     size={14}
-                                    className="shrink-0 text-ink-fainter transition-colors duration-150 group-hover:text-brand"
+                                    className="hidden shrink-0 text-ink-fainter transition-colors duration-150 group-hover:text-brand xl:block"
                                 />
                             </button>
                         ))}
