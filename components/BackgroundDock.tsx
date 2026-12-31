@@ -1,5 +1,5 @@
 import React from 'react';
-import { Download, Package, Boxes, Archive, Puzzle, Check, X, Loader2 } from 'lucide-react';
+import { Download, Package, Boxes, Archive, Check, X, Loader2 } from 'lucide-react';
 import { BackgroundTask, TaskKind } from '../services/backgroundTasks';
 import { useTranslation } from '../i18n';
 
@@ -7,16 +7,14 @@ const KIND_ICON: Record<TaskKind, typeof Download> = {
     install: Download,
     package: Package,
     env: Boxes,
-    backup: Archive,
-    extension: Puzzle
+    backup: Archive
 };
 
 const KIND_TAB: Record<TaskKind, string> = {
     install: 'dashboard',
     package: 'maintenance',
     env: 'maintenance',
-    backup: 'maintenance',
-    extension: 'versions'
+    backup: 'maintenance'
 };
 
 interface BackgroundDockProps {

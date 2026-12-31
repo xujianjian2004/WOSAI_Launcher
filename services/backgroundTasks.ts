@@ -1,4 +1,4 @@
-import type { EnvTaskEvent, BackupTaskEvent, ExtensionUpdateProgress, InstallProgress } from '../types.ts';
+import type { EnvTaskEvent, BackupTaskEvent, InstallProgress } from '../types.ts';
 
 /**
  * Pure reducer normalizing the launcher's heterogeneous long-task event streams
@@ -9,7 +9,7 @@ import type { EnvTaskEvent, BackupTaskEvent, ExtensionUpdateProgress, InstallPro
  * Keeping it a pure function makes the mapping testable without the UI.
  */
 
-export type TaskKind = 'install' | 'package' | 'env' | 'backup' | 'extension';
+export type TaskKind = 'install' | 'package' | 'env' | 'backup';
 
 export interface BackgroundTask {
     id: string;
@@ -49,16 +49,10 @@ export type TaskAction =
           };
       }
     | { source: 'env'; event: EnvTaskEvent }
-    | { source: 'backup'; event: BackupTaskEvent }
-    | {
-          source: 'extension';
-          event: { url: string; stage: string; percent: number; message?: string };
-      }
-    | { source: 'extension-update'; event: ExtensionUpdateProgress };
+    | { source: 'backup'; event: BackupTaskEvent };
 
 const INSTALL_ID = 'install';
 const PACKAGE_ID = 'package';
-const EXTENSION_PREFIX = 'ext:';
 
 function upsert(tasks: BackgroundTask[], task: BackgroundTask): BackgroundTask[] {
     const index = tasks.findIndex((existing) => existing.id === task.id);
@@ -203,39 +197,6 @@ export function reduce(
                 startedAt: startedAtOf(tasks, id, now)
             });
         }
-    } else if (action.source === 'extension') {
-        const e = action.event;
-        const id = `${EXTENSION_PREFIX}${e.url}`;
-        const failed = e.stage === 'failed';
-        const done = e.stage === 'done';
-        tasks = upsert(tasks, {
-            id,
-            kind: 'extension',
-            label: '',
-            labelKey: 'tasks.installPlugin',
-            labelVars: { name: shortName(e.url) },
-            percent: done ? 100 : e.percent,
-            detail: failed ? e.message || e.stage : e.stage,
-            state: failed ? 'failed' : done ? 'done' : 'running',
-            startedAt: startedAtOf(tasks, id, now)
-        });
-    } else if (action.source === 'extension-update') {
-        const e = action.event;
-        const id = `${EXTENSION_PREFIX}${e.taskId}`;
-        const failed = e.stage === 'failed';
-        const done = e.stage === 'done';
-        const batch = e.mode === 'batch';
-        tasks = upsert(tasks, {
-            id,
-            kind: 'extension',
-            label: '',
-            labelKey: batch ? 'tasks.updatePlugins' : 'tasks.updatePlugin',
-            labelVars: batch ? { index: e.index ?? 1, total: e.total ?? 1 } : { name: e.dirName || '' },
-            percent: done ? 100 : e.percent,
-            detail: failed || done ? e.message || '' : batch ? e.dirName || e.stage : e.stage,
-            state: failed ? 'failed' : done ? 'done' : 'running',
-            startedAt: startedAtOf(tasks, id, now)
-        });
     }
 
     // Stamp end time on tasks that just finished, then prune expired ones.
@@ -250,11 +211,6 @@ export function reduce(
 
 function startedAtOf(tasks: BackgroundTask[], id: string, fallback: number): number {
     return tasks.find((t) => t.id === id)?.startedAt ?? fallback;
-}
-
-function shortName(url: string): string {
-    const base = url.split(/[\\/]/).pop() || url;
-    return base.replace(/\.git$/i, '');
 }
 
 export function activeCount(state: BackgroundTaskState): number {

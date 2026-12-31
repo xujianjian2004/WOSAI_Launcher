@@ -184,8 +184,8 @@ module.exports = function register(ctx) {
                     onProgress: report
                 });
             } catch (error) {
-                // Without a terminal event the background dock would keep showing
-                // this install as running forever after a failed clone/pip step.
+                // Without a terminal event the extension store's inline progress
+                // would stay stuck after a failed clone/pip step.
                 report({
                     stage: 'failed',
                     percent: extensionInstallProgress?.percent ?? 0,

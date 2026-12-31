@@ -223,9 +223,6 @@
   "tasks": {
     "env": "環境任務",
     "packageUpdate": "整合包更新",
-    "installPlugin": "安裝外掛 {{name}}",
-    "updatePlugin": "更新外掛 {{name}}",
-    "updatePlugins": "批次更新外掛 {{index}}/{{total}}",
     "backupRestore": "備份/恢復"
   }
 }

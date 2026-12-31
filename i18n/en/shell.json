@@ -223,9 +223,6 @@
     "tasks": {
         "env": "Environment task",
         "packageUpdate": "Package update",
-        "installPlugin": "Install plugin {{name}}",
-        "updatePlugin": "Update plugin {{name}}",
-        "updatePlugins": "Update plugins {{index}}/{{total}}",
         "backupRestore": "Backup / restore"
     }
 }
