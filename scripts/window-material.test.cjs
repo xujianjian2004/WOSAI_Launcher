@@ -31,7 +31,7 @@ test('parseBuild understands Windows release strings and rejects junk', () => {
     assert.equal(parseBuild('garbage'), 0);
 });
 
-test('auto resolves to the liquid look (acrylic backdrop + specular body)', () => {
+test('default material is none (solid theme surface)', () => {
     const material = make();
     const info = material.resolve();
     assert.deepEqual(
@@ -42,7 +42,7 @@ test('auto resolves to the liquid look (acrylic backdrop + specular body)', () =
             active: info.active,
             reason: info.reason
         },
-        { requested: 'auto', resolved: 'acrylic', style: 'liquid', active: true, reason: 'ok' }
+        { requested: 'none', resolved: 'none', style: 'plain', active: false, reason: 'off' }
     );
 });
 
@@ -70,13 +70,15 @@ test('non-windows platforms are inert', () => {
 });
 
 test('user-off window transparency blocks the material', async () => {
-    // Without a probe the DWM default (on) applies.
+    // Without a probe the DWM default (on) applies once a material is chosen.
     const optimistic = make();
+    optimistic.setRequested('liquid', null);
     assert.equal(optimistic.resolve().active, true);
 
     const off = createWindowMaterial({
         platform: 'win32',
         release: '10.0.26200',
+        read: () => ({ material: 'liquid' }),
         probeSetting: async () => false
     });
     await off.probe();
@@ -88,6 +90,7 @@ test('user-off window transparency blocks the material', async () => {
     const on = createWindowMaterial({
         platform: 'win32',
         release: '10.0.26200',
+        read: () => ({ material: 'liquid' }),
         probeSetting: async () => true
     });
     await on.probe();
@@ -123,16 +126,16 @@ test('junk choices are rejected without touching state', () => {
     for (const junk of ['ext::sh -c whoami', 'MICA', '', null, undefined, 42]) {
         assert.equal(material.setRequested(junk, null), null, `${junk} must be rejected`);
     }
-    assert.equal(material.resolve().requested, 'auto');
+    assert.equal(material.resolve().requested, 'none');
 });
 
-test('a stored invalid choice falls back to auto', () => {
+test('a stored invalid choice falls back to none', () => {
     const material = createWindowMaterial({
         platform: 'win32',
         release: '10.0.26200',
         read: () => ({ material: '<script>' })
     });
-    assert.equal(material.resolve().requested, 'auto');
+    assert.equal(material.resolve().requested, 'none');
 });
 
 test('apply() degrades to none when the native call throws (old shells)', () => {
@@ -150,7 +153,7 @@ test('apply() degrades to none when the native call throws (old shells)', () => 
 
 test('strength round-trips: clamped, persisted and reported on every resolve', () => {
     const material = make();
-    assert.equal(material.resolve().strength, 30, 'default sits where the glass reads clearly');
+    assert.equal(material.resolve().strength, 0, 'default veil opacity is 0%');
     const info = material.setRequested({ strength: 142 }, { isDestroyed: () => false });
     assert.equal(info.strength, 100, 'values clamp into 0–100');
     assert.equal(material.persisted.materialStrength, 100);
@@ -170,7 +173,7 @@ test('a stored strength survives restart and junk falls back to the default', ()
         release: '10.0.26200',
         read: () => ({ materialStrength: NaN })
     });
-    assert.equal(junk.resolve().strength, 30);
+    assert.equal(junk.resolve().strength, 0);
 });
 
 test('materialAlpha maps strength per polarity, monotonic and bounded', () => {
@@ -198,7 +201,7 @@ test('plain acrylic stays a distinct choice from the liquid body', () => {
 test('a rejected payload never half-mutates the stored choice', () => {
     const material = make();
     assert.equal(material.setRequested({ choice: 'mica', strength: 'wat' }, null), null);
-    assert.equal(material.resolve().requested, 'auto', 'the in-memory choice must stay untouched');
+    assert.equal(material.resolve().requested, 'none', 'the in-memory choice must stay untouched');
     assert.equal(material.persisted.material, undefined, 'and nothing may be persisted');
 });
 

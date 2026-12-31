@@ -14,18 +14,16 @@
  *   transparency-off — the user turned off system transparency effects, and
  *        DWM would paint a dead grey slab instead of a blur (worse than solid);
  *   choice        — the user's own "off".
- * `auto` resolves to mica: mica samples the wallpaper once (cheap, calm) while
- * acrylic blurs live content behind the window, which is the risky one — so it
- * ships as the explicitly-chosen "experimental" option, never the default.
+ * The default is `none`: the window stays on the solid theme surface until the
+ * user explicitly opts into a backdrop. Acrylic and liquid start with a 0%
+ * veil so the backdrop reads clearly before any theme tint is layered on.
  */
 
 const WINDOWS11_BACKDROP_MIN_BUILD = 22621;
 // 'liquid' is the Apple-style option: DWM acrylic supplies the live bleed
 // (nothing in CSS can blur what sits BEHIND the window), while the renderer
 // layers the specular body over it — refraction ring, top light, sheen sweep.
-// It is the `auto` resolution: the launcher's signature look, mica demoted to
-// an explicit low-cost choice.
-const CHOICES = ['auto', 'none', 'mica', 'acrylic', 'liquid'];
+const CHOICES = ['none', 'mica', 'acrylic', 'liquid'];
 
 /** '10.0.26200' → 26200; anything without a real build number → 0. */
 function parseBuild(release) {
@@ -80,13 +78,14 @@ function createWindowMaterial({
     // very first window creation is not blocked on a registry read.
     let transparencyEnabled = true;
 
-    let requested = CHOICES.includes(read().material) ? read().material : 'auto';
-    // Chrome veil opacity 0–100 (0 = pure backdrop bleed, 100 = solid). 30 keeps
-    // enough theme hue to stay recognisable while letting the blur read clearly.
-    const storedStrength = Number(read().materialStrength);
+    const initial = read() || {};
+    let requested = CHOICES.includes(initial.material) ? initial.material : 'none';
+    // Chrome veil opacity 0–100 (0 = pure backdrop bleed, 100 = solid). Default
+    // to 0 so acrylic / liquid show the raw backdrop until the user adds tint.
+    const storedStrength = Number(initial.materialStrength);
     let strength = Number.isFinite(storedStrength)
         ? Math.min(100, Math.max(0, Math.round(storedStrength)))
-        : 30;
+        : 0;
 
     const osGate = () => {
         if (platform !== 'win32') return 'not-windows';
@@ -115,8 +114,8 @@ function createWindowMaterial({
             return { requested, strength, resolved: 'none', style: 'plain', active: false, reason: 'off' };
         }
         // liquid rides on acrylic (the only backdrop that actually bleeds);
-        // auto = liquid = acrylic + the renderer's specular layer.
-        const liquid = requested === 'auto' || requested === 'liquid';
+        // liquid = acrylic + the renderer's specular layer.
+        const liquid = requested === 'liquid';
         const style = liquid ? 'liquid' : 'plain';
         const dwm = liquid ? 'acrylic' : requested;
         return {

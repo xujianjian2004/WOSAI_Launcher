@@ -177,7 +177,7 @@ export interface ExtensionAction {
     trashPath?: string;
 }
 
-/** Streaming progress for custom-node updates, mirrored in the background dock. */
+/** Streaming progress for custom-node updates. */
 export interface ExtensionUpdateProgress {
     taskId: string;
     mode: 'single' | 'batch';
@@ -244,8 +244,8 @@ export interface WorkflowItem {
     mtime: number;
 }
 
-/** The persisted window-material choice ('auto' resolves to the liquid look). */
-export type WindowMaterialChoice = 'auto' | 'none' | 'mica' | 'acrylic' | 'liquid';
+/** The persisted window-material choice (defaults to 'none'). */
+export type WindowMaterialChoice = 'none' | 'mica' | 'acrylic' | 'liquid';
 
 /** Resolved material truth from main: choice × OS gates × render guard. */
 export interface WindowMaterialInfo {

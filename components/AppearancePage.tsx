@@ -48,15 +48,13 @@ export const AppearancePage: React.FC = () => {
 
     // ── window material picker ───────────────────────────────────────────────
     // One truth comes from main (choice × OS gates), the CSS layer follows it.
-    // 'auto' (never surfaced as a button) reads as liquid so the preselect
-    // matches what the window is already doing.
     const { info: materialInfo, choose: chooseMaterial, setStrength } = useWindowMaterial();
     // Drag stays local (no IPC storm, no window.json write per pixel); a short
     // debounce commits the value, and main's answer becomes the committed state.
     const [strengthDraft, setStrengthDraft] = useState<number | null>(null);
     const strengthTimer = useRef(0);
     const pendingStrength = useRef<number | null>(null);
-    const shownStrength = strengthDraft ?? materialInfo?.strength ?? 30;
+    const shownStrength = strengthDraft ?? materialInfo?.strength ?? 0;
     const pushStrength = (value: number) => {
         setStrengthDraft(value);
         pendingStrength.current = value;
@@ -89,8 +87,7 @@ export const AppearancePage: React.FC = () => {
         { id: 'acrylic', icon: Droplets, descKey: 'appearance.materialAcrylicHint' },
         { id: 'none', icon: CircleOff, descKey: 'appearance.materialNoneHint' }
     ];
-    const materialSelected =
-        !materialInfo || materialInfo.requested === 'auto' ? 'liquid' : materialInfo.requested;
+    const materialSelected = materialInfo?.requested ?? 'none';
     // Gates that make every choice inert: no OS support / system transparency off.
     const materialBlockedReason =
         materialInfo && ['not-windows', 'old-windows', 'transparency-off'].includes(materialInfo.reason)
