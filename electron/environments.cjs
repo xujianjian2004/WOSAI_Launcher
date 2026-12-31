@@ -36,7 +36,7 @@ const DEFAULT_ENV_NAME = '默认环境';
  * at the .bat sink (git-safe-dir cmdSafe) instead.
  */
 function tidyWinPath(p) {
-    if (typeof p !== 'string' || !p) return p;
+    if (typeof p !== 'string' || !p) return '';
     const unc = p.startsWith('\\\\');
     let s = p.replace(/[\u0000-\u001F\u007F\u2028\u2029]/g, '').replace(/\\{2,}/g, '\\');
     if (unc) s = '\\' + s;

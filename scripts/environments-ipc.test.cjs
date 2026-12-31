@@ -8,7 +8,7 @@ const path = require('node:path');
 const Module = require('module');
 const envModel = require('../electron/environments.cjs');
 
-function setup(t) {
+function setup(t, { isComfyRunning = () => false } = {}) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wosai-env-ipc-'));
     t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
     const configPath = path.join(dir, 'launcher-settings.json');
@@ -65,7 +65,8 @@ function setup(t) {
             git: { executable: '', source: 'missing' }
         }),
         invalidateSettingsCache: () => {},
-        applyGitSafeDir: () => {}
+        applyGitSafeDir: () => {},
+        isComfyRunning
     });
     return { handlers, configPath, read: () => JSON.parse(fs.readFileSync(configPath, 'utf8')) };
 }
@@ -99,4 +100,32 @@ test('env-remove of the active environment preserves the fallback env paths', as
     assert.equal(stored.environments[0].id, 'a');
     assert.equal(stored.environments[0].comfyDir, 'D:/envA', 'removed env paths must not leak into env A');
     assert.equal(stored.environments[0].pythonPath, 'D:/envA/python.exe');
+});
+
+test('env-set-active refuses to switch while ComfyUI is running', async (t) => {
+    let running = true;
+    const { handlers, read } = setup(t, { isComfyRunning: () => running });
+    const res = await handlers.get('env-set-active')({}, 'b');
+    assert.equal(res.ok, false);
+    assert.equal(res.code, 'COMFY_RUNNING');
+    assert.equal(read().activeEnvId, 'a', 'stored active environment must not change');
+
+    running = false;
+    const switched = await handlers.get('env-set-active')({}, 'b');
+    assert.equal(switched.ok, true);
+    assert.equal(switched.activeEnvId, 'b');
+});
+
+test('env-remove refuses to remove the active environment while ComfyUI is running', async (t) => {
+    const { handlers, read } = setup(t, { isComfyRunning: () => true });
+    const active = await handlers.get('env-remove')({}, 'a');
+    assert.equal(active.ok, false);
+    assert.equal(active.code, 'COMFY_RUNNING');
+    assert.equal(read().environments.length, 2);
+
+    // Removing an inactive entry does not disturb the running install.
+    const inactive = await handlers.get('env-remove')({}, 'b');
+    assert.equal(inactive.ok, true);
+    assert.equal(read().environments.length, 1);
+    assert.equal(read().activeEnvId, 'a');
 });

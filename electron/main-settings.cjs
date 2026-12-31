@@ -15,6 +15,7 @@ function createSettingsStore({ getLauncherDir }) {
     function mergeWithSavedSettings(settings) {
         const merged = getSettings();
         for (const [key, value] of Object.entries(settings || {})) {
+            if (key === '__proto__' || key === 'constructor' || key === 'prototype') continue;
             if (value === undefined || value === null) continue;
             if (
                 typeof value === 'string' &&

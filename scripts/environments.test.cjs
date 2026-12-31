@@ -185,6 +185,17 @@ test('tidyWinPath collapses doubled backslashes and keeps UNC roots', () => {
     assert.equal(envs.tidyWinPath('\\\\server\\share\\x'), '\\\\server\\share\\x');
     assert.equal(envs.tidyWinPath('D:/mixed/keep\\x'), 'D:/mixed/keep\\x');
     assert.equal(envs.tidyWinPath(''), '');
+    assert.equal(envs.tidyWinPath(42), '', 'non-string paths must never reach path.join/spawn');
+});
+
+test('normalize coerces non-string roster paths to empty strings', () => {
+    const n = envs.normalize({
+        environments: [{ id: 'a', name: 'A', comfyDir: 123, pythonPath: {}, gitPath: [] }],
+        activeEnvId: 'a'
+    });
+    assert.equal(n.environments[0].comfyDir, '');
+    assert.equal(n.environments[0].pythonPath, '');
+    assert.equal(n.environments[0].gitPath, '');
 });
 
 test('normalize heals a config that stored double-escaped paths', () => {

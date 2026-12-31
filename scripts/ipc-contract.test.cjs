@@ -4,7 +4,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const contract = require('../electron/ipc-contract.cjs');
 const defaults = require('../electron/defaults.json');
-const { safeExternalUrl } = require('../electron/safe-external-url.cjs');
+const { safeExternalUrl, isAppFileUrl } = require('../electron/safe-external-url.cjs');
+const { pathToFileURL } = require('node:url');
 
 const root = path.resolve(__dirname, '..');
 const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
@@ -71,4 +72,15 @@ test('safeExternalUrl only permits absolute http(s) URLs', () => {
     ]) {
         assert.equal(safeExternalUrl(bad), '', `unexpectedly allowed: ${String(bad)}`);
     }
+});
+
+test('isAppFileUrl resolves file URLs correctly on Windows and blocks outside paths', () => {
+    const distRoot = path.join(root, 'dist');
+    const inside = pathToFileURL(path.join(distRoot, 'index.html')).href;
+    const sibling = pathToFileURL(path.join(root, 'dist-evil', 'index.html')).href;
+    assert.equal(isAppFileUrl(inside, distRoot), true);
+    assert.equal(isAppFileUrl(sibling, distRoot), false);
+    assert.equal(isAppFileUrl('https://example.com/index.html', distRoot), false);
+    assert.equal(isAppFileUrl('file:///%E0%A4%A', distRoot), false);
+    assert.equal(isAppFileUrl('', distRoot), false);
 });

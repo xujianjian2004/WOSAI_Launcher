@@ -127,6 +127,47 @@ test('full save-settings can edit or intentionally clear active env paths', asyn
     assert.equal(stored.environments.find((e) => e.id === 'a').comfyDir, '');
 });
 
+test('save-settings sanitizes a hostile environment roster before persisting', async (t) => {
+    const { handlers, read, getSettings } = setup(t);
+    const hostile = {
+        ...getSettings(),
+        activeEnvId: 'a',
+        environments: [
+            { id: 'a', name: 'A', comfyDir: 'D:/envA', pythonPath: 'D:/envA/python.exe', gitPath: '' },
+            {
+                id: 'b',
+                name: 'B',
+                comfyDir: 123,
+                pythonPath: {},
+                gitPath: [],
+                extra: 'dropped'
+            }
+        ]
+    };
+    assert.equal(await handlers.get('save-settings')({}, hostile), true);
+    const stored = read();
+    const b = stored.environments.find((e) => e.id === 'b');
+    assert.equal(b.comfyDir, '');
+    assert.equal(b.pythonPath, '');
+    assert.equal(b.gitPath, '');
+    assert.equal('extra' in b, false, 'unknown roster fields must be dropped');
+});
+
+test('mergeWithSavedSettings ignores prototype-pollution keys', () => {
+    const { createSettingsStore } = require('../electron/main-settings.cjs');
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wosai-merge-settings-'));
+    try {
+        const store = createSettingsStore({ getLauncherDir: () => dir });
+        const payload = JSON.parse('{"__proto__":{"polluted":true},"constructor":{"x":1},"useProxy":true}');
+        const merged = store.mergeWithSavedSettings(payload);
+        assert.equal(Object.getPrototypeOf(merged), Object.prototype);
+        assert.equal({}.polluted, undefined);
+        assert.equal(merged.useProxy, true);
+    } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+    }
+});
+
 test('hardware-stats uses the validated port parser for customArgs', async (t) => {
     let captured = null;
     const hardwareStub = {

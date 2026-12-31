@@ -7,7 +7,7 @@
  */
 const path = require('path');
 const { BrowserWindow } = require('electron');
-const { safeExternalUrl } = require('./safe-external-url.cjs');
+const { safeExternalUrl, isAppFileUrl } = require('./safe-external-url.cjs');
 
 function createMainWindow({
     app,
@@ -143,7 +143,7 @@ function createMainWindow({
     // the full electronAPI bridge, so navigation must stay inside the app's own
     // origin: an attacker-controlled file:// page (or any other scheme) loaded in
     // this window would receive the entire preload API.
-    const appFileRoot = path.resolve(path.join(__dirname, '../dist')) + path.sep;
+    const appFileRoot = path.resolve(path.join(__dirname, '../dist'));
     win.webContents.on('will-navigate', (event, rawUrl) => {
         let url;
         try {
@@ -154,13 +154,7 @@ function createMainWindow({
         }
         if (isDev && url.origin === 'http://127.0.0.1:5174') return; // vite dev server
         if (url.protocol === 'file:') {
-            let filePath;
-            try {
-                filePath = decodeURIComponent(url.pathname);
-            } catch (_error) {
-                filePath = url.pathname;
-            }
-            if (path.resolve(filePath).startsWith(appFileRoot)) return; // the app's own bundle
+            if (isAppFileUrl(rawUrl, appFileRoot)) return; // the app's own bundle
             event.preventDefault();
             return;
         }

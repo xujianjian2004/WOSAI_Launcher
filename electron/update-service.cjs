@@ -121,8 +121,13 @@ async function downloadAsset({
             }
             if (!stream.write(buf)) {
                 await new Promise((resolve) => {
-                    stream.once('drain', resolve);
-                    stream.once('error', resolve); // never hang the loop if the write died
+                    const done = () => {
+                        stream.off('drain', done);
+                        stream.off('error', done);
+                        resolve();
+                    };
+                    stream.once('drain', done);
+                    stream.once('error', done); // never hang the loop if the write died
                 });
                 if (streamError) throw streamError;
             }
@@ -133,8 +138,13 @@ async function downloadAsset({
         }
         stream.end();
         await new Promise((resolve) => {
-            stream.once('close', resolve);
-            stream.once('error', resolve);
+            const done = () => {
+                stream.off('close', done);
+                stream.off('error', done);
+                resolve();
+            };
+            stream.once('close', done);
+            stream.once('error', done);
         });
         if (streamError) throw streamError;
     } catch (error) {

@@ -37,14 +37,16 @@ module.exports = function register(ctx) {
             // key falls back to the stored value, and a missing path field falls back to
             // the active env's stored paths (otherwise collapseActive writes '' into it).
             const saved = getSettings();
-            const activeEnvId = clean.activeEnvId || saved.activeEnvId;
             const roster =
                 Array.isArray(clean.environments) && clean.environments.length
                     ? clean.environments
                     : saved.environments;
-            const normalizedRoster = envModel.normalize({ environments: roster, activeEnvId });
-            const activeEntry =
-                normalizedRoster.environments.find((e) => e.id === normalizedRoster.activeEnvId) || null;
+            const normalizedRoster = envModel.normalize({
+                environments: roster,
+                activeEnvId: clean.activeEnvId || saved.activeEnvId
+            });
+            const activeEnvId = normalizedRoster.activeEnvId;
+            const activeEntry = normalizedRoster.environments.find((e) => e.id === activeEnvId) || null;
             const pathDefaults = activeEnvId === saved.activeEnvId ? saved : activeEntry || saved;
             const withRoster = {
                 ...saved,
@@ -52,7 +54,7 @@ module.exports = function register(ctx) {
                 comfyDir: clean.comfyDir !== undefined ? clean.comfyDir : pathDefaults.comfyDir || '',
                 pythonPath: clean.pythonPath !== undefined ? clean.pythonPath : pathDefaults.pythonPath || '',
                 gitPath: clean.gitPath !== undefined ? clean.gitPath : pathDefaults.gitPath || '',
-                environments: roster,
+                environments: normalizedRoster.environments,
                 activeEnvId
             };
             // The active environment owns the paths; fold the top-level view back

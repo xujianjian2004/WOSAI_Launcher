@@ -44,9 +44,25 @@ module.exports = function register(ctx) {
             return envModel.expandActive(stored);
         } catch (error) {
             sendLog(`[Env] 保存失败：${error.message}`, 'error');
-            return getSettings();
+            return null;
         }
     }
+
+    function comfyRunning() {
+        return typeof ctx.isComfyRunning === 'function' && ctx.isComfyRunning();
+    }
+
+    const SAVE_FAILED = { ok: false, code: 'SAVE_FAILED', message: '保存环境配置失败，请检查配置目录权限' };
+    const COMFY_RUNNING_SWITCH = {
+        ok: false,
+        code: 'COMFY_RUNNING',
+        message: '请先停止运行中的 ComfyUI 再切换环境'
+    };
+    const COMFY_RUNNING_REMOVE = {
+        ok: false,
+        code: 'COMFY_RUNNING',
+        message: '请先停止运行中的 ComfyUI 再删除当前环境'
+    };
 
     function publicList() {
         const { environments, activeEnvId } = envModel.list(getSettings());
@@ -83,20 +99,23 @@ module.exports = function register(ctx) {
             pythonPath: p.pythonPath,
             gitPath: p.gitPath
         });
-        persist(next);
+        const saved = persist(next);
+        if (!saved) return SAVE_FAILED;
         sendLog(`[Env] 新增环境：${p.name || comfyDir}`, 'system');
         return {
             ok: true,
-            activeEnvId: envModel.list(getSettings()).activeEnvId,
+            activeEnvId: envModel.list(saved).activeEnvId,
             environments: publicList()
         };
     });
 
     ipcMain.handle('env-set-active', async (event, id) => {
+        if (comfyRunning()) return COMFY_RUNNING_SWITCH;
         const before = getSettings();
         const next = envModel.setActive(before, String(id || ''));
-        resetComfyDirCache();
         const expanded = persist(next);
+        if (!expanded) return SAVE_FAILED;
+        resetComfyDirCache();
         const active = expanded.environments.find((e) => e.id === expanded.activeEnvId);
         const info = describeEnvironment(getComfyDir(expanded), expanded);
         sendLog(`[Env] 切换到环境：${active ? active.name : expanded.activeEnvId}`, 'system');
@@ -111,22 +130,27 @@ module.exports = function register(ctx) {
 
     ipcMain.handle('env-remove', async (event, id) => {
         const settings = getSettings();
-        if (envModel.list(settings).environments.length <= 1) {
+        const list = envModel.list(settings);
+        if (list.environments.length <= 1) {
             return { ok: false, code: 'LAST_ENV', message: '至少保留一个环境' };
         }
-        const next = envModel.removeEnvironment(settings, String(id || ''));
+        const target = String(id || '');
+        if (comfyRunning() && target === list.activeEnvId) return COMFY_RUNNING_REMOVE;
+        const next = envModel.removeEnvironment(settings, target);
+        const saved = persist(next);
+        if (!saved) return SAVE_FAILED;
         resetComfyDirCache();
-        persist(next);
         return {
             ok: true,
-            activeEnvId: envModel.list(getSettings()).activeEnvId,
+            activeEnvId: envModel.list(saved).activeEnvId,
             environments: publicList()
         };
     });
 
     ipcMain.handle('env-rename', async (event, id, name) => {
         const next = envModel.renameEnvironment(getSettings(), String(id || ''), name);
-        persist(next);
+        const saved = persist(next);
+        if (!saved) return SAVE_FAILED;
         return { ok: true, environments: publicList() };
     });
 };
